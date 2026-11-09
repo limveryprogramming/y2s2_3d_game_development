@@ -3,25 +3,27 @@ using UnityEngine;
 using UnityEngine.AI;
 
 /// <summary>
-/// 所有 Animatronic 共用的部分：找 Player、NavMeshAgent、启动、Jumpscare、重置、事件。
-/// 每个角色（Sheepy 等）继承它，只需要写自己的 Tick() 行动逻辑。
+/// Shared logic for every animatronic: finding the player, NavMeshAgent setup,
+/// activation, jumpscare, reset and events.
+/// Each character (Sheepy, etc.) inherits from this class and only needs to
+/// implement its own behaviour in Tick().
 /// </summary>
 public abstract class AnimatronicBase : MonoBehaviour
 {
     [Header("Common References")]
-    [SerializeField] protected Animator animator;          // 可留空
-    [SerializeField] protected Camera playerCamera;        // 留空 = Camera.main
-    [SerializeField] protected Transform lookPoint;        // 判断"被看到"的点，留空 = 自身位置 + 1m
-    [SerializeField] protected LayerMask sightBlockMask = ~0;
+    [SerializeField] protected Animator animator;          // Optional
+    [SerializeField] protected Camera playerCamera;        // Leave empty to use Camera.main
+    [SerializeField] protected Transform lookPoint;        // Point used to check if the player is looking at this character (empty = own position + 1m)
+    [SerializeField] protected LayerMask sightBlockMask = ~0;   // Layers that block line of sight (walls, doors)
 
     public bool IsActive { get; private set; }
     public bool HasJumpscared { get; private set; }
 
-    // 事件：GameManager / UI / Audio 订阅，不用互相引用
+    // Events: GameManager / UI / Audio can subscribe without referencing this class directly
     public event Action Activated;
     public event Action Jumpscared;
 
-    protected NavMeshAgent Agent { get; private set; }     // 不用 NavMesh 的角色可以是 null
+    protected NavMeshAgent Agent { get; private set; }     // Can be null for characters that do not use NavMesh
     protected Transform Player { get; private set; }
     protected Vector3 SpawnPosition { get; private set; }
     protected Quaternion SpawnRotation { get; private set; }
@@ -32,9 +34,12 @@ public abstract class AnimatronicBase : MonoBehaviour
     protected virtual void Awake()
     {
         Agent = GetComponent<NavMeshAgent>();
+
+        // Remember the spawn point so the character can retreat or reset to it
         SpawnPosition = transform.position;
         SpawnRotation = transform.rotation;
 
+        // Find the player by tag
         GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
         if (playerObj != null) Player = playerObj.transform;
 
@@ -43,6 +48,7 @@ public abstract class AnimatronicBase : MonoBehaviour
 
     protected virtual void Start()
     {
+        // Start in the disabled state until an activation zone triggers it
         StopMovement();
         SetAnimatorActive(false);
     }
@@ -53,18 +59,19 @@ public abstract class AnimatronicBase : MonoBehaviour
         Tick();
     }
 
-    /// <summary>每个角色自己的行动逻辑（每帧）。</summary>
+    // Each character implements its own per-frame behaviour here.
     protected abstract void Tick();
 
-    /// <summary>角色启动时的额外处理（可选）。</summary>
+    // Optional hook: extra setup when the character is activated.
     protected virtual void OnActivated() { }
 
-    /// <summary>角色重置时的额外处理（可选）。</summary>
+    // Optional hook: extra cleanup when the character is reset.
     protected virtual void OnReset() { }
 
-    /// <summary>这个角色在当前状态下，碰到玩家是否会 Jumpscare（可选覆盖）。</summary>
+    // Optional override: whether touching the player causes a jumpscare in the current state.
     protected virtual bool CanJumpscare() { return true; }
 
+    // <summary>Starts the character. Usually called by an activation zone.
     public void Activate()
     {
         if (IsActive) return;
@@ -75,6 +82,7 @@ public abstract class AnimatronicBase : MonoBehaviour
         Activated?.Invoke();
     }
 
+    // Returns the character to its spawn point and disabled state (e.g. on game restart).
     public void ResetAnimatronic()
     {
         IsActive = false;
@@ -96,6 +104,7 @@ public abstract class AnimatronicBase : MonoBehaviour
         OnReset();
     }
 
+    // Stops the character, plays the jumpscare animation and raises the Jumpscared event.
     protected void TriggerJumpscare()
     {
         if (HasJumpscared) return;
@@ -111,6 +120,7 @@ public abstract class AnimatronicBase : MonoBehaviour
         Jumpscared?.Invoke();
     }
 
+    // Detects when this character touches the player
     private void OnTriggerEnter(Collider other)
     {
         if (!IsActive || HasJumpscared) return;
@@ -120,7 +130,7 @@ public abstract class AnimatronicBase : MonoBehaviour
         TriggerJumpscare();
     }
 
-    // ---------- 共用工具 ----------
+    // ---------- Shared helpers ----------
 
     protected void StopMovement()
     {
@@ -137,17 +147,21 @@ public abstract class AnimatronicBase : MonoBehaviour
         if (animator != null) animator.SetBool(ActiveHash, active);
     }
 
-    /// <summary>玩家摄像机现在是否看得到这个角色（在画面内，且没被墙挡住）。</summary>
+    // Summary
+    // Returns true if the player's camera can currently see this character
+    // (inside the camera view and not blocked by walls).
     protected bool IsWatchedByPlayer()
     {
         if (playerCamera == null) return false;
 
         Vector3 target = lookPoint != null ? lookPoint.position : transform.position + Vector3.up;
 
+        // Is the point inside the camera's view?
         Vector3 vp = playerCamera.WorldToViewportPoint(target);
         bool inView = vp.z > 0f && vp.x > 0f && vp.x < 1f && vp.y > 0f && vp.y < 1f;
         if (!inView) return false;
 
+        // Is the line of sight blocked by a wall?
         return !Physics.Linecast(playerCamera.transform.position, target, sightBlockMask, QueryTriggerInteraction.Ignore);
     }
 }
