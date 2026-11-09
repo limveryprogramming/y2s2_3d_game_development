@@ -1,12 +1,12 @@
 using UnityEngine;
 using UnityEngine.AI;
 
-/// <summary>
-/// Sheepy (Freezer Room Animatronic)
-/// 没被看 -> 朝玩家前进（NavMesh 自动绕开障碍）
-/// 被看到 -> 先停住 freezeDuration 秒 -> 然后慢慢退回出生点（倒放 move animation）
-/// 碰到玩家 -> Jumpscare（由 AnimatronicBase 处理）
-/// </summary>
+// Summary
+// Sheepy (Freezer Room Animatronic)
+// If Player Not watched      -> moves toward the player (NavMesh avoids obstacles)
+// If Player Watched          -> freezes for freezeDuration seconds, then slowly retreats to its spawn point
+// Touches player   -> jumpscare (handled by AnimatronicBase)
+
 [RequireComponent(typeof(NavMeshAgent))]
 public class SheepyAnimatronic : AnimatronicBase
 {
@@ -42,13 +42,16 @@ public class SheepyAnimatronic : AnimatronicBase
         switch (mode)
         {
             case Mode.Approaching:
+
+                // Player looks at Sheepy -> freeze
                 if (watched) SetMode(Mode.Frozen);
                 break;
 
             case Mode.Frozen:
                 if (!watched)
                 {
-                    SetMode(Mode.Approaching);          // 玩家在停住期间移开视线 -> 继续追
+                    // Player looked away during the freeze -> keep chasing
+                    SetMode(Mode.Approaching);          
                 }
                 else
                 {
@@ -109,7 +112,8 @@ public class SheepyAnimatronic : AnimatronicBase
                               && !Agent.pathPending
                               && Agent.remainingDistance <= Agent.stoppingDistance + 0.05f;
 
-        // 前进 = 1，后退 = -1（reverse of move），停住/到出生点 = 0
+        // Forward = 1, backward = -1 (reverse of move animation), frozen / at spawn = 0
+        // In the Animator, enable "Multiplier" on the Move state and set it to the PlaybackSpeed parameter
         float speed = 0f;
         if (mode == Mode.Approaching) speed = 1f;
         else if (mode == Mode.Retreating && !arrivedAtSpawn) speed = -1f;
