@@ -2,28 +2,30 @@ using System;
 using UnityEngine;
 using UnityEngine.AI;
 
-/// <summary>
-/// Shared logic for every animatronic: finding the player, NavMeshAgent setup,
-/// activation, jumpscare, reset and events.
-/// Each character (Sheepy, etc.) inherits from this class and only needs to
-/// implement its own behaviour in Tick().
-/// </summary>
+// Base class for every animatronic.
+// It handles the things all animatronics share: finding the player,
+// activating, jumpscare, reset and events.
+// Each character only needs to write its own movement logic in Tick().
 public abstract class AnimatronicBase : MonoBehaviour
 {
     [Header("Common References")]
-    [SerializeField] protected Animator animator;          // Optional
-    [SerializeField] protected Camera playerCamera;        // Leave empty to use Camera.main
-    [SerializeField] protected Transform lookPoint;        // Point used to check if the player is looking at this character (empty = own position + 1m)
-    [SerializeField] protected LayerMask sightBlockMask = ~0;   // Layers that block line of sight (walls, doors)
+    [SerializeField] protected Animator animator;           // optional
+    [SerializeField] protected Camera playerCamera;         // empty = use Camera.main
+    [SerializeField] protected Transform lookPoint;         // the point the player has to see (empty = own position + 1m)
+    [SerializeField] protected LayerMask sightBlockMask = ~0;   // layers that block the view, like walls and doors
+
+    // The player counts as watching if any of the 3 check points is visible
+    // (look point, one above it, one below it)
+    [SerializeField] protected float lookCheckSpread = 0.8f;
 
     public bool IsActive { get; private set; }
     public bool HasJumpscared { get; private set; }
 
-    // Events: GameManager / UI / Audio can subscribe without referencing this class directly
+    // Other scripts (UI, audio, game manager) can listen to these
     public event Action Activated;
     public event Action Jumpscared;
 
-    protected NavMeshAgent Agent { get; private set; }     // Can be null for characters that do not use NavMesh
+    protected NavMeshAgent Agent { get; private set; }      // can be null if the character does not use NavMesh
     protected Transform Player { get; private set; }
     protected Vector3 SpawnPosition { get; private set; }
     protected Quaternion SpawnRotation { get; private set; }
@@ -31,15 +33,16 @@ public abstract class AnimatronicBase : MonoBehaviour
     protected static readonly int ActiveHash = Animator.StringToHash("Active");
     protected static readonly int JumpscareHash = Animator.StringToHash("Jumpscare");
 
+    private readonly RaycastHit[] sightHits = new RaycastHit[8];
+
     protected virtual void Awake()
     {
         Agent = GetComponent<NavMeshAgent>();
 
-        // Remember the spawn point so the character can retreat or reset to it
+        // remember where we started, used for reset
         SpawnPosition = transform.position;
         SpawnRotation = transform.rotation;
 
-        // Find the player by tag
         GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
         if (playerObj != null) Player = playerObj.transform;
 
@@ -48,7 +51,7 @@ public abstract class AnimatronicBase : MonoBehaviour
 
     protected virtual void Start()
     {
-        // Start in the disabled state until an activation zone triggers it
+        // stay still until an activation zone turns us on
         StopMovement();
         SetAnimatorActive(false);
     }
@@ -59,19 +62,19 @@ public abstract class AnimatronicBase : MonoBehaviour
         Tick();
     }
 
-    // Each character implements its own per-frame behaviour here.
+    // Each character writes its own behaviour here (runs every frame)
     protected abstract void Tick();
 
-    // Optional hook: extra setup when the character is activated.
+    // Optional: extra things to do when activated
     protected virtual void OnActivated() { }
 
-    // Optional hook: extra cleanup when the character is reset.
+    // Optional: extra things to do when reset
     protected virtual void OnReset() { }
 
-    // Optional override: whether touching the player causes a jumpscare in the current state.
+    // Optional: return false if touching the player should not cause a jumpscare right now
     protected virtual bool CanJumpscare() { return true; }
 
-    // <summary>Starts the character. Usually called by an activation zone.
+    // Turn the character on (called by the activation zone)
     public void Activate()
     {
         if (IsActive) return;
@@ -82,7 +85,7 @@ public abstract class AnimatronicBase : MonoBehaviour
         Activated?.Invoke();
     }
 
-    // Returns the character to its spawn point and disabled state (e.g. on game restart).
+    // Put the character back at its spawn point (for example when the game restarts)
     public void ResetAnimatronic()
     {
         IsActive = false;
@@ -104,7 +107,7 @@ public abstract class AnimatronicBase : MonoBehaviour
         OnReset();
     }
 
-    // Stops the character, plays the jumpscare animation and raises the Jumpscared event.
+    // Stop the character and tell everyone the jumpscare happened
     protected void TriggerJumpscare()
     {
         if (HasJumpscared) return;
@@ -120,7 +123,7 @@ public abstract class AnimatronicBase : MonoBehaviour
         Jumpscared?.Invoke();
     }
 
-    // Detects when this character touches the player
+    // Runs when this character touches the player
     private void OnTriggerEnter(Collider other)
     {
         if (!IsActive || HasJumpscared) return;
@@ -130,7 +133,7 @@ public abstract class AnimatronicBase : MonoBehaviour
         TriggerJumpscare();
     }
 
-    // ---------- Shared helpers ----------
+    // ---------- helpers ----------
 
     protected void StopMovement()
     {
@@ -147,21 +150,40 @@ public abstract class AnimatronicBase : MonoBehaviour
         if (animator != null) animator.SetBool(ActiveHash, active);
     }
 
-    // Summary
-    // Returns true if the player's camera can currently see this character
-    // (inside the camera view and not blocked by walls).
+    // True if the player's camera can see this character right now
     protected bool IsWatchedByPlayer()
     {
         if (playerCamera == null) return false;
 
-        Vector3 target = lookPoint != null ? lookPoint.position : transform.position + Vector3.up;
+        Vector3 center = lookPoint != null ? lookPoint.position : transform.position + Vector3.up;
 
-        // Is the point inside the camera's view?
-        Vector3 vp = playerCamera.WorldToViewportPoint(target);
-        bool inView = vp.z > 0f && vp.x > 0f && vp.x < 1f && vp.y > 0f && vp.y < 1f;
-        if (!inView) return false;
+        if (IsPointVisible(center)) return true;
+        if (IsPointVisible(center + Vector3.up * lookCheckSpread)) return true;
+        if (IsPointVisible(center - Vector3.up * lookCheckSpread)) return true;
+        return false;
+    }
 
-        // Is the line of sight blocked by a wall?
-        return !Physics.Linecast(playerCamera.transform.position, target, sightBlockMask, QueryTriggerInteraction.Ignore);
+    private bool IsPointVisible(Vector3 point)
+    {
+        // is the point on the screen?
+        Vector3 vp = playerCamera.WorldToViewportPoint(point);
+        bool onScreen = vp.z > 0f && vp.x > 0f && vp.x < 1f && vp.y > 0f && vp.y < 1f;
+        if (!onScreen) return false;
+
+        // is something in between? (ignore ourselves and the player)
+        Vector3 from = playerCamera.transform.position;
+        Vector3 dir = point - from;
+        float dist = dir.magnitude;
+        if (dist < 0.01f) return true;
+
+        int count = Physics.RaycastNonAlloc(from, dir / dist, sightHits, dist, sightBlockMask, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
+        {
+            Transform hit = sightHits[i].transform;
+            if (hit.IsChildOf(transform)) continue;
+            if (Player != null && hit.IsChildOf(Player)) continue;
+            return false;
+        }
+        return true;
     }
 }

@@ -94,7 +94,7 @@ public class PlayerController : MonoBehaviour
 
     // ---------- Controlled public interface ----------
 
-    /// <summary>Sets the speed, automatically clamped to 0 ~ maxSpeed. Used by speed boosts and slow traps.</summary>
+    // Sets the speed, automatically clamped to 0 ~ maxSpeed. Used by speed boosts and slow traps.
     public void SetSpeed(float newSpeed)
     {
         float clamped = Mathf.Clamp(newSpeed, 0f, maxSpeed);
@@ -104,10 +104,10 @@ public class PlayerController : MonoBehaviour
         OnSpeedChanged?.Invoke(currentSpeed);
     }
 
-    /// <summary>Restores the default speed. Used when a buff ends or the game restarts.</summary>
+    // Restores the default speed. Used when a buff ends or the game restarts.
     public void ResetSpeed() => SetSpeed(baseSpeed);
 
-    /// <summary>Sets the mouse sensitivity. Used by the settings menu slider.</summary>
+    // Sets the mouse sensitivity. Used by the settings menu slider.
     public void SetLookSensitivity(float value)
     {
         lookSensitivity = Mathf.Max(0f, value);
