@@ -1,13 +1,12 @@
 using UnityEngine;
 using UnityEngine.AI;
 
-/// <summary>
-/// Sheepy (Freezer Room Animatronic)
-/// Not watched    -> moves toward the player (NavMesh avoids obstacles)
-/// Watched        -> freezes for freezeDuration seconds, then retreats to the retreat point
-///                   in steps: walk a few steps, pause, walk a few steps, pause...
-/// Touches player -> jumpscare (handled by AnimatronicBase)
-/// </summary>
+// Sheepy (Freezer Room animatronic)
+// - Player not looking: walks toward the player
+// - Player looking: freezes for a moment, then retreats to the retreat point
+//   in small steps (walk a bit, pause, walk a bit, pause...)
+// - Touches the player: jumpscare (handled in AnimatronicBase)
+// The "being watched" logic only belongs to Sheepy, other animatronics behave differently.
 [RequireComponent(typeof(NavMeshAgent))]
 public class SheepyAnimatronic : AnimatronicBase
 {
@@ -16,16 +15,22 @@ public class SheepyAnimatronic : AnimatronicBase
     [Header("Sheepy Settings")]
     [SerializeField] private float approachSpeed = 3.5f;
     [SerializeField] private float retreatSpeed = 2f;
-    [SerializeField] private float freezeDuration = 1f;      // Freeze time when first seen
-    [SerializeField] private float repathInterval = 0.1f;    // How often the destination is updated
+    [SerializeField] private float freezeDuration = 1f;     // how long it freezes when first seen
+    [SerializeField] private float repathInterval = 0.1f;   // how often the destination is refreshed
 
     [Header("Retreat")]
-    [Tooltip("Point on the map Sheepy retreats to when watched. Leave empty to use its spawn point.")]
-    [SerializeField] private Transform retreatPoint;
-    [Tooltip("How far Sheepy walks (metres) before each pause while retreating.")]
-    [SerializeField] private float retreatStepDistance = 2f;
-    [Tooltip("How long Sheepy pauses (seconds) after each retreat step.")]
-    [SerializeField] private float retreatPauseDuration = 1f;
+    [SerializeField] private Transform retreatPoint;        // empty = go back to spawn point
+    [SerializeField] private float retreatStepDistance = 2f;    // how far it walks before each pause
+    [SerializeField] private float retreatPauseDuration = 1f;   // how long each pause lasts
+
+    [Header("Vision (is the player looking at Sheepy?)")]
+    [SerializeField] private Camera playerCamera;           // empty = use Camera.main
+    [SerializeField] private Transform lookPoint;           // the point the player has to see (empty = own position + 1m)
+    [SerializeField] private LayerMask sightBlockMask = ~0; // layers that block the view, like walls and doors
+
+    // The player counts as watching if any of the 3 check points is visible
+    // (look point, one above it, one below it)
+    [SerializeField] private float lookCheckSpread = 0.8f;
 
     private static readonly int PlaybackSpeedHash = Animator.StringToHash("PlaybackSpeed");
 
@@ -33,14 +38,22 @@ public class SheepyAnimatronic : AnimatronicBase
     private float repathTimer;
     private float freezeTimer;
 
-    // Stop-and-go retreat state
+    // retreat step state
     private bool retreatPaused;
     private float retreatPauseTimer;
     private Vector3 retreatStepStart;
 
+    private readonly RaycastHit[] sightHits = new RaycastHit[8];
+
     private Vector3 RetreatDestination
     {
         get { return retreatPoint != null ? retreatPoint.position : SpawnPosition; }
+    }
+
+    protected override void Awake()
+    {
+        base.Awake();
+        if (playerCamera == null) playerCamera = Camera.main;
     }
 
     protected override void OnActivated()
@@ -62,31 +75,30 @@ public class SheepyAnimatronic : AnimatronicBase
         switch (mode)
         {
             case Mode.Approaching:
-                // Player looks at Sheepy -> freeze
                 if (watched) SetMode(Mode.Frozen);
                 break;
 
             case Mode.Frozen:
                 if (!watched)
                 {
-                    // Player looked away during the freeze -> keep chasing
+                    // player looked away, keep chasing
                     SetMode(Mode.Approaching);
                 }
                 else
                 {
-                    // Still being watched -> start retreating once the freeze time is over
+                    // still being watched, retreat when the freeze time is over
                     freezeTimer -= Time.deltaTime;
                     if (freezeTimer <= 0f) SetMode(Mode.Retreating);
                 }
                 break;
 
             case Mode.Retreating:
-                if (!watched) SetMode(Mode.Approaching);   // Player looked away -> chase again
+                if (!watched) SetMode(Mode.Approaching);
                 else UpdateRetreatSteps();
                 break;
         }
 
-        // Update the destination periodically (not needed while frozen or paused)
+        // refresh the destination every now and then (not needed while standing still)
         if (mode != Mode.Frozen && !retreatPaused)
         {
             repathTimer -= Time.deltaTime;
@@ -101,7 +113,7 @@ public class SheepyAnimatronic : AnimatronicBase
         UpdateMoveAnimation();
     }
 
-    /// <summary>Walk retreatStepDistance, pause retreatPauseDuration, then walk again.</summary>
+    // walk a few steps, pause, then walk again
     private void UpdateRetreatSteps()
     {
         if (retreatPaused)
@@ -109,7 +121,7 @@ public class SheepyAnimatronic : AnimatronicBase
             retreatPauseTimer -= Time.deltaTime;
             if (retreatPauseTimer <= 0f)
             {
-                // Pause finished -> start the next step
+                // pause is over, start the next step
                 retreatPaused = false;
                 retreatStepStart = transform.position;
                 repathTimer = 0f;
@@ -119,11 +131,11 @@ public class SheepyAnimatronic : AnimatronicBase
         else if (!HasArrivedAtRetreatPoint()
                  && Vector3.Distance(transform.position, retreatStepStart) >= retreatStepDistance)
         {
-            // Walked far enough -> pause
+            // walked far enough, pause here
             retreatPaused = true;
             retreatPauseTimer = retreatPauseDuration;
             StopMovement();
-            if (Agent.isOnNavMesh) Agent.velocity = Vector3.zero;   // Stop immediately, no sliding
+            if (Agent.isOnNavMesh) Agent.velocity = Vector3.zero;   // stop right away, no sliding
         }
     }
 
@@ -148,13 +160,13 @@ public class SheepyAnimatronic : AnimatronicBase
             case Mode.Frozen:
                 freezeTimer = freezeDuration;
                 StopMovement();
-                if (Agent.isOnNavMesh) Agent.velocity = Vector3.zero;   // Stop immediately, no sliding
+                if (Agent.isOnNavMesh) Agent.velocity = Vector3.zero;
                 break;
 
             case Mode.Retreating:
                 StartMovement();
                 Agent.speed = retreatSpeed;
-                retreatStepStart = transform.position;                  // First step starts here
+                retreatStepStart = transform.position;
                 break;
         }
     }
@@ -165,12 +177,51 @@ public class SheepyAnimatronic : AnimatronicBase
 
         bool retreatMoving = mode == Mode.Retreating && !retreatPaused && !HasArrivedAtRetreatPoint();
 
-        // Forward = 1, backward = -1 (reverse of move animation), frozen / paused / arrived = 0
-        // In the Animator, enable "Multiplier" on the Move state and set it to the PlaybackSpeed parameter
+        // 1 = move animation, -1 = move animation in reverse, 0 = standing still
+        // (in the Animator, set the Move state's Multiplier to the PlaybackSpeed parameter)
         float speed = 0f;
         if (mode == Mode.Approaching) speed = 1f;
         else if (retreatMoving) speed = -1f;
 
         animator.SetFloat(PlaybackSpeedHash, speed);
+    }
+
+    // ---------- vision ----------
+
+    // True if the player's camera can see Sheepy right now
+    private bool IsWatchedByPlayer()
+    {
+        if (playerCamera == null) return false;
+
+        Vector3 center = lookPoint != null ? lookPoint.position : transform.position + Vector3.up;
+
+        if (IsPointVisible(center)) return true;
+        if (IsPointVisible(center + Vector3.up * lookCheckSpread)) return true;
+        if (IsPointVisible(center - Vector3.up * lookCheckSpread)) return true;
+        return false;
+    }
+
+    private bool IsPointVisible(Vector3 point)
+    {
+        // is the point on the screen?
+        Vector3 vp = playerCamera.WorldToViewportPoint(point);
+        bool onScreen = vp.z > 0f && vp.x > 0f && vp.x < 1f && vp.y > 0f && vp.y < 1f;
+        if (!onScreen) return false;
+
+        // is something in between? (ignore Sheepy and the player)
+        Vector3 from = playerCamera.transform.position;
+        Vector3 dir = point - from;
+        float dist = dir.magnitude;
+        if (dist < 0.01f) return true;
+
+        int count = Physics.RaycastNonAlloc(from, dir / dist, sightHits, dist, sightBlockMask, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
+        {
+            Transform hit = sightHits[i].transform;
+            if (hit.IsChildOf(transform)) continue;
+            if (Player != null && hit.IsChildOf(Player)) continue;
+            return false;
+        }
+        return true;
     }
 }
