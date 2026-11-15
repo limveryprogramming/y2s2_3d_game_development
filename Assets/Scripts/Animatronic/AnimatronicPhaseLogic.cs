@@ -18,7 +18,6 @@ using UnityEngine.AI;
 //    (for example "the door is closed").
 // 3. (Optional) Override OnDefenseFailed() if failing should do something other than a jumpscare.
 //    If it does not end the game, call EndAttack() at the end so the animatronic starts its cooldown.
-
 [RequireComponent(typeof(NavMeshAgent))]
 [RequireComponent(typeof(AnimatronicDice))]
 public abstract class AnimatronicPhaseLogic : AnimatronicBase
@@ -64,7 +63,7 @@ public abstract class AnimatronicPhaseLogic : AnimatronicBase
     protected void EndAttack()
     {
         dice.ResetGuarantee();   // the attack is over, refresh the guarantee countdown
-        if (returnToSpawnWhenDefended && Agent.isOnNavMesh) Agent.Warp(SpawnPosition);
+        if (returnToSpawnWhenDefended) TeleportTo(RestPosition);   // rest point if it has one, otherwise its start position
 
         phase = Phase.Cooldown;
         timer = cooldownDuration;
@@ -129,6 +128,11 @@ public abstract class AnimatronicPhaseLogic : AnimatronicBase
     {
         phase = Phase.Moving;
         repathTimer = 0f;
+        dice.Log("starts moving");
+
+        // if this animatronic has an attack start point, it appears there
+        if (Points != null && Points.HasAttackStartPoint) TeleportTo(AttackStartPosition);
+
         Agent.speed = moveSpeed;
         StartMovement();
         OnMoveStarted();

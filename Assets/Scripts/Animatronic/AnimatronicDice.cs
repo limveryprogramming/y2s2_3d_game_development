@@ -18,6 +18,9 @@ public class AnimatronicDice : MonoBehaviour
     [Tooltip("Guaranteed move after this many seconds without one. 0 = no guarantee.")]
     [SerializeField] private float guaranteeSeconds = 20f;
 
+    [Tooltip("Print dice rolls and animatronic actions to the Console.")]
+    [SerializeField] private bool showDebugLog = true;
+
     private float timeSinceReset;
 
     public int Level
@@ -51,12 +54,28 @@ public class AnimatronicDice : MonoBehaviour
     public bool Roll()
     {
         // level 0 = animatronic is off, even the guarantee does not apply
-        if (level <= 0) return false;
+        if (level <= 0)
+        {
+            Log("level 0, animatronic is off");
+            return false;
+        }
 
         // waited too long, force it to move
-        if (guaranteeSeconds > 0f && timeSinceReset >= guaranteeSeconds) return true;
+        if (guaranteeSeconds > 0f && timeSinceReset >= guaranteeSeconds)
+        {
+            Log("guarantee reached after " + timeSinceReset.ToString("F1") + "s -> MOVE");
+            return true;
+        }
 
         int dice = Random.Range(DiceMin, DiceMax + 1);
-        return level >= dice;
+        bool passed = level >= dice;
+        Log("rolled " + dice + " (level " + level + ") -> " + (passed ? "MOVE" : "wait"));
+        return passed;
+    }
+
+    // Print a message with the animatronic's name (turn off with Show Debug Log)
+    public void Log(string message)
+    {
+        if (showDebugLog) Debug.Log("[" + name + "] " + message);
     }
 }
