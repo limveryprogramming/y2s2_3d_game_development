@@ -662,6 +662,53 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AnimatronicActivationZone
   animatronic: {fileID: 2132274656}
+--- !u!1 &1335417653
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1335417654}
+  - component: {fileID: 1335417655}
+  m_Layer: 0
+  m_Name: GameManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1335417654
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1335417653}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 5.41739, y: 0.5, z: -2.68013}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1335417655
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1335417653}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e09f70a63655504fa8da3bfe20574b7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AnimatronicDice
+  level: 10
+  rollInterval: 5
+  guaranteeSeconds: 60
 --- !u!1001 &1474790987
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -908,11 +955,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SheepyAnimatronic
   animator: {fileID: 0}
-  playerCamera: {fileID: 1974013465}
-  lookPoint: {fileID: 1568672368}
-  sightBlockMask:
-    serializedVersion: 2
-    m_Bits: 4294967295
   approachSpeed: 3.5
   retreatSpeed: 2
   freezeDuration: 1
@@ -920,6 +962,12 @@ MonoBehaviour:
   retreatPoint: {fileID: 688880967}
   retreatStepDistance: 2
   retreatPauseDuration: 1
+  playerCamera: {fileID: 1974013465}
+  lookPoint: {fileID: 1568672368}
+  sightBlockMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  lookCheckSpread: 0.8
 --- !u!195 &2132274657
 NavMeshAgent:
   m_ObjectHideFlags: 0
@@ -1009,3 +1057,4 @@ SceneRoots:
   - {fileID: 787333032}
   - {fileID: 2132274655}
   - {fileID: 688880967}
+  - {fileID: 1335417654}
