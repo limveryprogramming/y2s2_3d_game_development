@@ -290,7 +290,7 @@ GameObject:
   - component: {fileID: 787333030}
   - component: {fileID: 787333029}
   - component: {fileID: 787333033}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Cube
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -436,7 +436,7 @@ GameObject:
   - component: {fileID: 876773345}
   - component: {fileID: 876773344}
   - component: {fileID: 876773343}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: block
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -549,7 +549,7 @@ GameObject:
   - component: {fileID: 1170583699}
   - component: {fileID: 1170583698}
   - component: {fileID: 1170583702}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: trigger
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -709,7 +709,7 @@ MonoBehaviour:
   animatronics:
   - id: Sheepy
     dice: {fileID: 2132274658}
-    defaultLevel: 0
+    defaultLevel: 11
   hideWhenLevelZero: 1
 --- !u!1001 &1474790987
 PrefabInstance:
@@ -811,7 +811,7 @@ Transform:
   m_GameObject: {fileID: 1568672367}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0.91}
+  m_LocalPosition: {x: 0, y: 0.63, z: 0.91}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -970,7 +970,7 @@ MonoBehaviour:
   lookPoint: {fileID: 1568672368}
   sightBlockMask:
     serializedVersion: 2
-    m_Bits: 4294967295
+    m_Bits: 64
   lookCheckSpread: 0.8
 --- !u!195 &2132274657
 NavMeshAgent:
