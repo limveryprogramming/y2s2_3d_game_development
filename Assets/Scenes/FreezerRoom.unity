@@ -703,12 +703,14 @@ MonoBehaviour:
   m_GameObject: {fileID: 1335417653}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1e09f70a63655504fa8da3bfe20574b7, type: 3}
+  m_Script: {fileID: 11500000, guid: daa1e471b81d2c0428a62f4234f4c977, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::AnimatronicDice
-  level: 10
-  rollInterval: 5
-  guaranteeSeconds: 60
+  m_EditorClassIdentifier: Assembly-CSharp::AnimatronicLevelManager
+  animatronics:
+  - id: Sheepy
+    dice: {fileID: 2132274658}
+    defaultLevel: 0
+  hideWhenLevelZero: 1
 --- !u!1001 &1474790987
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -839,6 +841,7 @@ GameObject:
   - component: {fileID: 2132274652}
   - component: {fileID: 2132274657}
   - component: {fileID: 2132274656}
+  - component: {fileID: 2132274658}
   m_Layer: 0
   m_Name: Sheepy
   m_TagString: Animatronic
@@ -955,11 +958,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SheepyAnimatronic
   animator: {fileID: 0}
+  teleportBetweenRestAndAttack: 1
   approachSpeed: 3.5
   retreatSpeed: 2
-  freezeDuration: 1
+  arriveDistance: 0.5
   repathInterval: 0.1
-  retreatPoint: {fileID: 688880967}
+  freezeDuration: 1
   retreatStepDistance: 2
   retreatPauseDuration: 1
   playerCamera: {fileID: 1974013465}
@@ -990,6 +994,22 @@ NavMeshAgent:
   m_BaseOffset: 1
   m_WalkableMask: 4294967295
   m_ObstacleAvoidanceType: 4
+--- !u!114 &2132274658
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2132274651}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e09f70a63655504fa8da3bfe20574b7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AnimatronicDice
+  level: 10
+  rollInterval: 5
+  guaranteeSeconds: 20
+  showDebugLog: 1
 --- !u!1001 &2627290842162674594
 PrefabInstance:
   m_ObjectHideFlags: 0
