@@ -6,16 +6,16 @@ using UnityEngine;
 // Because it is static, the values survive scene changes (MainMenu -> game scene).
 public static class CustomNightSettings
 {
-    private static readonly Dictionary<string, int> levels = new Dictionary<string, int>();
+    private static readonly Dictionary<AnimatronicId, int> levels = new Dictionary<AnimatronicId, int>();
 
-    // Called by the custom night menu, for example SetLevel("Sheepy", 15)
-    public static void SetLevel(string id, int level)
+    // Called by the custom night menu, for example SetLevel(AnimatronicId.Sheepy, 15)
+    public static void SetLevel(AnimatronicId id, int level)
     {
         levels[id] = level;
     }
 
     // Returns false if the menu never set a level for this animatronic
-    public static bool TryGetLevel(string id, out int level)
+    public static bool TryGetLevel(AnimatronicId id, out int level)
     {
         return levels.TryGetValue(id, out level);
     }

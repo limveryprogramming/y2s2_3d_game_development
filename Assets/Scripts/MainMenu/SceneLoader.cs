@@ -22,7 +22,7 @@ public class SceneLoader : MonoBehaviour
         StartCoroutine(LoadRoutine(sceneName));
     }
 
-    // Load by index in Build Settings.<
+    // Load by index in Build Settings.
     public void Load(int buildIndex)
     {
         if (isLoading) return;

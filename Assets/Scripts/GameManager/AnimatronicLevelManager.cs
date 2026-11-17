@@ -9,7 +9,7 @@ public class AnimatronicLevelManager : MonoBehaviour
     [Serializable]
     private class Entry
     {
-        public string id;                       // name used by the custom night menu, for example "Sheepy"
+        public AnimatronicId id;                // which animatronic this entry is for
         public AnimatronicDice dice;            // the animatronic's dice component
         [Range(0, 21)] public int defaultLevel = 10;    // used when the menu did not set a level
     }
@@ -43,7 +43,7 @@ public class AnimatronicLevelManager : MonoBehaviour
     }
 
     // Change one animatronic's level while the game is running
-    public void SetLevel(string id, int level)
+    public void SetLevel(AnimatronicId id, int level)
     {
         CustomNightSettings.SetLevel(id, level);
         ApplyLevels();

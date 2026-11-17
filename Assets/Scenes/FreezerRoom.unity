@@ -707,7 +707,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AnimatronicLevelManager
   animatronics:
-  - id: Sheepy
+  - id: 0
     dice: {fileID: 2132274658}
     defaultLevel: 11
   hideWhenLevelZero: 1

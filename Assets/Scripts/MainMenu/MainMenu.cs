@@ -1,9 +1,9 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-//Summary
-//Main menu: Play / Settings / Quit, plus switching between panels.
-//Hook each button's OnClick to the matching public method below.
+// summary
+// Main menu: Play / Settings / Quit, plus switching between panels.
+// Hook each button's OnClick to the matching public method below.
 public class MainMenu : MonoBehaviour
 {
     [Header("Panels")]
@@ -28,16 +28,16 @@ public class MainMenu : MonoBehaviour
 
     // ---------- Button events ----------
 
-    // Play button: opens the scene selection menu.</summary>
+    // Play button: opens the scene selection menu.
     public void OnPlay() => ShowOnly(levelPanel);
 
-    // Settings button: opens the sound settings.</summary>
+    // Settings button: opens the sound settings.
     public void OnSettings() => ShowOnly(settingsPanel);
 
-    // Quit button: shows the confirmation panel first.</summary>
+    // Quit button: shows the confirmation panel first.
     public void OnQuit() => ShowOnly(quitConfirmPanel);
 
-    // "Quit" button inside the confirmation panel.</summary>
+    // "Quit" button inside the confirmation panel.
     public void OnConfirmQuit()
     {
 #if UNITY_EDITOR
@@ -47,7 +47,7 @@ public class MainMenu : MonoBehaviour
 #endif
     }
 
-    // "Back" / "Cancel" buttons in the sub-panels.</summary>
+    // "Back" / "Cancel" buttons in the sub-panels.
     public void Back() => ShowMain();
 
     // ---------- Internal ----------

@@ -45,7 +45,7 @@ public class SettingsMenu : MonoBehaviour
         AudioManager.Instance.SetSfxVolume(v);
     }
 
-    // Optional: hook the SFX slider's PointerUp event to this to preview the sound on release.</summary>
+    // Optional: hook the SFX slider's PointerUp event to this to preview the sound on release.
     public void PreviewSfx()
     {
         AudioManager.Instance.PlaySfx(null);
