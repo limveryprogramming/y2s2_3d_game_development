@@ -11,6 +11,9 @@ public abstract class AnimatronicBase : MonoBehaviour
     [Header("Common References")]
     [SerializeField] protected Animator animator;   // optional
 
+    [Tooltip("Turn on by itself when the scene starts, without an activation zone.")]
+    [SerializeField] private bool activateOnStart = false;
+
     public bool IsActive { get; private set; }
     public bool HasJumpscared { get; private set; }
 
@@ -48,6 +51,8 @@ public abstract class AnimatronicBase : MonoBehaviour
 
         // begin at the rest point, if this animatronic has one
         if (Points != null && Points.HasRestPoint) TeleportTo(RestPosition);
+
+        if (activateOnStart) Activate();
     }
 
     private void Update()

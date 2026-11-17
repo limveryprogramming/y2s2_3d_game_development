@@ -774,7 +774,7 @@ PrefabInstance:
     - target: {fileID: 7970532018480080978, guid: dfc658c3ab12ddc46863a552321dd444, type: 3}
       propertyPath: cameraTarget
       value: 
-      objectReference: {fileID: 1974013469}
+      objectReference: {fileID: 1717482400}
     - target: {fileID: 8952910599434610716, guid: dfc658c3ab12ddc46863a552321dd444, type: 3}
       propertyPath: m_Camera
       value: 
@@ -817,14 +817,14 @@ Transform:
   m_Children: []
   m_Father: {fileID: 2132274655}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!4 &1717482400 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6714855613978265579, guid: dfc658c3ab12ddc46863a552321dd444, type: 3}
+  m_PrefabInstance: {fileID: 1474790987}
+  m_PrefabAsset: {fileID: 0}
 --- !u!20 &1974013465 stripped
 Camera:
   m_CorrespondingSourceObject: {fileID: 3255450668612898679, guid: b1c57c9fcfb6ba24abaa486479d06f0f, type: 3}
-  m_PrefabInstance: {fileID: 2627290842162674594}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &1974013469 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 5423802161799591605, guid: b1c57c9fcfb6ba24abaa486479d06f0f, type: 3}
   m_PrefabInstance: {fileID: 2627290842162674594}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &2132274651
@@ -958,6 +958,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SheepyAnimatronic
   animator: {fileID: 0}
+  activateOnStart: 0
   teleportBetweenRestAndAttack: 1
   approachSpeed: 3.5
   retreatSpeed: 2
