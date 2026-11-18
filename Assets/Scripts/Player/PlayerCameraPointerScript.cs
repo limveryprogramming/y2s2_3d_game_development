@@ -55,7 +55,7 @@ public class PlayerCameraPointerScript : MonoBehaviour
             if (oldOutline != null) oldOutline.enabled = false;
         }
         currentTarget = seenTarget;
-        if (currentTarget != null && currentTarget.CompareTag("Food"))
+        if (currentTarget != null && currentTarget.CompareTag("Food") || currentTarget.CompareTag("Appliances"))
         {
             currentTarget.GetComponent<Outline>().enabled = true;
         }
