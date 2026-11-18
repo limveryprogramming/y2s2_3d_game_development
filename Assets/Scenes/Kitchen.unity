@@ -1208,12 +1208,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KitchenDoor
   inputActions: {fileID: -944628639613478452, guid: 8633afbfcb37a64418c706b75b132699, type: 3}
-  interactDistance: 3
+  interactDistance: 5
   animator: {fileID: 0}
   startOpen: 0
   openSpeed: 1
   closeSpeed: 8
   showDebugLog: 1
+  showDebugRay: 1
 --- !u!114 &1934605939
 MonoBehaviour:
   m_ObjectHideFlags: 0

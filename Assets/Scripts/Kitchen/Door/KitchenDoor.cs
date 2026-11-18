@@ -3,8 +3,8 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 // summary
-// The kitchen door. The player looks at it and presses Interact (left click) to open / close it.
-// Animatronics (like Bearly) can force it open with Open() and check it with IsClosed.
+// The kitchen door. The player can only CLOSE it: look at the open door and press Interact (left click).
+// The player can never open it. Only animatronics (like Bearly) open it with Open(), and check it with IsClosed.
 //
 // The movement is done by an Animator on the door's hinge (the parent object "doorHinge").
 // The Animator has ONE state ("DoorSwing") that plays the DoorOpen clip (closed -> open, 4 seconds).
@@ -33,6 +33,9 @@ public class KitchenDoor : MonoBehaviour
 
     [Tooltip("Print open / close to the Console.")]
     [SerializeField] private bool showDebugLog = true;
+
+    [Tooltip("Draw the interact ray in the Scene view (Game view too if Gizmos is on). Green = aiming at the door, red = not.")]
+    [SerializeField] private bool showDebugRay = true;
 
     public bool IsClosed { get; private set; }
 
@@ -72,11 +75,13 @@ public class KitchenDoor : MonoBehaviour
 
     private void Update()
     {
-        if (interactAction != null && interactAction.WasPressedThisFrame() && IsPlayerLookingAtDoor())
-        {
-            if (IsClosed) Open();
-            else Close();
-        }
+        bool lookingAtDoor = IsPlayerLookingAtDoor();
+
+        // the player can only CLOSE the door. Opening is done by animatronics (Bearly) through Open().
+        if (IsClosed) return;
+
+        if (interactAction != null && interactAction.WasPressedThisFrame() && lookingAtDoor)
+            Close();
     }
 
     public void Open()
@@ -116,8 +121,22 @@ public class KitchenDoor : MonoBehaviour
         if (playerCamera == null) playerCamera = Camera.main;
         if (playerCamera == null) return false;
 
+        //create a line
         Ray ray = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
-        if (!Physics.Raycast(ray, out RaycastHit hit, interactDistance, ~0, QueryTriggerInteraction.Ignore)) return false;
-        return hit.transform.IsChildOf(transform);
+        
+        //launch a line and check the line have hit something or not
+        bool hitSomething = Physics.Raycast(ray, out RaycastHit hit, interactDistance, ~0, QueryTriggerInteraction.Ignore);
+
+        //check is it hit door
+        bool hitDoor = hitSomething && hit.transform.IsChildOf(transform);
+
+        // debug only: the line stops where the ray hit something, otherwise it shows the full interact distance
+        if (showDebugRay)
+        {
+            float length = hitSomething ? hit.distance : interactDistance;
+            Debug.DrawRay(ray.origin, ray.direction * length, hitDoor ? Color.green : Color.red);
+        }
+
+        return hitDoor;
     }
 }
