@@ -13,31 +13,20 @@ public class SettingsMenu : MonoBehaviour
 
     void OnEnable()
     {
-        var am = AudioManager.Instance;
-        if (am == null) return;
-
-        // Show the saved values first (without firing callbacks), then bind the events
-        bgmSlider.SetValueWithoutNotify(am.BgmVolume);
-        sfxSlider.SetValueWithoutNotify(am.SfxVolume);
-        bgmMuteToggle.SetIsOnWithoutNotify(am.BgmMuted);
-        sfxMuteToggle.SetIsOnWithoutNotify(am.SfxMuted);
-
-        bgmSlider.onValueChanged.AddListener(am.SetBgmVolume);
-        sfxSlider.onValueChanged.AddListener(OnSfxVolumeChanged);
-        bgmMuteToggle.onValueChanged.AddListener(am.SetBgmMuted);
-        sfxMuteToggle.onValueChanged.AddListener(am.SetSfxMuted);
+        if (bgmMuteToggle != null) bgmMuteToggle.SetIsOnWithoutNotify(am.BgmMuted);
+        if (sfxMuteToggle != null) sfxMuteToggle.SetIsOnWithoutNotify(am.SfxMuted);
+        ...
+        if (bgmMuteToggle != null) bgmMuteToggle.onValueChanged.AddListener(am.SetBgmMuted);
+        if (sfxMuteToggle != null) sfxMuteToggle.onValueChanged.AddListener(am.SetSfxMuted);
     }
 
     void OnDisable()
     {
-        var am = AudioManager.Instance;
-        if (am == null) return;
-
-        // Unbind so listeners don't stack up each time the panel opens
-        bgmSlider.onValueChanged.RemoveListener(am.SetBgmVolume);
-        sfxSlider.onValueChanged.RemoveListener(OnSfxVolumeChanged);
-        bgmMuteToggle.onValueChanged.RemoveListener(am.SetBgmMuted);
-        sfxMuteToggle.onValueChanged.RemoveListener(am.SetSfxMuted);
+        if (bgmMuteToggle != null) bgmMuteToggle.SetIsOnWithoutNotify(am.BgmMuted);
+        if (sfxMuteToggle != null) sfxMuteToggle.SetIsOnWithoutNotify(am.SfxMuted);
+        ...
+        if (bgmMuteToggle != null) bgmMuteToggle.onValueChanged.AddListener(am.SetBgmMuted);
+        if (sfxMuteToggle != null) sfxMuteToggle.onValueChanged.AddListener(am.SetSfxMuted);
     }
 
     void OnSfxVolumeChanged(float v)
