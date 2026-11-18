@@ -5,18 +5,31 @@ using UnityEngine.InputSystem;
 // summary
 // The kitchen door. The player looks at it and presses Interact (left click) to open / close it.
 // Animatronics (like Bearly) can force it open with Open() and check it with IsClosed.
-// The door's position in the scene is the CLOSED position.
-// When open, it slides sideways (along its own right direction) by Open Distance.
+//
+// The movement is done by an Animator on the door's hinge (the parent object "doorHinge").
+// The Animator has ONE state ("DoorSwing") that plays the DoorOpen clip (closed -> open, 4 seconds).
+// - Opening: the clip plays forward at normal speed.
+// - Closing: the SAME clip plays backward, faster (Close Speed), starting from wherever the door is now.
+//   So if the player closes the door halfway through opening, it swings back smoothly with no jump.
+// Sound is not handled here: DoorSfx listens to the StateChanged event.
 public class KitchenDoor : MonoBehaviour
 {
+    // names used in the Animator Controller (the setup tool uses these too)
+    public const string SwingStateName = "DoorSwing";
+    public const string SpeedParameterName = "DoorSpeed";
+
+    private static readonly int SwingStateHash = Animator.StringToHash(SwingStateName);
+    private static readonly int SpeedHash = Animator.StringToHash(SpeedParameterName);
+
     [Header("Input")]
     [SerializeField] private InputActionAsset inputActions;     // the same asset the Player uses
     [SerializeField] private float interactDistance = 3f;       // how close the player must be to use the door
 
     [Header("Door")]
-    [SerializeField] private bool startOpen = false;     // closed at the start, Bearly opens it when it attacks
-    [SerializeField] private float openDistance = 2.1f;         // how far it slides when open
-    [SerializeField] private float slideSpeed = 8f;             // meters per second
+    [SerializeField] private Animator animator;                 // the Animator on the door hinge
+    [SerializeField] private bool startOpen = false;            // closed at the start, Bearly opens it when it attacks
+    [SerializeField] private float openSpeed = 1f;              // 1 = the open clip's normal length (4 seconds)
+    [SerializeField] private float closeSpeed = 8f;             // 8 = closes 8x faster than it opens (0.5 seconds)
 
     [Tooltip("Print open / close to the Console.")]
     [SerializeField] private bool showDebugLog = true;
@@ -28,24 +41,28 @@ public class KitchenDoor : MonoBehaviour
 
     private InputAction interactAction;
     private Camera playerCamera;
-    private Vector3 closedPosition;
-    private Vector3 openPosition;
 
     private void Awake()
     {
-        closedPosition = transform.position;
-        openPosition = closedPosition + transform.right * openDistance;
-
         if (inputActions != null) interactAction = inputActions.FindAction("Player/Interact", true);
         else Debug.LogError(name + ": Input Actions is not assigned, the player cannot use the door.", this);
 
+        if (animator == null) animator = GetComponentInParent<Animator>();
+        if (animator == null) Debug.LogError(name + ": no Animator found. Run Tools > Kitchen > Setup Door Animator.", this);
+
         IsClosed = !startOpen;
-        transform.position = IsClosed ? closedPosition : openPosition;
     }
 
     private void Start()
     {
         playerCamera = Camera.main;
+
+        // show the starting state right away, without playing the animation
+        if (animator != null)
+        {
+            animator.Play(SwingStateHash, 0, IsClosed ? 0f : 1f);
+            animator.SetFloat(SpeedHash, 0f);
+        }
     }
 
     private void OnEnable()
@@ -55,10 +72,6 @@ public class KitchenDoor : MonoBehaviour
 
     private void Update()
     {
-        // slide toward the current state
-        Vector3 target = IsClosed ? closedPosition : openPosition;
-        transform.position = Vector3.MoveTowards(transform.position, target, slideSpeed * Time.deltaTime);
-
         if (interactAction != null && interactAction.WasPressedThisFrame() && IsPlayerLookingAtDoor())
         {
             if (IsClosed) Open();
@@ -80,8 +93,21 @@ public class KitchenDoor : MonoBehaviour
     {
         if (IsClosed == closed) return;
         IsClosed = closed;
+        PlaySwing(closed ? -closeSpeed : openSpeed);
+
         if (showDebugLog) Debug.Log("[" + name + "] " + (closed ? "closed" : "opened"));
         StateChanged?.Invoke(closed);
+    }
+
+    // play the swing clip forward (positive speed) or backward (negative speed) from the current pose
+    private void PlaySwing(float speed)
+    {
+        if (animator == null) return;
+
+        // the clip time keeps counting past 0 / 1 while it holds the end pose, so clamp it first
+        float time = Mathf.Clamp01(animator.GetCurrentAnimatorStateInfo(0).normalizedTime);
+        animator.Play(SwingStateHash, 0, time);
+        animator.SetFloat(SpeedHash, speed);
     }
 
     // true if the center of the screen is pointing at this door (or its handle) and it is close enough
