@@ -23,6 +23,16 @@ public class AnimatronicDice : MonoBehaviour
 
     private float timeSinceReset;
 
+    // Set by NightManager: false = not this animatronic's time yet, or the night is over.
+    // Stays true when there is no NightManager in the scene.
+    private bool attackAllowed = true;
+    private bool forceNextAttack;   // NightManager's guaranteed attack
+
+    public bool AttackAllowed
+    {
+        get { return attackAllowed; }
+    }
+
     public int Level
     {
         get { return level; }
@@ -35,7 +45,23 @@ public class AnimatronicDice : MonoBehaviour
 
     private void Update()
     {
-        timeSinceReset += Time.deltaTime;
+        // the guarantee countdown only runs while attacking is allowed,
+        // so it does not fire the moment the start hour arrives
+        if (attackAllowed) timeSinceReset += Time.deltaTime;
+        else timeSinceReset = 0f;
+    }
+
+    // Called by NightManager when the start hour arrives / the night ends
+    public void SetAttackAllowed(bool allowed)
+    {
+        attackAllowed = allowed;
+        if (!allowed) forceNextAttack = false;
+    }
+
+    // Called by NightManager: the next roll passes for sure
+    public void ForceNextAttack()
+    {
+        forceNextAttack = true;
     }
 
     // Change the level from outside (custom night menu, night manager...)
@@ -58,6 +84,21 @@ public class AnimatronicDice : MonoBehaviour
         {
             Log("level 0, animatronic is off");
             return false;
+        }
+
+        // not its hour yet, or the night is over
+        if (!attackAllowed)
+        {
+            Log("not allowed to attack right now -> wait");
+            return false;
+        }
+
+        // NightManager's guaranteed attack hour
+        if (forceNextAttack)
+        {
+            forceNextAttack = false;
+            Log("night guaranteed attack -> MOVE");
+            return true;
         }
 
         // waited too long, force it to move

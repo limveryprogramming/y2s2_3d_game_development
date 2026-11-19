@@ -320,7 +320,7 @@ public class SheepyAnimatronic : AnimatronicBase
         if (repathTimer > 0f) return;
 
         repathTimer = repathInterval;
-        Agent.SetDestination(target);
+        if (Agent.isOnNavMesh) Agent.SetDestination(target);
     }
 
     // close enough to a position? (ignores height)

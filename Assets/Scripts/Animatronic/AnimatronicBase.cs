@@ -11,8 +11,12 @@ public abstract class AnimatronicBase : MonoBehaviour
     [Header("Common References")]
     [SerializeField] protected Animator animator;   // optional
 
-    [Tooltip("Turn on by itself when the scene starts, without an activation zone.")]
+    [Tooltip("Ticked = turns on by itself when the scene starts, no trigger needed.\n" +
+             "Not ticked = waits until the player walks into an AnimatronicActivationZone.")]
     [SerializeField] private bool activateOnStart = false;
+
+    [Tooltip("If the NavMeshAgent is not on the NavMesh at start, look this far for the closest NavMesh point.")]
+    [SerializeField] private float navMeshSnapDistance = 5f;
 
     public bool IsActive { get; private set; }
     public bool HasJumpscared { get; private set; }
@@ -45,6 +49,9 @@ public abstract class AnimatronicBase : MonoBehaviour
 
     protected virtual void Start()
     {
+        // an agent that starts floating above (or inside) the floor never moves, so snap it down
+        EnsureOnNavMesh();
+
         // stay still until an activation zone turns us on
         StopMovement();
         SetAnimatorActive(false);
@@ -137,6 +144,25 @@ public abstract class AnimatronicBase : MonoBehaviour
     protected Vector3 AttackStartPosition
     {
         get { return Points != null ? Points.GetAttackStartPosition(RestPosition) : RestPosition; }
+    }
+
+    // Put the agent on the closest NavMesh point. Logs an error if there is no NavMesh nearby.
+    private void EnsureOnNavMesh()
+    {
+        if (Agent == null || !Agent.enabled || Agent.isOnNavMesh) return;
+
+        NavMeshHit hit;
+        if (NavMesh.SamplePosition(transform.position, out hit, navMeshSnapDistance, NavMesh.AllAreas))
+        {
+            Agent.Warp(hit.position);
+            SpawnPosition = hit.position;   // so reset / rest position is on the NavMesh too
+            Debug.Log(name + ": was not on the NavMesh, moved to the closest NavMesh point " + hit.position, this);
+        }
+        else
+        {
+            Debug.LogError(name + ": no NavMesh within " + navMeshSnapDistance + "m, it cannot move. "
+                + "Bake the NavMesh for this room, or move the animatronic onto the floor.", this);
+        }
     }
 
     // Instantly move the animatronic to a position
