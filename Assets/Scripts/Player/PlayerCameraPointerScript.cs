@@ -11,11 +11,15 @@ public class PlayerCameraPointerScript : MonoBehaviour
     private GameObject currentTarget;
     private GameObject heldItem;
     private bool handFull;
+    private int interactablesLayer;
+    private int ignoreRayLayer;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
         layerMask = LayerMask.GetMask("Interactables","Walls");
+        interactablesLayer = LayerMask.NameToLayer("Interactables");
+        ignoreRayLayer = LayerMask.NameToLayer("Ignore Raycast");
     }
 
     // Update is called once per frame
@@ -33,10 +37,15 @@ public class PlayerCameraPointerScript : MonoBehaviour
         }
         if (Mouse.current.leftButton.wasPressedThisFrame)
         {
-            if (!handFull && hit.collider != null)
+            if (!handFull && hit.collider != null && hit.collider.gameObject.CompareTag("Food"))
             {
                 handFull = true;
                 PickUpFood(hit.collider.gameObject);
+            }
+            else if (handFull && hit.collider != null && heldItem.CompareTag("Food") && (hit.collider.gameObject.CompareTag("Appliances") || hit.collider.gameObject.CompareTag("Machineries")))
+            {
+                handFull = !hit.collider.GetComponent<FoodInteractablesScript>().HandFood(heldItem);
+                if (!handFull) heldItem = null;
             }
             else if (handFull)
             {
@@ -54,8 +63,9 @@ public class PlayerCameraPointerScript : MonoBehaviour
             Outline oldOutline = currentTarget.GetComponent<Outline>();
             if (oldOutline != null) oldOutline.enabled = false;
         }
+        if (seenTarget == null) return; 
         currentTarget = seenTarget;
-        if (currentTarget != null && currentTarget.CompareTag("Food") || currentTarget.CompareTag("Appliances"))
+        if (currentTarget != null && currentTarget.layer == interactablesLayer)
         {
             currentTarget.GetComponent<Outline>().enabled = true;
         }
@@ -66,7 +76,7 @@ public class PlayerCameraPointerScript : MonoBehaviour
         heldItem = target;
         heldItem.GetComponent<BoxCollider>().enabled = false;
         heldItem.GetComponent<Rigidbody>().isKinematic = true;
-        heldItem.layer = 2; //ignore raycast layer
+        heldItem.layer = ignoreRayLayer; 
         heldItem.transform.SetParent(holdPoint);
         heldItem.transform.localPosition = Vector3.zero;
         heldItem.transform.localRotation = Quaternion.identity;
@@ -76,7 +86,7 @@ public class PlayerCameraPointerScript : MonoBehaviour
         heldItem.transform.SetParent(null);
         heldItem.GetComponent<BoxCollider>().enabled = true;
         heldItem.GetComponent<Rigidbody>().isKinematic = false;
-        heldItem.layer = 3;
+        heldItem.layer = interactablesLayer;
         if (hit.collider != null)
         {
             heldItem.transform.position = hit.point + (hit.normal * 0.2f); //if hit things like wall
