@@ -6,4 +6,5 @@ public enum AnimatronicId
 {
     Sheepy = 0,
     Bearly = 1,
+    KeyKey = 2,
 }

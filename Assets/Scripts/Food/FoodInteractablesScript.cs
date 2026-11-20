@@ -16,6 +16,10 @@ public class FoodInteractablesScript : MonoBehaviour
     // fires when a recipe finishes cooking (argument = the recipe). Objective / sound / particles listen to it.
     public event Action<RecipeData> Cooked;
 
+    // fires when the player tries to put food here that does not fit any recipe right now
+    // (wrong ingredient, or the seasoning is missing / wrong). KeyKey listens to it.
+    public event Action<FoodData> Rejected;
+
     void Start()
     {
         Transform foundVisual = transform.Find("FlourCube");
@@ -53,7 +57,11 @@ public class FoodInteractablesScript : MonoBehaviour
 
         if (foodItem.foodData.category == FoodCategory.Seasoning)
         {
-            if (!CanHoldSeasonings()) return false;
+            if (!CanHoldSeasonings())
+            {
+                Rejected?.Invoke(foodItem.foodData);
+                return false;
+            }
 
             currentSeasoning.Add(foodItem.foodData);
             Debug.Log($"Added {foodItem.foodData.foodName}. Total seasonings in bowl: {currentSeasoning.Count}");
@@ -69,7 +77,11 @@ public class FoodInteractablesScript : MonoBehaviour
         }
 
         RecipeData matchedRecipe = FindMatchingRecipe(foodItem.foodData);
-        if (matchedRecipe == null) return false;
+        if (matchedRecipe == null)
+        {
+            Rejected?.Invoke(foodItem.foodData);
+            return false;
+        }
 
         passedFood.GetComponent<BoxCollider>().enabled = true;
         passedFood.GetComponent<Rigidbody>().isKinematic = false;
