@@ -671,9 +671,17 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 1362812763941574574, guid: 535c335720fd2914ebac628803823fe5, type: 3}
+      propertyPath: validRecipes.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 1362812763941574574, guid: 535c335720fd2914ebac628803823fe5, type: 3}
+      propertyPath: 'validRecipes.Array.data[1]'
+      value: 
+      objectReference: {fileID: 11400000, guid: 875fa67b399c1af41bcd1ae9a58d6c03, type: 2}
     - target: {fileID: 1751394492304223616, guid: 535c335720fd2914ebac628803823fe5, type: 3}
       propertyPath: m_Name
-      value: Bowl Variant
+      value: Grill
       objectReference: {fileID: 0}
     - target: {fileID: 7524234052032677341, guid: 535c335720fd2914ebac628803823fe5, type: 3}
       propertyPath: m_LocalPosition.x

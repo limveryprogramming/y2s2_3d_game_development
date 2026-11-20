@@ -15,4 +15,4 @@ MonoBehaviour:
   inputFood: {fileID: 11400000, guid: e86838de990711147be72fd0a0dc54ed, type: 2}
   outputFood: {fileID: 11400000, guid: d906c29ef6109b64382c3c7743f69b76, type: 2}
   requiredSeasonings: []
-  cookTime: 0
+  cookTime: 5
