@@ -13,6 +13,25 @@ public class FoodInteractablesScript : MonoBehaviour
 
     public RecipeData[] validRecipes;
 
+    [Tooltip("Name shown in KeyKey's tips (e.g. Bowl, Grill). Empty = the GameObject's name.")]
+    [SerializeField] private string displayName;
+
+    public string DisplayName
+    {
+        get { return string.IsNullOrEmpty(displayName) ? gameObject.name : displayName; }
+    }
+
+    // true if this station can cook the recipe
+    public bool CanCook(RecipeData recipe)
+    {
+        if (validRecipes == null) return false;
+        foreach (RecipeData r in validRecipes)
+        {
+            if (r == recipe) return true;
+        }
+        return false;
+    }
+
     // fires when a recipe finishes cooking (argument = the recipe). Objective / sound / particles listen to it.
     public event Action<RecipeData> Cooked;
 

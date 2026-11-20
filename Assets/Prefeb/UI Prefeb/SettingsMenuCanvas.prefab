@@ -630,10 +630,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 04e4ffb15a4e5ef4389d4e0bfdced76c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SettingsMenu
-  bgmSlider: {fileID: 0}
-  sfxSlider: {fileID: 0}
-  bgmMuteToggle: {fileID: 0}
-  sfxMuteToggle: {fileID: 0}
+  bgmSlider: {fileID: 3049042528748397075}
+  sfxSlider: {fileID: 9127301078032126330}
+  previewSfxOnChange: 1
 --- !u!1 &7273731417378028126
 GameObject:
   m_ObjectHideFlags: 0

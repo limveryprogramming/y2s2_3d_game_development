@@ -15,7 +15,8 @@ using UnityEngine.UI;
 // - QuitConfirmPanel: Quit / Cancel
 // - NightTransition:  black "NIGHT 2 / 12:00 AM" screen with an Animator fade
 //                     (creates Assets/Animation/UI/NightTransitionShow.anim + NightTransition.controller)
-// It also adds a Back button to SettingsMenuCanvas and connects every reference and button.
+// It also adds SettingsMenuCanvas (if missing) with a Back button and connects every reference and button.
+// Tools > Main Menu > Setup Settings Panel does ONLY the settings part, without rebuilding the menu.
 //
 // Every button is an instance of Assets/Prefeb/UI Prefeb/UIButton.prefab with ButtonSfx added,
 // so restyling that ONE prefab (sprite, font, colours) restyles the whole menu.
@@ -33,6 +34,8 @@ public static class MainMenuBuilder
     private const string QuitPanelName = "QuitConfirmPanel";
     private const string TransitionName = "NightTransition";
     private const string SettingsBackName = "BackButton";
+    private const string SettingsCanvasName = "SettingsMenuCanvas";
+    private const string SettingsPrefabPath = "Assets/Prefeb/UI Prefeb/SettingsMenuCanvas.prefab";
 
     private static readonly Color PanelColor = new Color(0f, 0f, 0f, 0.8f);
     private static readonly Color RowColor = new Color(0.12f, 0.12f, 0.14f, 0.95f);
@@ -299,16 +302,86 @@ public static class MainMenuBuilder
         return controller;
     }
 
-    // SettingsMenuCanvas is a separate prefab in the scene: use it as the settings panel and give it a Back button
+    // Tools > Main Menu > Setup Settings Panel
+    // Only fixes the Settings panel (does NOT rebuild the rest of the menu):
+    // puts SettingsMenuCanvas in the scene if it is missing, gives it a Back button,
+    // connects it to MainMenu, and adds an AudioManager if the scene has none (so the sliders work).
+    [MenuItem("Tools/Main Menu/Setup Settings Panel")]
+    private static void SetupSettingsOnly()
+    {
+        if (EditorApplication.isPlaying)
+        {
+            EditorUtility.DisplayDialog("Settings Setup", "Stop Play mode first.", "OK");
+            return;
+        }
+
+        MainMenu menu = Object.FindAnyObjectByType<MainMenu>(FindObjectsInactive.Include);
+        if (menu == null)
+        {
+            EditorUtility.DisplayDialog("Settings Setup", "No MainMenu script found. Open the MainMenu scene first.", "OK");
+            return;
+        }
+
+        buttonPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ButtonPrefabPath);
+        if (buttonPrefab == null)
+        {
+            EditorUtility.DisplayDialog("Settings Setup", "Button prefab not found at " + ButtonPrefabPath, "OK");
+            return;
+        }
+        TMP_Text prefabText = buttonPrefab.GetComponentInChildren<TMP_Text>(true);
+        font = prefabText != null ? prefabText.font : TMP_Settings.defaultFontAsset;
+
+        GameObject settingsPanel = SetupSettingsPanel(menu);
+        if (settingsPanel == null)
+        {
+            EditorUtility.DisplayDialog("Settings Setup", "SettingsMenuCanvas prefab not found at " + SettingsPrefabPath, "OK");
+            return;
+        }
+
+        SerializedObject so = new SerializedObject(menu);
+        so.FindProperty("settingsPanel").objectReferenceValue = settingsPanel;
+        so.ApplyModifiedProperties();
+
+        bool addedAudio = EnsureAudioManager(menu.gameObject.scene);
+
+        EditorSceneManager.MarkSceneDirty(menu.gameObject.scene);
+        Selection.activeGameObject = settingsPanel;
+
+        EditorUtility.DisplayDialog("Settings Setup",
+            "Settings panel connected. Save the scene (Ctrl+S)." +
+            (addedAudio ? "\n\nAn AudioManager was added: drag your BGM clip and button click clip into it." : ""),
+            "OK");
+    }
+
+    // SettingsMenuCanvas is a separate prefab in the scene: use it as the settings panel and give it a Back button.
+    // If the scene does not have it yet, it is added from the prefab.
     private static GameObject SetupSettingsPanel(MainMenu menu)
     {
         GameObject settings = null;
         foreach (GameObject root in menu.gameObject.scene.GetRootGameObjects())
         {
-            Transform found = root.name == "SettingsMenuCanvas" ? root.transform : FindDeep(root.transform, "SettingsMenuCanvas");
+            Transform found = root.name == SettingsCanvasName ? root.transform : FindDeep(root.transform, SettingsCanvasName);
             if (found != null) { settings = found.gameObject; break; }
         }
-        if (settings == null) return null;
+
+        if (settings == null)
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(SettingsPrefabPath);
+            if (prefab == null) return null;
+
+            settings = (GameObject)PrefabUtility.InstantiatePrefab(prefab, menu.gameObject.scene);
+            Undo.RegisterCreatedObjectUndo(settings, "Setup Settings Panel");
+            settings.name = SettingsCanvasName;
+        }
+
+        // draw above the main menu canvas
+        Canvas menuCanvas = menu.GetComponentInParent<Canvas>(true);
+        Canvas settingsCanvas = settings.GetComponent<Canvas>();
+        if (menuCanvas != null && settingsCanvas != null && settingsCanvas.sortingOrder <= menuCanvas.sortingOrder)
+        {
+            Undo.RecordObject(settingsCanvas, "Setup Settings Panel");
+            settingsCanvas.sortingOrder = menuCanvas.sortingOrder + 1;
+        }
 
         Transform oldBack = settings.transform.Find(SettingsBackName);
         if (oldBack != null) Undo.DestroyObjectImmediate(oldBack.gameObject);
@@ -317,6 +390,39 @@ public static class MainMenuBuilder
         Place(back.gameObject, new Vector2(0.5f, 0f), new Vector2(0f, 110f), new Vector2(300f, 80f));
         settings.SetActive(false);
         return settings;
+    }
+
+    // The settings sliders need an AudioManager. Adds one (with a BGM and an SFX AudioSource) if the scene has none.
+    private static bool EnsureAudioManager(UnityEngine.SceneManagement.Scene scene)
+    {
+        AudioManager existing = Object.FindAnyObjectByType<AudioManager>(FindObjectsInactive.Include);
+        if (existing != null && existing.gameObject.scene == scene) return false;
+
+        GameObject go = new GameObject("AudioManager");
+        Undo.RegisterCreatedObjectUndo(go, "Setup Settings Panel");
+        UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go, scene);
+        AudioManager manager = go.AddComponent<AudioManager>();
+
+        AudioSource bgm = CreateAudioChild(go.transform, "BGM", true);
+        AudioSource sfx = CreateAudioChild(go.transform, "SFX", false);
+
+        SerializedObject so = new SerializedObject(manager);
+        so.FindProperty("bgmSource").objectReferenceValue = bgm;
+        so.FindProperty("sfxSource").objectReferenceValue = sfx;
+        so.ApplyModifiedProperties();
+        return true;
+    }
+
+    private static AudioSource CreateAudioChild(Transform parent, string name, bool loop)
+    {
+        GameObject child = new GameObject(name);
+        Undo.RegisterCreatedObjectUndo(child, "Setup Settings Panel");
+        child.transform.SetParent(parent, false);
+        AudioSource source = child.AddComponent<AudioSource>();
+        source.playOnAwake = false;
+        source.loop = loop;
+        source.spatialBlend = 0f;   // 2D sound
+        return source;
     }
 
     // ---------- helpers ----------

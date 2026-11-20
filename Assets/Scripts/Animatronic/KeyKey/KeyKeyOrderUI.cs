@@ -20,6 +20,7 @@ public class KeyKeyOrderUI : MonoBehaviour
 
     [SerializeField] private Color doneColor = new Color(0.55f, 1f, 0.55f);
     [SerializeField] private Color angerColor = new Color(1f, 0.35f, 0.3f);
+    [SerializeField] private Color tipColor = new Color(1f, 0.85f, 0.4f);
 
     [Tooltip("Seconds the complaint line stays on screen.")]
     [SerializeField] private float complaintSeconds = 3f;
@@ -30,6 +31,7 @@ public class KeyKeyOrderUI : MonoBehaviour
     private float complaintTimer;
     private int shownSeconds = -1;
     private bool orderDone;
+    private bool chasing;
 
     private void Awake()
     {
@@ -47,6 +49,8 @@ public class KeyKeyOrderUI : MonoBehaviour
         keyKey.OrderCompleted += HandleOrderCompleted;
         keyKey.AngerChanged += HandleAngerChanged;
         keyKey.Complained += HandleComplained;
+        keyKey.TipGiven += HandleTipGiven;
+        keyKey.ChaseStarted += HandleChaseStarted;
         keyKey.Jumpscared += HandleJumpscared;
     }
 
@@ -58,6 +62,8 @@ public class KeyKeyOrderUI : MonoBehaviour
         keyKey.OrderCompleted -= HandleOrderCompleted;
         keyKey.AngerChanged -= HandleAngerChanged;
         keyKey.Complained -= HandleComplained;
+        keyKey.TipGiven -= HandleTipGiven;
+        keyKey.ChaseStarted -= HandleChaseStarted;
         keyKey.Jumpscared -= HandleJumpscared;
     }
 
@@ -90,6 +96,7 @@ public class KeyKeyOrderUI : MonoBehaviour
     private void HandleOrderStarted(RecipeData[] steps)
     {
         orderDone = false;
+        chasing = false;
         complaint = null;
         Redraw();
     }
@@ -110,13 +117,24 @@ public class KeyKeyOrderUI : MonoBehaviour
         Redraw();
     }
 
+    private void HandleTipGiven(string tip) { Redraw(); }
+
+    private void HandleChaseStarted()
+    {
+        chasing = true;
+        label.text = "<color=#" + ColorUtility.ToHtmlStringRGB(angerColor) + "><b>KEYKEY IS FURIOUS! RUN!</b></color>";
+    }
+
     private void HandleJumpscared()
     {
+        chasing = false;
         label.text = "";
     }
 
     private void Redraw()
     {
+        if (chasing) return;   // keep the warning on screen
+
         RecipeData[] steps = keyKey.OrderSteps;
         if ((!keyKey.HasOrder && !orderDone) || steps == null || steps.Length == 0)
         {
@@ -151,6 +169,12 @@ public class KeyKeyOrderUI : MonoBehaviour
             builder.Append('\n');
         }
 
+        if (!string.IsNullOrEmpty(keyKey.CurrentTip))
+        {
+            builder.Append("<color=#").Append(ColorUtility.ToHtmlStringRGB(tipColor)).Append(">KeyKey: ")
+                   .Append(keyKey.CurrentTip).Append("</color>\n");
+        }
+
         string angerHex = ColorUtility.ToHtmlStringRGB(angerColor);
         builder.Append("<color=#").Append(angerHex).Append(">Anger: ")
                .Append(keyKey.Anger).Append(" / ").Append(keyKey.MaxAnger).Append("</color>");
@@ -159,7 +183,7 @@ public class KeyKeyOrderUI : MonoBehaviour
         builder.Append("     Time: ").Append(seconds / 60).Append(':').Append((seconds % 60).ToString("00"));
 
         if (complaintTimer > 0f && !string.IsNullOrEmpty(complaint))
-            builder.Append("\n<color=#").Append(angerHex).Append(">KeyKey: ").Append(complaint).Append("</color>");
+            builder.Append("\n<color=#").Append(angerHex).Append(">KeyKey (angry): ").Append(complaint).Append("</color>");
 
         label.text = builder.ToString();
     }

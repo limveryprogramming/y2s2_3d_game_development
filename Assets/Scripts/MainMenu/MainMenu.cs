@@ -27,6 +27,14 @@ public class MainMenu : MonoBehaviour
 
     void Awake()
     {
+        // Settings Panel not assigned: use the SettingsMenu in this scene (e.g. the SettingsMenuCanvas prefab)
+        if (settingsPanel == null)
+        {
+            SettingsMenu settings = FindAnyObjectByType<SettingsMenu>(FindObjectsInactive.Include);
+            if (settings != null && settings.gameObject.scene == gameObject.scene) settingsPanel = settings.gameObject;
+            else Debug.LogError(name + ": no Settings Panel. Run Tools > Main Menu > Setup Settings Panel with the MainMenu scene open.", this);
+        }
+
         if (saveSlotMenu != null)
         {
             saveSlotMenu.PlayRequested += StartNight;
@@ -90,7 +98,12 @@ public class MainMenu : MonoBehaviour
 
     public void OnLoadGame() => OpenSlots(SaveSlotMenu.Mode.Load);
 
-    public void OnSettings() => ShowOnly(settingsPanel);
+    public void OnSettings()
+    {
+        // without a panel ShowOnly(null) would hide everything and leave a blank screen
+        if (settingsPanel == null) return;
+        ShowOnly(settingsPanel);
+    }
 
     public void OnQuit() => ShowOnly(quitConfirmPanel);
 

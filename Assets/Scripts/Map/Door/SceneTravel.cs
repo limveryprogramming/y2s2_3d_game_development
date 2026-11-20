@@ -11,10 +11,16 @@ using UnityEngine.SceneManagement;
 // - CarriedFood: the food the player was holding. The food object itself is destroyed with the old scene,
 //   so only its FoodData is kept and HeldFoodCarrier spawns it again in the new scene.
 // - Leaving: fires right BEFORE the old scene unloads, so other scripts can save what they need.
+// - RetryCurrentScene(): after a fail (jumpscare) the room is loaded again, the player stands at the door
+//   they came in through and holds the same food they came in with. NightObjective is NOT touched,
+//   so the player retries the step they were on.
 public static class SceneTravel
 {
     public static string FromScene { get; private set; }
     public static FoodData CarriedFood { get; set; }
+
+    // the food the player had when entering the current room (given back on a retry)
+    public static FoodData EntryFood { get; private set; }
     public static bool IsTravelling { get; private set; }
 
     public static event Action<string> Leaving;     // argument = the scene being loaded
@@ -33,10 +39,26 @@ public static class SceneTravel
         FromScene = SceneManager.GetActiveScene().name;
         IsTravelling = true;
         Leaving?.Invoke(targetScene);
+        EntryFood = CarriedFood;
 
-        AsyncOperation op = SceneManager.LoadSceneAsync(targetScene);
-        op.completed += _ => IsTravelling = false;
+        Load(targetScene);
         return true;
+    }
+
+    // Load the current room again for a retry. FromScene stays the same, so the player spawns at the same door.
+    public static void RetryCurrentScene()
+    {
+        if (IsTravelling) return;
+
+        IsTravelling = true;
+        CarriedFood = EntryFood;
+        Load(SceneManager.GetActiveScene().name);
+    }
+
+    private static void Load(string scene)
+    {
+        AsyncOperation op = SceneManager.LoadSceneAsync(scene);
+        op.completed += _ => IsTravelling = false;
     }
 
     // Forget everything (new night / back to the main menu)
@@ -44,6 +66,7 @@ public static class SceneTravel
     {
         FromScene = null;
         CarriedFood = null;
+        EntryFood = null;
         IsTravelling = false;
     }
 
