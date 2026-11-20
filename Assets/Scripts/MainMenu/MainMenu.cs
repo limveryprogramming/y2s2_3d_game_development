@@ -1,40 +1,97 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 // summary
-// Main menu: Play / Settings / Quit, plus switching between panels.
-// Hook each button's OnClick to the matching public method below.
+// Main menu: Continue / New Game / Load Game / Settings / Quit, plus switching between panels.
+// Hook each button's OnClick to the matching public method below
+// (Tools > Main Menu > Build Menu UI builds the whole menu and connects everything).
+//
+// - Continue:  plays the slot saved most recently (hidden when there are no saves)
+// - New Game:  save slot panel in NewGame mode -> Night 1
+// - Load Game: save slot panel in Load mode    -> the saved night
+// - After winning a night the game comes back here with GameProgress.HasPendingSave,
+//   so the save slot panel opens in Save mode right away -> then the "NIGHT 2" transition.
 public class MainMenu : MonoBehaviour
 {
     [Header("Panels")]
-    [SerializeField] GameObject mainPanel;        // The Play / Settings / Quit buttons
-    [SerializeField] GameObject levelPanel;       // Scene selection menu
-    [SerializeField] GameObject settingsPanel;    // Sound settings
-    [SerializeField] GameObject quitConfirmPanel; // Quit confirmation
+    [SerializeField] GameObject mainPanel;          // Continue / New Game / Load / Settings / Quit buttons
+    [SerializeField] SaveSlotMenu saveSlotMenu;     // the save slot list
+    [SerializeField] GameObject settingsPanel;      // sound settings
+    [SerializeField] GameObject quitConfirmPanel;   // "Quit the game?"
+    [SerializeField] NightTransition nightTransition;
+
+    [Header("Buttons")]
+    [SerializeField] Button continueButton;         // hidden when there is nothing to continue
+    [SerializeField] Button loadButton;             // greyed out when there are no saves
+
+    void Awake()
+    {
+        if (saveSlotMenu != null)
+        {
+            saveSlotMenu.PlayRequested += StartNight;
+            saveSlotMenu.Closed += ShowMain;
+        }
+    }
+
+    void OnDestroy()
+    {
+        if (saveSlotMenu != null)
+        {
+            saveSlotMenu.PlayRequested -= StartNight;
+            saveSlotMenu.Closed -= ShowMain;
+        }
+    }
 
     void Start()
     {
-        ShowMain();
+        // coming back from a game scene: the mouse must be free for the menu
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+
+        if (nightTransition != null) nightTransition.gameObject.SetActive(false);
+
+        if (GameProgress.HasPendingSave && saveSlotMenu != null)
+        {
+            ShowOnly(saveSlotMenu.gameObject);
+            saveSlotMenu.Open(SaveSlotMenu.Mode.Save);
+        }
+        else
+        {
+            ShowMain();
+        }
     }
 
     void Update()
     {
-        // Esc: go back to the main panel
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+        // Esc: close the confirm dialog first, then go back to the main panel
+        if (Keyboard.current == null || !Keyboard.current.escapeKey.wasPressedThisFrame) return;
+        if (nightTransition != null && nightTransition.IsPlaying) return;
+
+        if (saveSlotMenu != null && saveSlotMenu.gameObject.activeSelf)
         {
-            Back();
+            if (saveSlotMenu.IsConfirmOpen) saveSlotMenu.HideConfirm();
+            else if (saveSlotMenu.CurrentMode != SaveSlotMenu.Mode.Save) ShowMain();   // must save or skip after a win
+            return;
         }
+
+        Back();
     }
 
     // ---------- Button events ----------
 
-    // Play button: opens the scene selection menu.
-    public void OnPlay() => ShowOnly(levelPanel);
+    public void OnContinue()
+    {
+        int slot = SaveSystem.GetLatestSlot();
+        if (slot != GameProgress.NoSlot && GameProgress.LoadSlot(slot)) StartNight();
+    }
 
-    // Settings button: opens the sound settings.
+    public void OnNewGame() => OpenSlots(SaveSlotMenu.Mode.NewGame);
+
+    public void OnLoadGame() => OpenSlots(SaveSlotMenu.Mode.Load);
+
     public void OnSettings() => ShowOnly(settingsPanel);
 
-    // Quit button: shows the confirmation panel first.
     public void OnQuit() => ShowOnly(quitConfirmPanel);
 
     // "Quit" button inside the confirmation panel.
@@ -52,14 +109,39 @@ public class MainMenu : MonoBehaviour
 
     // ---------- Internal ----------
 
-    void ShowMain() => ShowOnly(mainPanel);
+    void OpenSlots(SaveSlotMenu.Mode mode)
+    {
+        if (saveSlotMenu == null) return;
+        ShowOnly(saveSlotMenu.gameObject);
+        saveSlotMenu.Open(mode);
+    }
 
-    // Enable the target panel and disable all the others
+    void StartNight()
+    {
+        ShowOnly(null);
+        if (nightTransition != null) nightTransition.Play(GameProgress.CurrentNight);
+        else Debug.LogError(name + ": Night Transition is not assigned, cannot start the night.", this);
+    }
+
+    void ShowMain()
+    {
+        bool hasSave = SaveSystem.HasAnySave();
+        if (continueButton != null) continueButton.gameObject.SetActive(hasSave);
+        if (loadButton != null) loadButton.interactable = hasSave;
+        ShowOnly(mainPanel);
+    }
+
+    // Enable the target panel and disable all the others (null = hide all of them)
     void ShowOnly(GameObject target)
     {
-        mainPanel.SetActive(mainPanel == target);
-        levelPanel.SetActive(levelPanel == target);
-        settingsPanel.SetActive(settingsPanel == target);
-        quitConfirmPanel.SetActive(quitConfirmPanel == target);
+        SetActive(mainPanel, target);
+        SetActive(saveSlotMenu != null ? saveSlotMenu.gameObject : null, target);
+        SetActive(settingsPanel, target);
+        SetActive(quitConfirmPanel, target);
+    }
+
+    static void SetActive(GameObject panel, GameObject target)
+    {
+        if (panel != null) panel.SetActive(panel == target);
     }
 }

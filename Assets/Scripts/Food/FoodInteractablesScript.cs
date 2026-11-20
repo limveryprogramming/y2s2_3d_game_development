@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using System.Collections.Generic;
 
@@ -11,6 +12,9 @@ public class FoodInteractablesScript : MonoBehaviour
     private GameObject flourCube;
 
     public RecipeData[] validRecipes;
+
+    // fires when a recipe finishes cooking (argument = the recipe). Objective / sound / particles listen to it.
+    public event Action<RecipeData> Cooked;
 
     void Start()
     {
@@ -144,7 +148,9 @@ public class FoodInteractablesScript : MonoBehaviour
             ClearBowl();
         }
 
+        RecipeData finished = currentRecipe;
         currentRecipe = null;
         cookTimer = 0f;
+        Cooked?.Invoke(finished);
     }
 }

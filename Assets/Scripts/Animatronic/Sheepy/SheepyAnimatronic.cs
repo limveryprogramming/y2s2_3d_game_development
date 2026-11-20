@@ -49,6 +49,11 @@ public class SheepyAnimatronic : AnimatronicBase
     private static readonly int PlaybackSpeedHash = Animator.StringToHash("PlaybackSpeed");
 
     private AnimatronicDice dice;
+
+    public override AnimatronicId Id
+    {
+        get { return AnimatronicId.Sheepy; }
+    }
     private Mode mode = Mode.Resting;
 
     private bool attackStarted;     // true once Sheepy has reached the attack start point

@@ -1,0 +1,254 @@
+using System;
+using TMPro;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+// summary
+// The electric device (power switch) in the Store Room. The player has to charge it for 60 seconds.
+//
+// How it works:
+// 1. Look at the device and HOLD Interact (left click). The hold ring fills up (Hold To Start Seconds).
+// 2. Ring full -> charging starts. Keep holding and looking at the device to keep charging.
+// 3. Let go or look away (for example to go and close the door when Bearly comes)
+//    -> charging stops and the charge slowly goes back down (Decay Percent Per Second, 0.4% by default).
+//    Coming back means filling the hold ring again before charging continues.
+// 4. Charge reaches Charge Seconds (60) -> fully charged. It stays charged and cannot be used anymore.
+// The charge is shown as a number (for example "42%") ONLY while the player is looking at the device.
+// Look away -> the number hides. Look back -> it shows again.
+//
+// Other scripts (UI, sound, lights, game manager) listen to the events, the device does not know about them.
+public class ElectricDevice : MonoBehaviour
+{
+    [Header("Input")]
+    [SerializeField] private InputActionAsset inputActions;     // the same asset the Player uses
+    [SerializeField] private float interactDistance = 3f;       // how close the player must be to use the device
+
+    [Header("Hold To Start")]
+    [Tooltip("The same ring Image the Player uses for holding food (PlayerUI > HoldRing). Empty = found automatically.")]
+    [SerializeField] private Image holdRing;
+    [Tooltip("How many seconds the player must hold Interact before charging starts.")]
+    [SerializeField] private float holdToStartSeconds = 1f;
+
+    [Header("Charge")]
+    [Tooltip("How many seconds of charging are needed to fully charge the device.")]
+    [SerializeField] private float chargeSeconds = 40f;
+    [Tooltip("How many PERCENT of the full charge are lost every second while nobody is charging (0.4 = 0.4% per second).")]
+    [SerializeField] private float decayPercentPerSecond = 0.4f;
+
+    [Header("Charge Display")]
+    [Tooltip("TextMeshPro text on the PlayerUI canvas. Shows the charge (\"42%\") only while the player looks at the device.")]
+    [SerializeField] private TMP_Text percentText;
+    [SerializeField] private string percentFormat = "{0}%";
+
+    [Tooltip("Print start / stop / charged to the Console.")]
+    [SerializeField] private bool showDebugLog = true;
+
+    public float Charge { get; private set; }                   // seconds charged so far
+    public float ChargePercent { get { return chargeSeconds > 0f ? Charge / chargeSeconds : 1f; } }  // 0..1
+    public bool IsCharging { get; private set; }
+    public bool IsFullyCharged { get; private set; }
+
+    public event Action<float> ChargeChanged;       // 0..1, every frame the charge changes
+    public event Action<bool> ChargingStateChanged; // true = started charging, false = stopped
+    public event Action FullyCharged;
+
+    private InputAction interactAction;
+    private Camera playerCamera;
+    private float holdTimer;
+    private bool ringInUse;     // true while this device is the one drawing the ring
+
+    private void Awake()
+    {
+        if (inputActions != null) interactAction = inputActions.FindAction("Player/Interact", true);
+        else Debug.LogError(name + ": Input Actions is not assigned, the player cannot use the electric device. "
+            + "Assign Assets/Scripts/Player/PlayerInputActions (the same one the door uses).", this);
+
+        WarnIfNotLeftClick();
+    }
+
+    // The project has two input assets. Only PlayerInputActions has Interact on the left mouse button
+    // (InputSystem_Actions uses the E key), so warn if the wrong one was assigned.
+    private void WarnIfNotLeftClick()
+    {
+        if (interactAction == null) return;
+
+        foreach (InputBinding binding in interactAction.bindings)
+        {
+            if (binding.effectivePath == "<Mouse>/leftButton") return;
+        }
+
+        Debug.LogWarning(name + ": Interact in '" + inputActions.name + "' is not on the left mouse button ("
+            + interactAction.GetBindingDisplayString() + "). Assign Assets/Scripts/Player/PlayerInputActions instead.", this);
+    }
+
+    private void Start()
+    {
+        playerCamera = Camera.main;
+
+        // if no ring is assigned in the Inspector, borrow the Player's food hold ring
+        if (holdRing == null)
+        {
+            PlayerCameraPointerScript pointer = FindAnyObjectByType<PlayerCameraPointerScript>();
+            if (pointer != null) holdRing = pointer.holdRing;
+            if (holdRing == null) Debug.LogWarning(name + ": no Hold Ring found, the device still works but no ring is shown.", this);
+        }
+
+        if (percentText == null)
+            Debug.LogWarning(name + ": Percent Text is not assigned, the charge number will not be shown.", this);
+
+        SetPercentVisible(false);
+    }
+
+    private void OnEnable()
+    {
+        interactAction?.Enable();
+    }
+
+    private void Update()
+    {
+        bool looking = IsPlayerLookingAtDevice();
+        SetPercentVisible(looking);
+
+        if (IsFullyCharged) return;
+
+        bool holding = looking && interactAction != null && interactAction.IsPressed();
+
+        if (!holding)
+        {
+            StopUsing();
+            Decay();
+            return;
+        }
+
+        if (!IsCharging) UpdateHoldToStart();
+        else UpdateCharging();
+    }
+
+    // step 1: fill the hold ring, charging starts when it is full
+    private void UpdateHoldToStart()
+    {
+        holdTimer += Time.deltaTime;
+        float progress = holdToStartSeconds > 0f ? Mathf.Clamp01(holdTimer / holdToStartSeconds) : 1f;
+        SetRing(progress);
+
+        if (progress >= 1f) SetCharging(true);
+    }
+
+    // step 2: add charge while the player keeps holding
+    private void UpdateCharging()
+    {
+        ClearRing();    // the ring is only for starting, the number shows the charge
+        SetCharge(Charge + Time.deltaTime);
+
+        if (Charge >= chargeSeconds) Complete();
+    }
+
+    // nobody is charging: the charge slowly goes back down
+    private void Decay()
+    {
+        if (Charge <= 0f || decayPercentPerSecond <= 0f) return;
+        SetCharge(Charge - chargeSeconds * (decayPercentPerSecond / 100f) * Time.deltaTime);
+    }
+
+    // the player let go or looked away: reset the hold ring and stop charging
+    private void StopUsing()
+    {
+        holdTimer = 0f;
+        SetCharging(false);
+        ClearRing();
+    }
+
+    private void Complete()
+    {
+        SetCharge(chargeSeconds);
+        SetCharging(false);
+        IsFullyCharged = true;
+        ClearRing();
+
+        if (showDebugLog) Debug.Log("[" + name + "] fully charged!");
+        FullyCharged?.Invoke();
+    }
+
+    // Already charged earlier this night (the scene was reloaded): show it full WITHOUT firing FullyCharged again
+    public void SetAlreadyCharged()
+    {
+        StopUsing();
+        SetCharge(chargeSeconds);
+        IsFullyCharged = true;
+    }
+
+    // Put the device back to empty (for example when the night restarts)
+    public void ResetDevice()
+    {
+        IsFullyCharged = false;
+        StopUsing();
+        SetCharge(0f);
+    }
+
+    private void SetCharging(bool charging)
+    {
+        if (IsCharging == charging) return;
+        IsCharging = charging;
+
+        if (showDebugLog)
+        {
+            Debug.Log("[" + name + "] " + (charging ? "charging started" : "charging stopped")
+                + " at " + Mathf.RoundToInt(ChargePercent * 100f) + "%");
+        }
+        ChargingStateChanged?.Invoke(charging);
+    }
+
+    private void SetCharge(float value)
+    {
+        float clamped = Mathf.Clamp(value, 0f, chargeSeconds);
+        if (Mathf.Approximately(clamped, Charge)) return;
+
+        Charge = clamped;
+        UpdatePercentText();
+        ChargeChanged?.Invoke(ChargePercent);
+    }
+
+    // ---------- charge number ----------
+
+    private void SetPercentVisible(bool visible)
+    {
+        if (percentText == null || percentText.gameObject.activeSelf == visible) return;
+        percentText.gameObject.SetActive(visible);
+        if (visible) UpdatePercentText();
+    }
+
+    private void UpdatePercentText()
+    {
+        if (percentText == null || !percentText.gameObject.activeSelf) return;
+        percentText.text = string.Format(percentFormat, Mathf.FloorToInt(ChargePercent * 100f));
+    }
+
+    // ---------- shared hold ring ----------
+    // Only clear the ring if this device was the one filling it,
+    // so it does not wipe the ring while the player is holding food or closing the door.
+
+    private void SetRing(float amount)
+    {
+        ringInUse = true;
+        if (holdRing != null) holdRing.fillAmount = amount;
+    }
+
+    private void ClearRing()
+    {
+        if (!ringInUse) return;
+        ringInUse = false;
+        if (holdRing != null) holdRing.fillAmount = 0f;
+    }
+
+    // true if the center of the screen is pointing at this device (or one of its children) and it is close enough
+    private bool IsPlayerLookingAtDevice()
+    {
+        if (playerCamera == null) playerCamera = Camera.main;
+        if (playerCamera == null) return false;
+
+        Ray ray = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
+        if (!Physics.Raycast(ray, out RaycastHit hit, interactDistance, ~0, QueryTriggerInteraction.Ignore)) return false;
+        return hit.transform.IsChildOf(transform);
+    }
+}

@@ -30,7 +30,7 @@ public static class KitchenDoorSetup
             return;
         }
 
-        KitchenDoor door = Object.FindFirstObjectByType<KitchenDoor>();
+        KitchenDoor door = Object.FindAnyObjectByType<KitchenDoor>();
         if (door == null)
         {
             EditorUtility.DisplayDialog("Door Setup", "No KitchenDoor found. Open the Kitchen scene first.", "OK");

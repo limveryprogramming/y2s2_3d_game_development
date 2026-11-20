@@ -18,6 +18,9 @@ public abstract class AnimatronicBase : MonoBehaviour
     [Tooltip("If the NavMeshAgent is not on the NavMesh at start, look this far for the closest NavMesh point.")]
     [SerializeField] private float navMeshSnapDistance = 5f;
 
+    // Which animatronic this is (used by AnimatronicLevelManager to give it the right level)
+    public abstract AnimatronicId Id { get; }
+
     public bool IsActive { get; private set; }
     public bool HasJumpscared { get; private set; }
 

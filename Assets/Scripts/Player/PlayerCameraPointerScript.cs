@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -27,7 +28,25 @@ public class PlayerCameraPointerScript : MonoBehaviour
     private InputAction leftClickAction;
     private InputAction rightClickAction;
 
-    void Start()
+    // fires when the player picks up a food item (argument = its FoodData). The objective listens to it.
+    public event Action<FoodData> FoodPickedUp;
+
+    // the food in the player's hand, or null
+    public FoodData HeldFood
+    {
+        get { return heldItem != null && heldItem.TryGetComponent(out FoodScript food) ? food.foodData : null; }
+    }
+
+    // Put a food object straight into the hand (used when food is carried into a new scene).
+    // Does NOT fire FoodPickedUp, because it was already picked up in the other scene.
+    public void GiveFood(GameObject food)
+    {
+        if (handFull || food == null) return;
+        handFull = true;
+        PickUpFood(food, false);
+    }
+
+    void Awake()   // Awake (not Start) so GiveFood works even if another script calls it in its Start
     {
         layerMask = LayerMask.GetMask("Interactables", "Walls");
         interactablesLayer = LayerMask.NameToLayer("Interactables");
@@ -114,7 +133,7 @@ public class PlayerCameraPointerScript : MonoBehaviour
                 if (!handFull)
                 {
                     handFull = true;
-                    PickUpFood(holdTarget);
+                    PickUpFood(holdTarget, true);
                 }
                 else if (holdTarget.TryGetComponent(out FoodInteractablesScript station))
                 {
@@ -166,9 +185,8 @@ public class PlayerCameraPointerScript : MonoBehaviour
         }
     }
 
-    void PickUpFood(GameObject target)
+    void PickUpFood(GameObject target, bool notify)
     {
-        Debug.Log("Picked up!");
         heldItem = target;
         heldItem.GetComponent<BoxCollider>().enabled = false;
         heldItem.GetComponent<Rigidbody>().isKinematic = true;
@@ -176,6 +194,8 @@ public class PlayerCameraPointerScript : MonoBehaviour
         heldItem.transform.SetParent(holdPoint);
         heldItem.transform.localPosition = Vector3.zero;
         heldItem.transform.localRotation = Quaternion.identity;
+
+        if (notify && heldItem.TryGetComponent(out FoodScript food)) FoodPickedUp?.Invoke(food.foodData);
     }
 
     void DropFood()

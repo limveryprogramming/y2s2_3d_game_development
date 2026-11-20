@@ -1,9 +1,11 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 // summary
-// The kitchen door. The player can only CLOSE it: look at the open door and press Interact (left click).
+// The kitchen door. The player can only CLOSE it: look at the open door and HOLD Interact (left click)
+// until the hold ring fills up (Hold To Close Seconds). Letting go or looking away resets the ring.
 // The player can never open it. Only animatronics (like Bearly) open it with Open(), and check it with IsClosed.
 //
 // The movement is done by an Animator on the door's hinge (the parent object "doorHinge").
@@ -25,6 +27,12 @@ public class KitchenDoor : MonoBehaviour
     [SerializeField] private InputActionAsset inputActions;     // the same asset the Player uses
     [SerializeField] private float interactDistance = 3f;       // how close the player must be to use the door
 
+    [Header("Hold To Close")]
+    [Tooltip("The same ring Image the Player uses for holding food (PlayerUI > HoldRing).")]
+    [SerializeField] private Image holdRing;
+    [Tooltip("How many seconds the player must hold Interact while looking at the door before it closes.")]
+    [SerializeField] private float holdToCloseSeconds = 1f;
+
     [Header("Door")]
     [SerializeField] private Animator animator;                 // the Animator on the door hinge
     [SerializeField] private bool startOpen = false;            // closed at the start, Bearly opens it when it attacks
@@ -44,6 +52,8 @@ public class KitchenDoor : MonoBehaviour
 
     private InputAction interactAction;
     private Camera playerCamera;
+    private float holdTimer;
+    private bool isHolding;
 
     private void Awake()
     {
@@ -59,6 +69,14 @@ public class KitchenDoor : MonoBehaviour
     private void Start()
     {
         playerCamera = Camera.main;
+
+        // if no ring is assigned in the Inspector, borrow the Player's food hold ring
+        if (holdRing == null)
+        {
+            PlayerCameraPointerScript pointer = FindAnyObjectByType<PlayerCameraPointerScript>();
+            if (pointer != null) holdRing = pointer.holdRing;
+            if (holdRing == null) Debug.LogWarning(name + ": no Hold Ring found, the door still closes after holding but no ring is shown.", this);
+        }
 
         // show the starting state right away, without playing the animation
         if (animator != null)
@@ -78,10 +96,35 @@ public class KitchenDoor : MonoBehaviour
         bool lookingAtDoor = IsPlayerLookingAtDoor();
 
         // the player can only CLOSE the door. Opening is done by animatronics (Bearly) through Open().
-        if (IsClosed) return;
+        // closing needs a hold: keep Interact pressed while looking at the door until the ring is full.
+        bool holdingOnDoor = !IsClosed && lookingAtDoor && interactAction != null && interactAction.IsPressed();
 
-        if (interactAction != null && interactAction.WasPressedThisFrame() && lookingAtDoor)
+        if (!holdingOnDoor)
+        {
+            CancelHold();
+            return;
+        }
+
+        isHolding = true;
+        holdTimer += Time.deltaTime;
+        float progress = holdToCloseSeconds > 0f ? Mathf.Clamp01(holdTimer / holdToCloseSeconds) : 1f;
+        if (holdRing != null) holdRing.fillAmount = progress;
+
+        if (progress >= 1f)
+        {
             Close();
+            CancelHold();
+        }
+    }
+
+    // reset the hold. Only clear the ring if the door was the one filling it,
+    // so it does not wipe the ring while the player is holding food.
+    private void CancelHold()
+    {
+        if (!isHolding) return;
+        isHolding = false;
+        holdTimer = 0f;
+        if (holdRing != null) holdRing.fillAmount = 0f;
     }
 
     public void Open()
