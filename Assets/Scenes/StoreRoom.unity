@@ -503,6 +503,10 @@ PrefabInstance:
       propertyPath: animatronics.Array.data[0].dice
       value: 
       objectReference: {fileID: 1680102013}
+    - target: {fileID: 7539040591971497609, guid: 4c475ca1ebba5d047b8f317528d7d082, type: 3}
+      propertyPath: schedule.Array.data[0].dice
+      value: 
+      objectReference: {fileID: 1680102013}
     - target: {fileID: 8141181939186716595, guid: 4c475ca1ebba5d047b8f317528d7d082, type: 3}
       propertyPath: m_LocalPosition.x
       value: 3.8436
@@ -1013,6 +1017,140 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
+--- !u!1 &7100000001
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7100000002}
+  - component: {fileID: 7100000003}
+  m_Layer: 0
+  m_Name: StoreRoomManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7100000002
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7100000001}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7100000003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7100000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 269a19e2d78c45288c72415a0feba9b4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::StoreRoomManager
+  device: {fileID: 1645048680}
+  completeGoToStoreRoomOnEnter: 1
+  safeFromStage: 2
+  sendAnimatronicsHome: 1
+  showDebugLog: 1
+--- !u!1 &7200000021
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7200000022}
+  - component: {fileID: 7200000023}
+  - component: {fileID: 7200000024}
+  m_Layer: 0
+  m_Name: DoorToHallway
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7200000022
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7200000021}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.01, y: 2.92, z: -17.76}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &7200000023
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7200000021}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 2, y: 3, z: 0.3}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &7200000024
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7200000021}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a333b92e612816b4d95c086d2548b34a, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::SceneDoor
+  targetScene: Hallway
+  lockMode: 0
+  openFromStage: 2
+  lockAgain: 0
+  lockFromStage: 5
+  startLocked: 0
+  completeStageOnOpen: 0
+  stageToComplete: 4
+  inputActions: {fileID: -944628639613478452, guid: 8633afbfcb37a64418c706b75b132699, type: 3}
+  interactDistance: 3
+  holdRing: {fileID: 0}
+  holdToOpenSeconds: 0.6
+  promptText: {fileID: 0}
+  openPrompt: Hold to enter
+  lockedPrompt: Locked
+  lockedReason:
+  lockedFlashSeconds: 0.4
+  lockedFlashColor: {r: 1, g: 0.3, b: 0.3, a: 1}
+  showDebugLog: 1
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -1026,3 +1164,5 @@ SceneRoots:
   - {fileID: 1680102012}
   - {fileID: 1645048679}
   - {fileID: 1642395302}
+  - {fileID: 7100000002}
+  - {fileID: 7200000022}

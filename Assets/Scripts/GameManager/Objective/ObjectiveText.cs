@@ -22,7 +22,7 @@ public class ObjectiveText : MonoBehaviour
         new Line { stage = ObjectiveStage.TurnOnPower,   text = "Turn on the power" },
         new Line { stage = ObjectiveStage.GetFood,       text = "Get food from the freezer" },
         new Line { stage = ObjectiveStage.Cook,          text = "Cook the food in the kitchen" },
-        new Line { stage = ObjectiveStage.Exit,          text = "Leave through the store room" },
+        new Line { stage = ObjectiveStage.Exit,          text = "Go back to the hallway and clock out" },
         new Line { stage = ObjectiveStage.Done,          text = "" },
     };
 

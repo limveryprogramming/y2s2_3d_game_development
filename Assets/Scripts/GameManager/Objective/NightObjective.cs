@@ -10,7 +10,7 @@ public enum ObjectiveStage
     TurnOnPower = 1,    // charge the electric device in the StoreRoom
     GetFood = 2,        // go to the FreezerRoom and pick up food
     Cook = 3,           // go to the Kitchen and cook it
-    Exit = 4,           // go back to the StoreRoom and leave
+    Exit = 4,           // go back to the Hallway and clock out
     Done = 5,           // every step finished
 }
 
@@ -50,6 +50,21 @@ public static class NightObjective
     public static void ResetNight()
     {
         SetStage(ObjectiveStage.GoToStoreRoom);
+    }
+
+    // What the player still has to do before reaching this step, for locked-door prompts.
+    // e.g. RequirementFor(GetFood) = "Turn on the power first"
+    public static string RequirementFor(ObjectiveStage stage)
+    {
+        switch (stage)
+        {
+            case ObjectiveStage.TurnOnPower: return "Go to the store room first";
+            case ObjectiveStage.GetFood:     return "Turn on the power first";
+            case ObjectiveStage.Cook:        return "Get food from the freezer first";
+            case ObjectiveStage.Exit:        return "Cook the food first";
+            case ObjectiveStage.Done:        return "Clock out first";
+            default:                         return "";
+        }
     }
 
     // Debug / testing only: jump straight to a step

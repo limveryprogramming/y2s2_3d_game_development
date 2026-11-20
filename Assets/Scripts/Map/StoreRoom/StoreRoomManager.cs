@@ -1,0 +1,123 @@
+using System;
+using UnityEngine;
+
+// summary
+// Everything that belongs ONLY to the StoreRoom. The shared GameManager prefab (NightManager,
+// AnimatronicLevelManager) stays in the scene too: it sets Bearly's level and handles the jumpscare / fail.
+// The clock does not run here (it stays at 11:00 PM until the Kitchen), that is NightClock's job, not this one.
+//
+// What it does:
+// 1. Walking into the StoreRoom finishes "Go to the store room"  (GoToStoreRoom -> TurnOnPower).
+// 2. The electric device reaches 100%                              (TurnOnPower   -> GetFood).
+// 3. From then on the room is SAFE: every animatronic in this scene stops attacking and goes back
+//    to its rest point, so the player can walk out to the Hallway (the Hallway door in the StoreRoom
+//    is a SceneDoor with Open From Stage = GetFood, so it unlocks at the same moment).
+// 4. Coming back to the StoreRoom later this night: the device is shown full and the room is safe right away.
+//
+// Put it on an empty "StoreRoomManager" object in the StoreRoom. The device is found automatically if left empty.
+public class StoreRoomManager : MonoBehaviour
+{
+    [Header("References (empty = found automatically)")]
+    [SerializeField] private ElectricDevice device;
+
+    [Header("Objective")]
+    [Tooltip("Entering the StoreRoom finishes Go To Store Room.")]
+    [SerializeField] private bool completeGoToStoreRoomOnEnter = true;
+
+    [Header("Safe Room")]
+    [Tooltip("From this step on the animatronics in the StoreRoom stop. GetFood = right after the power is 100%.")]
+    [SerializeField] private ObjectiveStage safeFromStage = ObjectiveStage.GetFood;
+
+    [Tooltip("Also put every animatronic back at its rest point (cancels an attack in progress).")]
+    [SerializeField] private bool sendAnimatronicsHome = true;
+
+    [SerializeField] private bool showDebugLog = true;
+
+    public bool IsSafe { get; private set; }
+
+    public event Action PowerRestored;      // the device just reached 100% this visit
+    public event Action RoomSafe;           // the animatronics just stopped
+
+    private AnimatronicDice[] dice;
+    private AnimatronicBase[] bodies;
+
+    private void Awake()
+    {
+        if (device == null) device = FindAnyObjectByType<ElectricDevice>();
+        if (device == null) Debug.LogError(name + ": no ElectricDevice in the scene, the power can never be turned on.", this);
+
+        dice = FindObjectsByType<AnimatronicDice>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        bodies = FindObjectsByType<AnimatronicBase>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+    }
+
+    private void OnEnable()
+    {
+        NightObjective.StageChanged += HandleStageChanged;
+        if (device != null) device.FullyCharged += HandleFullyCharged;
+    }
+
+    private void OnDisable()
+    {
+        NightObjective.StageChanged -= HandleStageChanged;
+        if (device != null) device.FullyCharged -= HandleFullyCharged;
+    }
+
+    private void Start()
+    {
+        if (completeGoToStoreRoomOnEnter) NightObjective.Complete(ObjectiveStage.GoToStoreRoom);
+
+        // power was already turned on earlier this night (scene loaded again): show it full, no event
+        if (device != null && NightObjective.HasCompleted(ObjectiveStage.TurnOnPower)) device.SetAlreadyCharged();
+
+        HandleStageChanged(NightObjective.Stage);
+    }
+
+    // runs after NightManager.Update, so nothing can switch the attacks back on
+    private void LateUpdate()
+    {
+        if (IsSafe) BlockAttacks();
+    }
+
+    // ---------- power ----------
+
+    private void HandleFullyCharged()
+    {
+        Log("power is 100%");
+        NightObjective.Complete(ObjectiveStage.TurnOnPower);   // -> GetFood -> HandleStageChanged makes the room safe
+        PowerRestored?.Invoke();
+    }
+
+    // ---------- safe room ----------
+
+    private void HandleStageChanged(ObjectiveStage stage)
+    {
+        if (IsSafe || stage < safeFromStage) return;
+
+        IsSafe = true;
+        BlockAttacks();
+
+        if (sendAnimatronicsHome)
+        {
+            foreach (AnimatronicBase body in bodies)
+            {
+                if (body != null && body.gameObject.activeInHierarchy && !body.HasJumpscared) body.ResetAnimatronic();
+            }
+        }
+
+        Log("room is safe (" + stage + "): animatronics stopped, the player can go back to the Hallway");
+        RoomSafe?.Invoke();
+    }
+
+    private void BlockAttacks()
+    {
+        foreach (AnimatronicDice d in dice)
+        {
+            if (d != null && d.AttackAllowed) d.SetAttackAllowed(false);
+        }
+    }
+
+    private void Log(string message)
+    {
+        if (showDebugLog) Debug.Log("[StoreRoom] " + message);
+    }
+}

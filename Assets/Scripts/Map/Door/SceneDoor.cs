@@ -17,7 +17,13 @@ using UnityEngine.UI;
 //     Open From Stage  = the door unlocks when the player reaches this step.
 //     Lock Again       = ticked -> it locks again from Lock From Stage.
 //     Example: Kitchen door  Open From = Cook  (unlocks after the food is picked up in the Freezer).
+//     Start Locked is NOT used here (it unticks itself): to lock a door at the start, set Open From Stage
+//     to a later step. Open From = GoToStoreRoom means "always open".
 // - Manual: only Start Locked and Lock() / Unlock() / SetLocked() decide.
+//
+// Prompt: while the player looks at the door the shared HintText shows "Hold to enter",
+// or "Locked" + the reason ("Turn on the power first", taken from Open From Stage, or Locked Reason if filled).
+// Holding Interact on a locked door fires LockedAttempt (for a rattle sound) and flashes the prompt.
 //
 // Complete Stage On Open: ticked -> walking through this door finishes that step
 // (for example the StoreRoom exit door finishes Exit).
@@ -34,14 +40,15 @@ public class SceneDoor : MonoBehaviour
     [Header("Lock")]
     [SerializeField] private LockMode lockMode = LockMode.ByObjective;
 
-    [Tooltip("ByObjective: the door is open from this step on.")]
+    [Tooltip("ByObjective: the door is LOCKED until the player reaches this step. GoToStoreRoom = always open.\n" +
+             "Example: Kitchen door = GetFood (opens once the power is on).")]
     [SerializeField] private ObjectiveStage openFromStage = ObjectiveStage.GoToStoreRoom;
 
     [Tooltip("ByObjective: lock the door again later (for example so the player cannot leave the Kitchen before cooking).")]
     [SerializeField] private bool lockAgain = false;
     [SerializeField] private ObjectiveStage lockFromStage = ObjectiveStage.Done;
 
-    [Tooltip("Manual: locked when the scene starts.")]
+    [Tooltip("Manual mode only: locked when the scene starts. In ByObjective mode use Open From Stage instead.")]
     [SerializeField] private bool startLocked = false;
 
     [Header("Objective")]
@@ -63,6 +70,11 @@ public class SceneDoor : MonoBehaviour
     [SerializeField] private TMP_Text promptText;
     [SerializeField] private string openPrompt = "Hold to enter";
     [SerializeField] private string lockedPrompt = "Locked";
+    [Tooltip("Second line under \"Locked\". Empty = automatic from Open From Stage (e.g. \"Turn on the power first\").")]
+    [SerializeField] private string lockedReason = "";
+    [Tooltip("How long the prompt flashes red after trying to open a locked door.")]
+    [SerializeField] private float lockedFlashSeconds = 0.4f;
+    [SerializeField] private Color lockedFlashColor = new Color(1f, 0.3f, 0.3f);
 
     [Tooltip("Print open / locked to the Console.")]
     [SerializeField] private bool showDebugLog = true;
@@ -81,9 +93,14 @@ public class SceneDoor : MonoBehaviour
     private bool lockedAttemptSent;               // only send LockedAttempt once per press
     private bool isOpening;
     private bool promptShown;                     // true while THIS door is showing the shared prompt text
+    private float flashTimer;
+    private Color promptBaseColor = Color.white;
 
     private void OnValidate()
     {
+        // Start Locked does nothing in ByObjective mode, untick it so the Inspector does not lie
+        if (lockMode == LockMode.ByObjective && startLocked) startLocked = false;
+
         if (lockAgain && lockFromStage <= openFromStage && openFromStage < ObjectiveStage.Done)
             lockFromStage = openFromStage + 1;
     }
@@ -109,7 +126,21 @@ public class SceneDoor : MonoBehaviour
             if (pointer != null) holdRing = pointer.holdRing;
         }
 
-        SetPromptVisible(false);
+        // no prompt assigned: use the shared HintText on PlayerUI
+        if (promptText == null)
+        {
+            foreach (TMP_Text t in FindObjectsByType<TMP_Text>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (t.name == "HintText") { promptText = t; break; }
+            }
+        }
+
+        // the HintText may be left switched on in the scene: hide it until a door (or device) shows it
+        if (promptText != null)
+        {
+            promptBaseColor = promptText.color;
+            promptText.gameObject.SetActive(false);
+        }
     }
 
     private void OnEnable()
@@ -134,6 +165,7 @@ public class SceneDoor : MonoBehaviour
 
         bool looking = IsPlayerLookingAtDoor();
         SetPromptVisible(looking);
+        UpdateFlash();
 
         bool pressing = looking && interactAction != null && interactAction.IsPressed();
         if (!pressing)
@@ -149,6 +181,7 @@ public class SceneDoor : MonoBehaviour
             {
                 lockedAttemptSent = true;
                 if (showDebugLog) Debug.Log("[" + name + "] is locked");
+                flashTimer = lockedFlashSeconds;
                 LockedAttempt?.Invoke();
             }
             return;
@@ -216,12 +249,44 @@ public class SceneDoor : MonoBehaviour
         promptShown = visible;
         promptText.gameObject.SetActive(visible);
         if (visible) UpdatePromptText();
+        else
+        {
+            flashTimer = 0f;
+            promptText.color = promptBaseColor;
+        }
     }
 
     private void UpdatePromptText()
     {
         if (promptText == null || !promptShown) return;
-        promptText.text = IsLocked ? lockedPrompt : openPrompt;
+        if (!IsLocked)
+        {
+            promptText.text = openPrompt;
+            return;
+        }
+
+        string reason = GetLockedReason();
+        promptText.text = string.IsNullOrEmpty(reason) ? lockedPrompt : lockedPrompt + "\n<size=70%>" + reason + "</size>";
+    }
+
+    private string GetLockedReason()
+    {
+        if (!string.IsNullOrEmpty(lockedReason)) return lockedReason;
+        if (lockMode != LockMode.ByObjective) return "";
+
+        // locked again later (lockAgain) has no "do this first" reason
+        if (NightObjective.Stage >= openFromStage) return "";
+        return NightObjective.RequirementFor(openFromStage);
+    }
+
+    // the prompt turns red for a moment after trying a locked door, then fades back
+    private void UpdateFlash()
+    {
+        if (promptText == null || !promptShown || flashTimer <= 0f) return;
+
+        flashTimer -= Time.deltaTime;
+        float t = lockedFlashSeconds > 0f ? Mathf.Clamp01(flashTimer / lockedFlashSeconds) : 0f;
+        promptText.color = Color.Lerp(promptBaseColor, lockedFlashColor, t);
     }
 
     // ---------- shared hold ring ----------

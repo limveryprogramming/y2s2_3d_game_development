@@ -13,6 +13,7 @@ using UnityEngine;
 //
 // An animatronic that is NOT in the list for that night and room gets level 0 (off and hidden).
 // Nights after the last one in the list use the last night's levels.
+// A night with "Use Default Levels" ticked ignores its list and keeps every animatronic's default level.
 [CreateAssetMenu(fileName = "NightLevelSettings", menuName = "Game/Night Level Settings")]
 public class NightLevelSettings : ScriptableObject
 {
@@ -28,6 +29,10 @@ public class NightLevelSettings : ScriptableObject
     private class NightLevels
     {
         [HideInInspector] public string name;   // "Night 1", "Night 2"... (only for the Inspector)
+
+        [Tooltip("Ticked = ignore the list below; every animatronic uses its Default Level / the level on its dice.")]
+        public bool useDefaultLevels;
+
         public AnimatronicLevel[] levels;
     }
 
@@ -49,6 +54,7 @@ public class NightLevelSettings : ScriptableObject
         if (NightCount == 0) return false;
 
         NightLevels data = nights[Mathf.Clamp(night - 1, 0, NightCount - 1)];
+        if (data != null && data.useDefaultLevels) return false;   // fall back to the default levels
         if (data == null || data.levels == null) return true;   // empty night = everybody off
 
         foreach (AnimatronicLevel entry in data.levels)

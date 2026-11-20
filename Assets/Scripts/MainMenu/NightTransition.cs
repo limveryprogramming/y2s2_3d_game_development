@@ -4,7 +4,8 @@ using TMPro;
 using UnityEngine;
 
 // summary
-// The "NIGHT 2 / 12:00 AM" screen shown before a night starts, then loads the first scene of the night.
+// The fade to black shown when a night is started from the main menu, then loads the first scene (Hallway).
+// The "NIGHT 1 / 11:00 PM" card itself is in the Hallway (HallwayShiftScreen); tick Show Night Text to show it here too.
 //
 // The fade is an Animator clip (Tools > Main Menu > Build Menu UI creates it):
 // the "Show" state animates the CanvasGroup alpha 0 -> 1, holds, and the scene loads when the clip ends.
@@ -18,6 +19,9 @@ public class NightTransition : MonoBehaviour
 
     [SerializeField] private TMP_Text nightText;
     [SerializeField] private string nightFormat = "NIGHT {0}";
+
+    [Tooltip("Unticked = only fade to black here; the \"NIGHT 1 / 11:00 PM\" card is shown in the Hallway (HallwayShiftScreen).")]
+    [SerializeField] private bool showNightText = false;
     [SerializeField] private Animator animator;
 
     [Tooltip("The scene each night starts in.")]
@@ -48,7 +52,11 @@ public class NightTransition : MonoBehaviour
     private IEnumerator PlayRoutine(int night)
     {
         IsPlaying = true;
-        if (nightText != null) nightText.text = string.Format(nightFormat, night);
+        if (nightText != null)
+        {
+            nightText.gameObject.SetActive(showNightText);
+            if (showNightText) nightText.text = string.Format(nightFormat, night);
+        }
 
         group.alpha = 0f;
         group.blocksRaycasts = true;    // no more menu clicks while the transition runs

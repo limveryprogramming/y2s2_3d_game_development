@@ -8,7 +8,7 @@ using UnityEngine;
 // Flow:
 // - New Game (pick a slot)  -> StartNewGame(slot): Night 1, slot saved right away so it shows "Night 1".
 // - Continue / Load         -> LoadSlot(slot): plays the night saved in that slot.
-// - Night won (StoreRoom exit, NightObjective reaches Done) -> CompleteNight():
+// - Night won (clock out in the Hallway, NightObjective reaches Done) -> CompleteNight():
 //       CurrentNight + 1 and HasPendingSave = true. The MainMenu then opens the save slot menu.
 // - Save in the slot menu   -> SaveToSlot(slot). Skip -> SkipSave() (progress is NOT written to disk).
 public static class GameProgress
@@ -88,6 +88,7 @@ public static class GameProgress
         CustomNightSettings.Clear();
         NightObjective.ResetNight();
         SceneTravel.Clear();
+        NightClock.Reset();     // back to 11 PM, the shift starts again in the Kitchen
     }
 
     private static void HandleStageChanged(ObjectiveStage stage)

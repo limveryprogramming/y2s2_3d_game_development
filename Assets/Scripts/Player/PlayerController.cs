@@ -51,20 +51,13 @@ public class PlayerController : MonoBehaviour
     {
         moveAction?.Enable();
         lookAction?.Enable();
-
-        // Lock and hide the cursor for first-person mouse look
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
+        // The cursor (hidden in gameplay, shown in MainMenu) is handled by CursorManager
     }
 
     private void OnDisable()
     {
         moveAction?.Disable();
         lookAction?.Disable();
-
-        // Release the cursor so the mouse can be used on UI (pause / game over / menu)
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
     }
 
     private void Update()

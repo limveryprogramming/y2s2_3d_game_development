@@ -12,6 +12,12 @@ using UnityEngine;
 //                              the animatronic is not allowed to start an attack,
 //                              so the guaranteed attack does not come right after a normal one.
 //
+// The time itself lives in NightClock (static), so it carries over between rooms:
+// - Before the shift (Hallway, StoreRoom, FreezerRoom) the clock stays at 11:00 PM.
+//   Animatronics still work and can still jumpscare; schedules treat it as 12 AM.
+// - The first time the player enters Shift Start Scene (the Kitchen), the clock starts at 12:00 AM.
+// - After that every room's NightManager keeps the same clock running until 6:00 AM.
+//
 // When 6 AM is reached the night is complete: every animatronic stops and goes back to its rest point.
 // If an animatronic jumpscares the player, the night fails and the clock stops.
 //
@@ -50,6 +56,14 @@ public class NightManager : MonoBehaviour
 
     [SerializeField] private bool startOnPlay = true;
 
+    [Tooltip("Entering this scene starts the shift (11 PM -> 12 AM). Before that the clock stays at 11:00 PM.")]
+    [SerializeField] private string shiftStartScene = "Kitchen";
+
+    [Tooltip("The shift only starts when the player enters Shift Start Scene FROM this scene "
+             + "(Kitchen from the FreezerRoom = after getting the food). Empty = any scene. "
+             + "Pressing Play straight in the Kitchen also starts it, for testing.")]
+    [SerializeField] private string shiftStartFromScene = "FreezerRoom";
+
     [Header("Animatronics")]
     [SerializeField] private AnimatronicSchedule[] schedule;
 
@@ -66,28 +80,34 @@ public class NightManager : MonoBehaviour
     public event Action NightFailed;        // an animatronic jumpscared the player
 
     public bool IsRunning { get; private set; }
-    public float ElapsedSeconds { get; private set; }
     public int CurrentHour { get; private set; }
+
+    // real seconds since 12 AM (0 before the shift starts)
+    public float ElapsedSeconds
+    {
+        get { return NightClock.ElapsedSeconds; }
+    }
 
     public float SecondsPerHour
     {
-        get { return nightLengthSeconds / HoursPerNight; }
+        get { return NightLength / HoursPerNight; }
     }
 
     // in-game minutes since 12 AM (0 - 360)
     public int CurrentGameMinutes
     {
-        get
-        {
-            float progress = Mathf.Clamp01(ElapsedSeconds / nightLengthSeconds);
-            return Mathf.FloorToInt(progress * HoursPerNight * MinutesPerHour);
-        }
+        get { return NightClock.GameMinutes; }
     }
 
-    // for a clock UI, for example "2:35 AM"
+    // for a clock UI: "11:00 PM" before the shift, then "2:35 AM"...
     public string ClockText
     {
-        get { return FormatClock(CurrentGameMinutes); }
+        get { return NightClock.ClockText; }
+    }
+
+    private float NightLength
+    {
+        get { return NightClock.IsStarted ? NightClock.NightLengthSeconds : nightLengthSeconds; }
     }
 
     private float nextLogTime;
@@ -134,9 +154,16 @@ public class NightManager : MonoBehaviour
     {
         if (!IsRunning) return;
 
-        ElapsedSeconds += Time.deltaTime;
+        // before the shift the clock stays at 11 PM, only the animatronics run
+        if (!NightClock.IsStarted)
+        {
+            UpdateSchedule();
+            return;
+        }
 
-        if (ElapsedSeconds >= nightLengthSeconds)
+        NightClock.Advance(Time.deltaTime);
+
+        if (NightClock.IsOver)
         {
             CompleteNight();
             return;
@@ -158,13 +185,21 @@ public class NightManager : MonoBehaviour
         }
     }
 
-    // Start (or restart) the night from 12 AM
+    // Start this room's night logic. The clock continues from NightClock (it is NOT reset here);
+    // entering the shift start scene starts the clock at 12 AM if it has not started yet.
     public void StartNight()
     {
-        ElapsedSeconds = 0f;
-        CurrentHour = 0;
+        if (ShouldStartShiftHere()) NightClock.Begin(nightLengthSeconds);
+
         IsRunning = true;
-        nextLogTime = logEverySeconds;
+        CurrentHour = NightClock.IsStarted ? Mathf.FloorToInt(ElapsedSeconds / SecondsPerHour) : 0;
+        nextLogTime = (Mathf.Floor(ElapsedSeconds / logEverySeconds) + 1f) * logEverySeconds;
+
+        if (NightClock.IsOver)
+        {
+            CompleteNight();    // already 6 AM (came back after the shift ended)
+            return;
+        }
 
         if (schedule != null)
         {
@@ -178,11 +213,24 @@ public class NightManager : MonoBehaviour
             }
         }
 
-        Log("Night started at 12:00 AM (night length " + nightLengthSeconds.ToString("F0") + "s, 1 hour = "
-            + SecondsPerHour.ToString("F0") + "s)");
+        Log(NightClock.IsStarted
+            ? "Room started at " + ClockText + " (night length " + NightLength.ToString("F0") + "s, 1 hour = "
+              + SecondsPerHour.ToString("F0") + "s)"
+            : "Room started before the shift (" + ClockText + "), the clock starts in " + shiftStartScene);
 
         UpdateSchedule();
-        HourChanged?.Invoke(0);
+        HourChanged?.Invoke(CurrentHour);
+    }
+
+    // Kitchen entered from the FreezerRoom (or Play pressed in the Kitchen) -> the shift starts at 12 AM.
+    // Walking into the Kitchen from the Hallway before getting the food keeps the clock at 11 PM.
+    private bool ShouldStartShiftHere()
+    {
+        if (gameObject.scene.name != shiftStartScene) return false;
+        if (string.IsNullOrEmpty(shiftStartFromScene)) return true;
+
+        string from = SceneTravel.FromScene;
+        return string.IsNullOrEmpty(from) || from == shiftStartFromScene;
     }
 
     // ---------- schedule (checked every frame) ----------
@@ -197,7 +245,8 @@ public class NightManager : MonoBehaviour
 
             float startTime = (int)entry.startAttackingAt * SecondsPerHour;
             float guaranteeTime = Mathf.Max((int)entry.startAttackingAt, (int)entry.guaranteedAttackAt) * SecondsPerHour;
-            bool guaranteePending = entry.useGuaranteedAttack && !entry.guaranteeDone;
+            // no guaranteed attacks before the shift starts (the clock is frozen at 11 PM)
+            bool guaranteePending = entry.useGuaranteedAttack && !entry.guaranteeDone && NightClock.IsStarted;
 
             // guaranteed attack time reached
             if (guaranteePending && ElapsedSeconds >= guaranteeTime)
@@ -237,7 +286,6 @@ public class NightManager : MonoBehaviour
 
     private void CompleteNight()
     {
-        ElapsedSeconds = nightLengthSeconds;
         CurrentHour = HoursPerNight;
         IsRunning = false;
 
@@ -280,16 +328,13 @@ public class NightManager : MonoBehaviour
 
     private void LogClock()
     {
-        Log(ClockText + "  (real time " + ElapsedSeconds.ToString("F0") + "s / " + nightLengthSeconds.ToString("F0") + "s)");
+        Log(ClockText + "  (real time " + ElapsedSeconds.ToString("F0") + "s / " + NightLength.ToString("F0") + "s)");
     }
 
     // 0 -> "12:00 AM", 95 -> "1:35 AM", 360 -> "6:00 AM"
     public static string FormatClock(int gameMinutesSinceMidnight)
     {
-        int hour = gameMinutesSinceMidnight / MinutesPerHour;
-        int minute = gameMinutesSinceMidnight % MinutesPerHour;
-        int shownHour = hour == 0 ? 12 : hour;
-        return shownHour + ":" + minute.ToString("00") + " AM";
+        return NightClock.FormatClock(gameMinutesSinceMidnight);
     }
 
     private void Log(string message)
