@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &2195623821433703483
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 1134257214331023946, guid: 4e4b0ffa7097591418f41383ff3cd88a, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: effc50c4330ce2840a9857e25f3ed3af, type: 2}
+    - target: {fileID: 2976042205721783065, guid: 4e4b0ffa7097591418f41383ff3cd88a, type: 3}
+      propertyPath: foodData
+      value: 
+      objectReference: {fileID: 11400000, guid: 5e3567d111853fd4faee3e25c0fc738a, type: 2}
+    - target: {fileID: 3477196189954179515, guid: 4e4b0ffa7097591418f41383ff3cd88a, type: 3}
+      propertyPath: m_Name
+      value: Flour Item Cube Variant
+      objectReference: {fileID: 0}
+    - target: {fileID: 5357645640045303542, guid: 4e4b0ffa7097591418f41383ff3cd88a, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 497.98044
+      objectReference: {fileID: 0}
+    - target: {fileID: 5357645640045303542, guid: 4e4b0ffa7097591418f41383ff3cd88a, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.82
+      objectReference: {fileID: 0}
+    - target: {fileID: 5357645640045303542, guid: 4e4b0ffa7097591418f41383ff3cd88a, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 505.84
+      objectReference: {fileID: 0}
+    - target: {fileID: 5357645640045303542, guid: 4e4b0ffa7097591418f41383ff3cd88a, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5357645640045303542, guid: 4e4b0ffa7097591418f41383ff3cd88a, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5357645640045303542, guid: 4e4b0ffa7097591418f41383ff3cd88a, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5357645640045303542, guid: 4e4b0ffa7097591418f41383ff3cd88a, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5357645640045303542, guid: 4e4b0ffa7097591418f41383ff3cd88a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5357645640045303542, guid: 4e4b0ffa7097591418f41383ff3cd88a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5357645640045303542, guid: 4e4b0ffa7097591418f41383ff3cd88a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 4e4b0ffa7097591418f41383ff3cd88a, type: 3}

@@ -1,24 +1,44 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 public class PlayerCameraPointerScript : MonoBehaviour
 {
     public Camera playerCam;
     public Transform holdPoint;
+    public Image holdRing;
+    public float holdDuration = 0.35f;
+
     RaycastHit hit;
     LayerMask layerMask;
     private int rayDistance = 4;
     private GameObject currentTarget;
     private GameObject heldItem;
     private bool handFull;
+    private int interactablesLayer;
+    private int ignoreRayLayer;
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    private float holdTimer;
+    private float tapMaxTime = 0.2f;
+    private bool isHolding;
+    private bool holdTriggered;
+    private GameObject holdTarget;
+
+    private InputAction leftClickAction;
+    private InputAction rightClickAction;
+
     void Start()
     {
-        layerMask = LayerMask.GetMask("Interactables","Walls");
+        layerMask = LayerMask.GetMask("Interactables", "Walls");
+        interactablesLayer = LayerMask.NameToLayer("Interactables");
+        ignoreRayLayer = LayerMask.NameToLayer("Ignore Raycast");
+
+        leftClickAction = InputSystem.actions.FindAction("Player/Attack");
+        rightClickAction = InputSystem.actions.FindAction("Player/Attack 2");
+
+        if (holdRing != null) holdRing.fillAmount = 0f;
     }
 
-    // Update is called once per frame
     void Update()
     {
         Ray ray = playerCam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0));
@@ -31,59 +51,146 @@ public class PlayerCameraPointerScript : MonoBehaviour
         {
             HighlightTarget(null);
         }
-        if (Mouse.current.leftButton.wasPressedThisFrame)
+
+        HandleLeftClick();
+
+        // WasPerformedThisFrame works for both a normal right-click and your Hold interaction
+        if (rightClickAction.WasPerformedThisFrame())
         {
-            if (!handFull && hit.collider != null)
+            if (hit.collider != null && (hit.collider.CompareTag("Appliances") || hit.collider.CompareTag("Machineries")))
             {
-                handFull = true;
-                PickUpFood(hit.collider.gameObject);
+                if (hit.collider.TryGetComponent(out FoodInteractablesScript station))
+                {
+                    station.ClearBowl();
+                }
+            }
+        }
+    }
+
+    void HandleLeftClick()
+    {
+        if (leftClickAction.WasPressedThisFrame())
+        {
+            holdTriggered = false;
+            holdTimer = 0f;
+
+            bool lookingAtFood = !handFull && hit.collider != null && hit.collider.CompareTag("Food");
+            bool lookingAtStation = handFull && hit.collider != null && heldItem.CompareTag("Food") &&
+                                    (hit.collider.CompareTag("Appliances") || hit.collider.CompareTag("Machineries"));
+
+            if (lookingAtFood || lookingAtStation)
+            {
+                isHolding = true;
+                holdTarget = hit.collider.gameObject;
             }
             else if (handFull)
+            {
+                // Not looking at any station — drop immediately on click
+                handFull = false;
+                DropFood();
+                holdTriggered = true;
+            }
+        }
+
+        if (isHolding && leftClickAction.IsPressed())
+        {
+            // Cancel if the player looks away before the hold finishes
+            if (holdTarget == null || currentTarget != holdTarget)
+            {
+                ResetHold();
+                holdTriggered = true; // Prevents dropping on release after a canceled hold
+                return;
+            }
+
+            holdTimer += Time.deltaTime;
+
+            if (holdRing != null)
+            {
+                holdRing.fillAmount = Mathf.Clamp01(holdTimer / holdDuration);
+            }
+
+            if (holdTimer >= holdDuration)
+            {
+                if (!handFull)
+                {
+                    handFull = true;
+                    PickUpFood(holdTarget);
+                }
+                else if (holdTarget.TryGetComponent(out FoodInteractablesScript station))
+                {
+                    handFull = !station.HandFood(heldItem);
+                    if (!handFull) heldItem = null;
+                }
+
+                holdTriggered = true;
+                ResetHold();
+            }
+        }
+
+        if (leftClickAction.WasReleasedThisFrame())
+        {
+            // Quick-click release while looking at a station still drops the food
+            if (!holdTriggered && handFull && holdTimer < tapMaxTime)
             {
                 handFull = false;
                 DropFood();
             }
+
+            ResetHold();
+            holdTriggered = false;
         }
     }
+
+    void ResetHold()
+    {
+        isHolding = false;
+        holdTarget = null;
+        holdTimer = 0f;
+        if (holdRing != null) holdRing.fillAmount = 0f;
+    }
+
     void HighlightTarget(GameObject seenTarget)
     {
         if (seenTarget == currentTarget) return;
 
-        if (currentTarget != null)
+        if (currentTarget != null && currentTarget.TryGetComponent(out Outline oldOutline))
         {
-            Outline oldOutline = currentTarget.GetComponent<Outline>();
-            if (oldOutline != null) oldOutline.enabled = false;
+            oldOutline.enabled = false;
         }
+
         currentTarget = seenTarget;
-        if (currentTarget != null && currentTarget.CompareTag("Food") || currentTarget.CompareTag("Appliances"))
+
+        if (currentTarget != null && currentTarget.layer == interactablesLayer && currentTarget.TryGetComponent(out Outline newOutline))
         {
-            currentTarget.GetComponent<Outline>().enabled = true;
+            newOutline.enabled = true;
         }
     }
+
     void PickUpFood(GameObject target)
     {
         Debug.Log("Picked up!");
         heldItem = target;
         heldItem.GetComponent<BoxCollider>().enabled = false;
         heldItem.GetComponent<Rigidbody>().isKinematic = true;
-        heldItem.layer = 2; //ignore raycast layer
+        heldItem.layer = ignoreRayLayer;
         heldItem.transform.SetParent(holdPoint);
         heldItem.transform.localPosition = Vector3.zero;
         heldItem.transform.localRotation = Quaternion.identity;
     }
+
     void DropFood()
     {
         heldItem.transform.SetParent(null);
         heldItem.GetComponent<BoxCollider>().enabled = true;
         heldItem.GetComponent<Rigidbody>().isKinematic = false;
-        heldItem.layer = 3;
+        heldItem.layer = interactablesLayer;
         if (hit.collider != null)
         {
-            heldItem.transform.position = hit.point + (hit.normal * 0.2f); //if hit things like wall
+            heldItem.transform.position = hit.point + (hit.normal * 0.2f);
         }
         else
         {
-            heldItem.transform.position = playerCam.transform.position + (playerCam.transform.forward * (rayDistance-1.0f));
+            heldItem.transform.position = playerCam.transform.position + (playerCam.transform.forward * (rayDistance - 1.0f));
         }
         heldItem = null;
     }
