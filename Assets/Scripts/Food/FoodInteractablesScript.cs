@@ -178,14 +178,10 @@ public class FoodInteractablesScript : MonoBehaviour
         {
             ClearBowl();
         }
-
-<<<<<<< Updated upstream
         RecipeData finished = currentRecipe;
-        currentRecipe = null;
-=======
-        currentRecipe = FindMatchingRecipe(currentRecipe.outputFood);
->>>>>>> Stashed changes
-        cookTimer = 0f;
         Cooked?.Invoke(finished);
+        currentRecipe = FindMatchingRecipe(currentRecipe.outputFood);
+        cookTimer = 0f;
+
     }
 }

@@ -1,0 +1,60 @@
+using UnityEngine;
+
+public class KnifeScript : MonoBehaviour
+{
+    public RecipeData[] cutRecipes;
+    public float sliceSpacing = 0.25f;
+
+    public bool CanCut(GameObject targetFood)
+    {
+        return FindCutRecipe(targetFood) != null;
+    }
+
+    public bool CutFood(GameObject targetFood)
+    {
+        RecipeData matchedRecipe = FindCutRecipe(targetFood);
+        if (matchedRecipe == null) return false;
+
+        Vector3 spawnPos = targetFood.transform.position;
+        Quaternion spawnRot = targetFood.transform.rotation;
+        Transform parentTransform = targetFood.transform.parent;
+
+        // Flatten the spread direction onto the XZ plane so tilted food never spawns slices inside the table
+        Vector3 spreadDir = Vector3.ProjectOnPlane(targetFood.transform.right, Vector3.up);
+        if (spreadDir.sqrMagnitude < 0.001f) spreadDir = Vector3.right;
+        spreadDir.Normalize();
+
+        int count = Mathf.Max(1, matchedRecipe.outputCount);
+
+        Destroy(targetFood);
+
+        for (int i = 0; i < count; i++)
+        {
+            // Centers the row of pieces around the original food's position
+            float offset = (i - (count - 1) * 0.5f) * sliceSpacing;
+            Vector3 piecePos = spawnPos + (spreadDir * offset);
+
+            Instantiate(matchedRecipe.outputFood.prefab, piecePos, spawnRot, parentTransform);
+        }
+
+        return true;
+    }
+
+    private RecipeData FindCutRecipe(GameObject targetFood)
+    {
+        if (targetFood == null || !targetFood.TryGetComponent(out FoodScript foodItem))
+        {
+            return null;
+        }
+
+        foreach (RecipeData recipe in cutRecipes)
+        {
+            if (recipe.inputFood == foodItem.foodData)
+            {
+                return recipe;
+            }
+        }
+
+        return null;
+    }
+}

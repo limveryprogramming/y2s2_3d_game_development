@@ -93,18 +93,25 @@ public class PlayerCameraPointerScript : MonoBehaviour
             holdTriggered = false;
             holdTimer = 0f;
 
-            bool lookingAtFood = !handFull && hit.collider != null && hit.collider.CompareTag("Food");
+            bool lookingAtPickup = !handFull && hit.collider != null &&
+                                   (hit.collider.CompareTag("Food") || hit.collider.CompareTag("Tool"));
+
             bool lookingAtStation = handFull && hit.collider != null && heldItem.CompareTag("Food") &&
                                     (hit.collider.CompareTag("Appliances") || hit.collider.CompareTag("Machineries"));
 
-            if (lookingAtFood || lookingAtStation)
+            bool lookingAtCuttable = handFull && hit.collider != null && heldItem.CompareTag("Tool") &&
+                                     hit.collider.CompareTag("Food") &&
+                                     heldItem.TryGetComponent(out KnifeScript knife) &&
+                                     knife.CanCut(hit.collider.gameObject);
+
+            if (lookingAtPickup || lookingAtStation || lookingAtCuttable)
             {
                 isHolding = true;
                 holdTarget = hit.collider.gameObject;
             }
             else if (handFull)
             {
-                // Not looking at any station — drop immediately on click
+                // Not looking at a valid station or cuttable food — drop immediately on click
                 handFull = false;
                 DropFood();
                 holdTriggered = true;
@@ -117,7 +124,7 @@ public class PlayerCameraPointerScript : MonoBehaviour
             if (holdTarget == null || currentTarget != holdTarget)
             {
                 ResetHold();
-                holdTriggered = true; // Prevents dropping on release after a canceled hold
+                holdTriggered = true;
                 return;
             }
 
@@ -135,10 +142,15 @@ public class PlayerCameraPointerScript : MonoBehaviour
                     handFull = true;
                     PickUpFood(holdTarget, true);
                 }
-                else if (holdTarget.TryGetComponent(out FoodInteractablesScript station))
+                else if (heldItem.CompareTag("Food") && holdTarget.TryGetComponent(out FoodInteractablesScript station))
                 {
                     handFull = !station.HandFood(heldItem);
                     if (!handFull) heldItem = null;
+                }
+                else if (heldItem.CompareTag("Tool") && heldItem.TryGetComponent(out KnifeScript knife))
+                {
+                    knife.CutFood(holdTarget);
+                    // Keep handFull = true so the knife stays in your hand
                 }
 
                 holdTriggered = true;
@@ -148,7 +160,7 @@ public class PlayerCameraPointerScript : MonoBehaviour
 
         if (leftClickAction.WasReleasedThisFrame())
         {
-            // Quick-click release while looking at a station still drops the food
+            // Quick-click release while looking at a station or cuttable food still drops the held item
             if (!holdTriggered && handFull && holdTimer < tapMaxTime)
             {
                 handFull = false;
@@ -172,23 +184,25 @@ public class PlayerCameraPointerScript : MonoBehaviour
     {
         if (seenTarget == currentTarget) return;
 
-        if (currentTarget != null && currentTarget.TryGetComponent(out Outline oldOutline))
+        if (currentTarget != null)
         {
-            oldOutline.enabled = false;
+            Outline oldOutline = currentTarget.GetComponentInChildren<Outline>();
+            if (oldOutline != null) oldOutline.enabled = false;
         }
 
         currentTarget = seenTarget;
 
-        if (currentTarget != null && currentTarget.layer == interactablesLayer && currentTarget.TryGetComponent(out Outline newOutline))
+        if (currentTarget != null && currentTarget.layer == interactablesLayer)
         {
-            newOutline.enabled = true;
+            Outline newOutline = currentTarget.GetComponentInChildren<Outline>();
+            if (newOutline != null) newOutline.enabled = true;
         }
     }
 
     void PickUpFood(GameObject target, bool notify)
     {
         heldItem = target;
-        heldItem.GetComponent<BoxCollider>().enabled = false;
+        heldItem.GetComponent<Collider>().enabled = false;
         heldItem.GetComponent<Rigidbody>().isKinematic = true;
         heldItem.layer = ignoreRayLayer;
         heldItem.transform.SetParent(holdPoint);
@@ -201,7 +215,7 @@ public class PlayerCameraPointerScript : MonoBehaviour
     void DropFood()
     {
         heldItem.transform.SetParent(null);
-        heldItem.GetComponent<BoxCollider>().enabled = true;
+        heldItem.GetComponent<Collider>().enabled = true;
         heldItem.GetComponent<Rigidbody>().isKinematic = false;
         heldItem.layer = interactablesLayer;
         if (hit.collider != null)
