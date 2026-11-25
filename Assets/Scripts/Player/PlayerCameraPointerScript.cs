@@ -97,7 +97,8 @@ public class PlayerCameraPointerScript : MonoBehaviour
                                    (hit.collider.CompareTag("Food") || hit.collider.CompareTag("Tool"));
 
             bool lookingAtStation = handFull && hit.collider != null && heldItem.CompareTag("Food") &&
-                                    (hit.collider.CompareTag("Appliances") || hit.collider.CompareTag("Machineries"));
+                        (hit.collider.CompareTag("Appliances") || hit.collider.CompareTag("Machineries")) &&
+                        hit.collider.TryGetComponent<FoodInteractablesScript>(out _);
 
             bool lookingAtCuttable = handFull && hit.collider != null && heldItem.CompareTag("Tool") &&
                                      hit.collider.CompareTag("Food") &&
