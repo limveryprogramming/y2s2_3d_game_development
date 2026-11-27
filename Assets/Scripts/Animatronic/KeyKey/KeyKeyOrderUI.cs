@@ -1,9 +1,9 @@
-using System.Text;
+﻿using System.Text;
 using TMPro;
 using UnityEngine;
 
 // summary
-// Shows KeyKey's order (the recipe to follow), its anger and the time left.
+// Shows KeyKey's order (the recipe to follow), its anger and the 6 AM deadline.
 // Put it on a TextMeshPro text. It only listens to KeyKeyAnimatronic's events,
 // KeyKey does not know this UI exists.
 //
@@ -29,7 +29,8 @@ public class KeyKeyOrderUI : MonoBehaviour
     private readonly StringBuilder builder = new StringBuilder();
     private string complaint;
     private float complaintTimer;
-    private int shownSeconds = -1;
+    private int shownMinute = -1;
+    private int shownIdle = -1;
     private bool orderDone;
     private bool chasing;
 
@@ -79,13 +80,15 @@ public class KeyKeyOrderUI : MonoBehaviour
             if (complaintTimer <= 0f) refresh = true;
         }
 
-        // only rebuild the text when the shown second changes
+        // only rebuild the text when the shown clock minute or wait second changes
         if (keyKey.HasOrder)
         {
-            int seconds = Mathf.CeilToInt(Mathf.Max(0f, keyKey.PatienceLeft));
-            if (seconds != shownSeconds)
+            int minutes = NightClock.GameMinutes;
+            int idle = Mathf.CeilToInt(Mathf.Max(0f, keyKey.IdleLeft));
+            if (minutes != shownMinute || idle != shownIdle)
             {
-                shownSeconds = seconds;
+                shownMinute = minutes;
+                shownIdle = idle;
                 refresh = true;
             }
         }
@@ -179,8 +182,9 @@ public class KeyKeyOrderUI : MonoBehaviour
         builder.Append("<color=#").Append(angerHex).Append(">Anger: ")
                .Append(keyKey.Anger).Append(" / ").Append(keyKey.MaxAnger).Append("</color>");
 
-        int seconds = Mathf.CeilToInt(Mathf.Max(0f, keyKey.PatienceLeft));
-        builder.Append("     Time: ").Append(seconds / 60).Append(':').Append((seconds % 60).ToString("00"));
+        int idle = Mathf.CeilToInt(Mathf.Max(0f, keyKey.IdleLeft));
+        builder.Append("     Next step in: ").Append(idle / 60).Append(':').Append((idle % 60).ToString("00"));
+        builder.Append("\nFinish before 6:00 AM (now ").Append(NightClock.ClockText).Append(')');
 
         if (complaintTimer > 0f && !string.IsNullOrEmpty(complaint))
             builder.Append("\n<color=#").Append(angerHex).Append(">KeyKey (angry): ").Append(complaint).Append("</color>");

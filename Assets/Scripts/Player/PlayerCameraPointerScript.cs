@@ -105,7 +105,16 @@ public class PlayerCameraPointerScript : MonoBehaviour
                                      heldItem.TryGetComponent(out KnifeScript knife) &&
                                      knife.CanCut(hit.collider.gameObject);
 
-            if (lookingAtPickup || lookingAtStation || lookingAtCuttable)
+            FryerScript fryer = hit.collider != null ? FryerScript.FindFrom(hit.collider) : null;
+
+            // empty hand on the fryer = turn the fire on / off
+            bool lookingAtFryerSwitch = !handFull && !lookingAtPickup && fryer != null;
+
+            // oil bottle on the fryer = pour the oil in
+            bool lookingAtFryerWithOil = handFull && fryer != null &&
+                                         heldItem.TryGetComponent(out OilBottleScript bottle) && bottle.CanPour(fryer);
+
+            if (lookingAtPickup || lookingAtStation || lookingAtCuttable || lookingAtFryerSwitch || lookingAtFryerWithOil)
             {
                 isHolding = true;
                 holdTarget = hit.collider.gameObject;
@@ -138,7 +147,18 @@ public class PlayerCameraPointerScript : MonoBehaviour
 
             if (holdTimer >= holdDuration)
             {
-                if (!handFull)
+                FryerScript fryer = FryerScript.FindFrom(holdTarget.GetComponent<Collider>());
+
+                if (!handFull && fryer != null && !holdTarget.CompareTag("Food") && !holdTarget.CompareTag("Tool"))
+                {
+                    fryer.ToggleFire();
+                }
+                else if (handFull && fryer != null && heldItem.TryGetComponent(out OilBottleScript bottle))
+                {
+                    bottle.PourInto(fryer);
+                    // the bottle stays in your hand
+                }
+                else if (!handFull)
                 {
                     handFull = true;
                     PickUpFood(holdTarget, true);

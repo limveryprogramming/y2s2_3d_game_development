@@ -14,15 +14,20 @@ using UnityEngine;
 // 2. KeyKey gets ANGRY (+1) when the player does not follow the recipe:
 //    - a cooking station rejects the food (wrong ingredient, missing / wrong seasoning),
 //    - a station cooks a recipe that is not the next step,
-//    - the player is too slow (Patience runs out; the timer then starts again).
+//    - the fryer BURNS the food (a recipe with Is Burnt, e.g. Overcook Chicken).
 //    Every time, KeyKey repeats the tip for the current step.
+//    Turning the fryer on WITHOUT OIL -> anger goes straight to max.
+//    The fryer only checks oil and burning: frying the wrong food there does not make KeyKey angry.
 // 3. Anger reaches Max Anger (3) -> KeyKey starts WALKING to the player (NavMeshAgent).
 //    When it reaches the player -> jumpscare (NightManager fails the night).
 // 4. Every step cooked in order -> KeyKey is happy and the Cook objective is done.
+// 5. Waiting too long: no step finished for Idle Seconds -> anger +1 (then the wait starts again).
+//    Every finished step resets the wait. The dice level sets the wait:
+//    level 1 = Max Idle Seconds, level 21 = Min Idle Seconds. Level 0 = KeyKey is off and hidden.
+// 6. The whole order must be done BEFORE 6 AM:
+//    still not done Deadline Seconds before 6 AM -> KeyKey jumpscares (the night fails).
 //
-// The dice level (AnimatronicDice, set by AnimatronicLevelManager / custom night) controls the patience:
-// level 1 = slowest (Max Patience), level 21 = fastest (Min Patience). Level 0 = KeyKey is off and hidden.
-// KeyKey only gets angry while NightManager allows it to attack (AttackAllowed), so it stops at 6 AM.
+// KeyKey only gets angry while NightManager allows it to attack (AttackAllowed).
 //
 // Without a NavMeshAgent KeyKey still chases, it just slides straight to the player.
 //
@@ -60,11 +65,17 @@ public class KeyKeyAnimatronic : AnimatronicBase
     [Tooltip("Seconds after getting angry in which KeyKey cannot get angry again (so one mistake = one anger).")]
     [SerializeField] private float angerCooldown = 1.5f;
 
-    [Tooltip("Seconds the player gets per order at dice level 1.")]
-    [SerializeField] private float maxPatienceSeconds = 120f;
+    [Tooltip("Seconds the player may go without finishing the next step at dice level 1 before KeyKey gets angry (+1).")]
+    [SerializeField] private float maxIdleSeconds = 90f;
 
-    [Tooltip("Seconds the player gets per order at dice level 21.")]
-    [SerializeField] private float minPatienceSeconds = 40f;
+    [Tooltip("Same, at dice level 21 (higher level = less waiting).")]
+    [SerializeField] private float minIdleSeconds = 30f;
+
+    [Header("Deadline (6 AM)")]
+    [Tooltip("Real seconds before 6 AM at which an unfinished order fails the night (KeyKey jumpscares). "
+             + "Must be > 0, because at 6 AM itself every animatronic is stopped.")]
+    [Min(0.1f)]
+    [SerializeField] private float deadlineSecondsBefore6AM = 1f;
 
     [Header("Chase (anger is full)")]
     [SerializeField] private float chaseSpeed = 4.5f;
@@ -102,8 +113,30 @@ public class KeyKeyAnimatronic : AnimatronicBase
     public bool IsChasing { get; private set; }
     public int CurrentStep { get; private set; }
     public int Anger { get; private set; }
-    public float PatienceLeft { get; private set; }
     public string CurrentTip { get; private set; }
+
+    // seconds left before KeyKey gets angry for waiting too long on the current step
+    public float IdleLeft { get; private set; }
+
+    // how long KeyKey waits for the next step, from the dice level (higher level = less time)
+    public float IdleSeconds
+    {
+        get
+        {
+            float t = Mathf.Clamp01((dice.Level - 1) / (float)(MaxDiceLevel - 1));
+            return Mathf.Lerp(maxIdleSeconds, minIdleSeconds, t);
+        }
+    }
+
+    // real seconds left to finish the order (until the deadline just before 6 AM); before the shift = full night
+    public float TimeLeft
+    {
+        get
+        {
+            float total = NightClock.NightLengthSeconds - deadlineSecondsBefore6AM;
+            return Mathf.Max(0f, total - (NightClock.IsStarted ? NightClock.ElapsedSeconds : 0f));
+        }
+    }
 
     public int MaxAnger
     {
@@ -115,21 +148,12 @@ public class KeyKeyAnimatronic : AnimatronicBase
         get { return orderSteps; }
     }
 
-    // patience for one order, from the dice level (higher level = less time)
-    public float PatienceSeconds
-    {
-        get
-        {
-            float t = Mathf.Clamp01((dice.Level - 1) / (float)(MaxDiceLevel - 1));
-            return Mathf.Lerp(maxPatienceSeconds, minPatienceSeconds, t);
-        }
-    }
-
     private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
     private static readonly int ColorId = Shader.PropertyToID("_Color");
 
     private AnimatronicDice dice;
     private FoodInteractablesScript[] stations;
+    private FryerScript[] fryers;
     private Renderer[] renderers;
     private MaterialPropertyBlock colorBlock;
     private float angerCooldownTimer;
@@ -146,11 +170,12 @@ public class KeyKeyAnimatronic : AnimatronicBase
         renderers = GetComponentsInChildren<Renderer>();
         colorBlock = new MaterialPropertyBlock();
         stations = FindObjectsByType<FoodInteractablesScript>();
+        fryers = FindObjectsByType<FryerScript>();
 
         if (orderSteps == null || orderSteps.Length == 0)
             Debug.LogError(name + ": Order Steps is empty, KeyKey has nothing to order.", this);
-        if (stations.Length == 0)
-            Debug.LogWarning(name + ": no cooking stations (FoodInteractablesScript) in this scene.", this);
+        if (stations.Length == 0 && fryers.Length == 0)
+            Debug.LogWarning(name + ": no cooking stations (FoodInteractablesScript / FryerScript) in this scene.", this);
     }
 
     private void OnEnable()
@@ -159,6 +184,12 @@ public class KeyKeyAnimatronic : AnimatronicBase
         {
             station.Cooked += HandleCooked;
             station.Rejected += HandleRejected;
+        }
+        foreach (FryerScript fryer in fryers)
+        {
+            fryer.Cooked += HandleFryerCooked;
+            fryer.Burnt += HandleBurnt;
+            fryer.DryFired += HandleDryFired;
         }
         NightObjective.StageChanged += HandleStageChanged;
     }
@@ -170,6 +201,13 @@ public class KeyKeyAnimatronic : AnimatronicBase
             if (station == null) continue;
             station.Cooked -= HandleCooked;
             station.Rejected -= HandleRejected;
+        }
+        foreach (FryerScript fryer in fryers)
+        {
+            if (fryer == null) continue;
+            fryer.Cooked -= HandleFryerCooked;
+            fryer.Burnt -= HandleBurnt;
+            fryer.DryFired -= HandleDryFired;
         }
         NightObjective.StageChanged -= HandleStageChanged;
     }
@@ -198,8 +236,8 @@ public class KeyKeyAnimatronic : AnimatronicBase
         IsChasing = false;
         CurrentStep = 0;
         Anger = 0;
-        PatienceLeft = 0f;
         CurrentTip = null;
+        IdleLeft = 0f;
         angerCooldownTimer = 0f;
         nextOrderTimer = -1f;
         ApplyAngerColor();
@@ -232,7 +270,16 @@ public class KeyKeyAnimatronic : AnimatronicBase
             return;
         }
 
-        if (!HasOrder || !dice.AttackAllowed) return;
+        if (!HasOrder) return;
+
+        // the order must be done before 6 AM (checked even when attacks are paused by the schedule)
+        if (NightClock.IsStarted && TimeLeft <= 0f)
+        {
+            MissDeadline();
+            return;
+        }
+
+        if (!dice.AttackAllowed) return;
 
         // remind the player what to do
         if (tipRepeatSeconds > 0f)
@@ -241,13 +288,28 @@ public class KeyKeyAnimatronic : AnimatronicBase
             if (tipTimer <= 0f) GiveTip();
         }
 
-        PatienceLeft -= Time.deltaTime;
-        if (PatienceLeft <= 0f)
+        // waited too long without finishing the next step
+        IdleLeft -= Time.deltaTime;
+        if (IdleLeft <= 0f)
         {
-            PatienceLeft = PatienceSeconds;      // give the player another round of time
-            angerCooldownTimer = 0f;             // being too slow always counts
-            AddAnger("Too slow! Where is my " + DishName + "?");
+            IdleLeft = IdleSeconds;        // the waiting starts again
+            angerCooldownTimer = 0f;       // waiting too long always counts
+            AddAnger("What are you waiting for? Do the next step!");
         }
+    }
+
+    // 6 AM is almost here and the dish is still not done -> the night fails
+    private void MissDeadline()
+    {
+        HasOrder = false;
+        CurrentTip = null;
+        dice.Log("DEADLINE! The order was not done before 6 AM.");
+        Complained?.Invoke("It is almost 6 AM and there is still no " + DishName + "!");
+
+        StopMovement();
+        FacePlayer(true);
+        PlayVoice(jumpscareClip);
+        TriggerJumpscare();
     }
 
     // ---------- order ----------
@@ -260,10 +322,10 @@ public class KeyKeyAnimatronic : AnimatronicBase
 
         HasOrder = true;
         CurrentStep = 0;
-        PatienceLeft = PatienceSeconds;
+        IdleLeft = IdleSeconds;
         nextOrderTimer = -1f;
 
-        dice.Log("ORDER: " + DishName + " in " + PatienceLeft.ToString("F0") + "s");
+        dice.Log("ORDER: " + DishName + ", must be done before 6 AM");
         OrderStarted?.Invoke(orderSteps);
         GiveTip();
     }
@@ -292,6 +354,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
             dice.Log("step " + (CurrentStep + 1) + "/" + orderSteps.Length + " done: " + recipe.name);
             StepCompleted?.Invoke(CurrentStep);
             CurrentStep++;
+            IdleLeft = IdleSeconds;     // progress made: the waiting starts again
 
             if (CurrentStep >= orderSteps.Length) CompleteOrder();
             else GiveTip();     // tell the player the next step
@@ -299,6 +362,31 @@ public class KeyKeyAnimatronic : AnimatronicBase
         }
 
         AddAnger("That is not the recipe! I wanted " + orderSteps[CurrentStep].name + ", not " + recipe.name + ".");
+    }
+
+    // the fryer only checks oil and burning: frying the next step moves the order on, anything else is ignored
+    private void HandleFryerCooked(RecipeData recipe)
+    {
+        if (!CanReact()) return;
+        if (recipe == orderSteps[CurrentStep]) HandleCooked(recipe);
+    }
+
+    private void HandleBurnt(RecipeData recipe)
+    {
+        if (!CanReact()) return;
+
+        string foodName = recipe != null && recipe.inputFood != null ? recipe.inputFood.foodName : "food";
+        AddAnger("You burnt the " + foodName + "!");
+    }
+
+    // fryer turned on with no oil -> anger straight to max (KeyKey chases the player)
+    private void HandleDryFired()
+    {
+        if (!IsActive || HasJumpscared || IsChasing || !dice.AttackAllowed) return;
+
+        angerCooldownTimer = 0f;
+        Anger = maxAnger - 1;   // AddAnger adds the last point and starts the chase
+        AddAnger("No oil in the fryer?! You will burn my kitchen down!");
     }
 
     private void HandleRejected(FoodData food)
@@ -348,8 +436,18 @@ public class KeyKeyAnimatronic : AnimatronicBase
     {
         if (recipe == null) return "";
 
-        string station = "the " + StationNameFor(recipe);
         string input = "the " + FoodName(recipe.inputFood);
+
+        FryerScript fryer = FryerFor(recipe);
+        if (fryer != null)
+        {
+            string fryerName = "the " + fryer.DisplayName;
+            if (!fryer.HasOil) return "Pour the oil into " + fryerName + " FIRST, then turn it on and put " + input + " in.";
+            if (!fryer.IsOn) return "Turn on " + fryerName + " and put " + input + " in. Do not burn it!";
+            return "Put " + input + " in " + fryerName + ". Take it out before it burns!";
+        }
+
+        string station = "the " + StationNameFor(recipe);
 
         if (recipe.requiredSeasonings == null || recipe.requiredSeasonings.Count == 0)
             return "Put " + input + " on " + station + ".";
@@ -371,6 +469,15 @@ public class KeyKeyAnimatronic : AnimatronicBase
             if (s != null && s.CanCook(recipe)) return s.DisplayName;
         }
         return "station";
+    }
+
+    private FryerScript FryerFor(RecipeData recipe)
+    {
+        foreach (FryerScript f in fryers)
+        {
+            if (f != null && f.CanCook(recipe)) return f;
+        }
+        return null;
     }
 
     private static string FoodName(FoodData food)

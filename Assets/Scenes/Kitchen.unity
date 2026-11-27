@@ -952,17 +952,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1669011586}
   m_CullTransparentMesh: 1
---- !u!114 &1934605938 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 2111748832984673796, guid: 65ef91411d99daf4cad4c7bfa35f180d, type: 3}
-  m_PrefabInstance: {fileID: 2714013935901883752}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4a770fbff4644bc3a99dee4f82602d94, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::KitchenDoor
 --- !u!114 &1959889340 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 5587410886476465674, guid: 735dca9fc71ecf34ea263e455d706c8c, type: 3}
@@ -1178,7 +1167,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 3.37438, y: 2.25, z: -2.71793}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 2, y: 2, z: 2}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -1231,8 +1220,9 @@ MonoBehaviour:
   facePlayerSpeed: 3
   maxAnger: 3
   angerCooldown: 1.5
-  maxPatienceSeconds: 120
-  minPatienceSeconds: 40
+  maxIdleSeconds: 90
+  minIdleSeconds: 30
+  deadlineSecondsBefore6AM: 1
   chaseSpeed: 4.5
   catchDistance: 1.5
   repathInterval: 0.2
@@ -2261,7 +2251,7 @@ PrefabInstance:
     - target: {fileID: 5340966611498292009, guid: a7276086ba6a4b74eadf8ae7b4f0c164, type: 3}
       propertyPath: door
       value: 
-      objectReference: {fileID: 1934605938}
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

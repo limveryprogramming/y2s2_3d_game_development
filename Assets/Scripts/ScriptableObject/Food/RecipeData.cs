@@ -10,4 +10,7 @@ public class RecipeData : ScriptableObject
     [Min(1)] public int outputCount = 1;
     public float cookTime;
 
+    [Tooltip("Ticked = this recipe means the food got BURNT (e.g. Overcook Chicken). KeyKey gets angry when it happens.")]
+    public bool isBurnt;
+
 }

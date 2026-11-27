@@ -16,3 +16,4 @@ MonoBehaviour:
   outputFood: {fileID: 11400000, guid: 0c7e05b5fdda06949ac1bf94b3f582b9, type: 2}
   requiredSeasonings: []
   cookTime: 10
+  isBurnt: 1

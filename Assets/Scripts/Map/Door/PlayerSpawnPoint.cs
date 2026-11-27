@@ -25,7 +25,7 @@ public class PlayerSpawnPoint : MonoBehaviour
             return;
         }
 
-        player.transform.SetPositionAndRotation(transform.position, Quaternion.Euler(0f, transform.eulerAngles.y, 0f));
+        player.Teleport(transform.position, Quaternion.Euler(0f, transform.eulerAngles.y, 0f));
     }
 
     private void OnDrawGizmos()
