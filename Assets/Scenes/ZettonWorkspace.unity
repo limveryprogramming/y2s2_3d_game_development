@@ -922,7 +922,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3245297148797979600, guid: 0a55b7786cca6f44bb6ba97faf44eb8b, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1.4827423
+      value: 2.13
       objectReference: {fileID: 0}
     - target: {fileID: 3245297148797979600, guid: 0a55b7786cca6f44bb6ba97faf44eb8b, type: 3}
       propertyPath: m_LocalPosition.z
@@ -961,6 +961,120 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 0a55b7786cca6f44bb6ba97faf44eb8b, type: 3}
+--- !u!1001 &3307244811966432643
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 2754674739799900160, guid: 9c0efa56786b2404da9751e2308f4c5a, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 516.7812
+      objectReference: {fileID: 0}
+    - target: {fileID: 2754674739799900160, guid: 9c0efa56786b2404da9751e2308f4c5a, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.991
+      objectReference: {fileID: 0}
+    - target: {fileID: 2754674739799900160, guid: 9c0efa56786b2404da9751e2308f4c5a, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 498.20416
+      objectReference: {fileID: 0}
+    - target: {fileID: 2754674739799900160, guid: 9c0efa56786b2404da9751e2308f4c5a, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2754674739799900160, guid: 9c0efa56786b2404da9751e2308f4c5a, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2754674739799900160, guid: 9c0efa56786b2404da9751e2308f4c5a, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2754674739799900160, guid: 9c0efa56786b2404da9751e2308f4c5a, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2754674739799900160, guid: 9c0efa56786b2404da9751e2308f4c5a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2754674739799900160, guid: 9c0efa56786b2404da9751e2308f4c5a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2754674739799900160, guid: 9c0efa56786b2404da9751e2308f4c5a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6638806976427874125, guid: 9c0efa56786b2404da9751e2308f4c5a, type: 3}
+      propertyPath: m_Name
+      value: Raw Chicken Drumstick Prefab
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 9c0efa56786b2404da9751e2308f4c5a, type: 3}
+--- !u!1001 &4137598776959949602
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 2747369490776878874, guid: 51db31d41c35fed4d9a47a5cf110f9dd, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 512.5358
+      objectReference: {fileID: 0}
+    - target: {fileID: 2747369490776878874, guid: 51db31d41c35fed4d9a47a5cf110f9dd, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 2747369490776878874, guid: 51db31d41c35fed4d9a47a5cf110f9dd, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 501.58728
+      objectReference: {fileID: 0}
+    - target: {fileID: 2747369490776878874, guid: 51db31d41c35fed4d9a47a5cf110f9dd, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2747369490776878874, guid: 51db31d41c35fed4d9a47a5cf110f9dd, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2747369490776878874, guid: 51db31d41c35fed4d9a47a5cf110f9dd, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2747369490776878874, guid: 51db31d41c35fed4d9a47a5cf110f9dd, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2747369490776878874, guid: 51db31d41c35fed4d9a47a5cf110f9dd, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2747369490776878874, guid: 51db31d41c35fed4d9a47a5cf110f9dd, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2747369490776878874, guid: 51db31d41c35fed4d9a47a5cf110f9dd, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6198601243876673351, guid: 51db31d41c35fed4d9a47a5cf110f9dd, type: 3}
+      propertyPath: m_Name
+      value: Oil Bottle Prefab
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 51db31d41c35fed4d9a47a5cf110f9dd, type: 3}
 --- !u!1001 &4481739938016479073
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1132,6 +1246,63 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 234d10366f0964648b3a6f7d709a86d3, type: 3}
+--- !u!1001 &5788382654410555111
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 4401520435421391147, guid: e5bee9868fce7994789c6c427bbf8f6d, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 514.4609
+      objectReference: {fileID: 0}
+    - target: {fileID: 4401520435421391147, guid: e5bee9868fce7994789c6c427bbf8f6d, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.848
+      objectReference: {fileID: 0}
+    - target: {fileID: 4401520435421391147, guid: e5bee9868fce7994789c6c427bbf8f6d, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 497.643
+      objectReference: {fileID: 0}
+    - target: {fileID: 4401520435421391147, guid: e5bee9868fce7994789c6c427bbf8f6d, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4401520435421391147, guid: e5bee9868fce7994789c6c427bbf8f6d, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4401520435421391147, guid: e5bee9868fce7994789c6c427bbf8f6d, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4401520435421391147, guid: e5bee9868fce7994789c6c427bbf8f6d, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4401520435421391147, guid: e5bee9868fce7994789c6c427bbf8f6d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4401520435421391147, guid: e5bee9868fce7994789c6c427bbf8f6d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4401520435421391147, guid: e5bee9868fce7994789c6c427bbf8f6d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5120032394140171878, guid: e5bee9868fce7994789c6c427bbf8f6d, type: 3}
+      propertyPath: m_Name
+      value: Fried Banana Prefab
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: e5bee9868fce7994789c6c427bbf8f6d, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -1149,3 +1320,6 @@ SceneRoots:
   - {fileID: 73247115}
   - {fileID: 1707469023}
   - {fileID: 3001734038118200519}
+  - {fileID: 4137598776959949602}
+  - {fileID: 5788382654410555111}
+  - {fileID: 3307244811966432643}

@@ -1,16 +1,17 @@
 using System;
-using UnityEngine;
 using System.Collections.Generic;
+using UnityEngine;
 
 public class FoodInteractablesScript : MonoBehaviour
 {
     private GameObject food;
     private RecipeData currentRecipe;
     private float cookTimer;
-    private float dropDistance = 1.5f;
+    private bool isCarried;
     private List<FoodData> currentSeasoning = new List<FoodData>();
     private GameObject flourCube;
 
+    public float dropDistance = 0.6f; // Adjust per prefab so food sits snugly inside the bowl
     public RecipeData[] validRecipes;
 
     [Tooltip("Name shown in KeyKey's tips (e.g. Bowl, Grill). Empty = the GameObject's name.")]
@@ -34,6 +35,9 @@ public class FoodInteractablesScript : MonoBehaviour
 
     // fires when a recipe finishes cooking (argument = the recipe). Objective / sound / particles listen to it.
     public event Action<RecipeData> Cooked;
+
+    // fires when a recipe with Is Burnt finishes (matches FryerScript so KeyKey can listen here too)
+    public event Action<RecipeData> Burnt;
 
     // fires when the player tries to put food here that does not fit any recipe right now
     // (wrong ingredient, or the seasoning is missing / wrong). KeyKey listens to it.
@@ -102,8 +106,8 @@ public class FoodInteractablesScript : MonoBehaviour
             return false;
         }
 
-        passedFood.GetComponent<BoxCollider>().enabled = true;
-        passedFood.GetComponent<Rigidbody>().isKinematic = false;
+        if (passedFood.TryGetComponent(out Collider col)) col.enabled = true;
+        if (passedFood.TryGetComponent(out Rigidbody rb)) rb.isKinematic = true; // Locks food to the bowl so it moves with it
         passedFood.layer = LayerMask.NameToLayer("Interactables");
         passedFood.transform.SetParent(transform);
         passedFood.transform.SetLocalPositionAndRotation(new Vector3(0.0f, dropDistance, 0.0f), Quaternion.identity);
@@ -112,6 +116,19 @@ public class FoodInteractablesScript : MonoBehaviour
         currentRecipe = matchedRecipe;
         cookTimer = 0f;
         return true;
+    }
+
+    // Called by PlayerCameraPointerScript when picking up or dropping the bowl
+    public void SetCarried(bool carried, int targetLayer)
+    {
+        isCarried = carried;
+
+        if (food != null)
+        {
+            if (food.TryGetComponent(out Collider col)) col.enabled = !carried;
+            if (food.TryGetComponent(out Rigidbody rb)) rb.isKinematic = true;
+            food.layer = targetLayer;
+        }
     }
 
     public void ClearBowl()
@@ -169,19 +186,29 @@ public class FoodInteractablesScript : MonoBehaviour
     {
         Vector3 spawnPos = food.transform.position;
         Quaternion spawnRot = food.transform.rotation;
+        RecipeData finished = currentRecipe;
 
         Destroy(food);
 
-        food = Instantiate(currentRecipe.outputFood.prefab, spawnPos, spawnRot, transform);
+        food = Instantiate(finished.outputFood.prefab, spawnPos, spawnRot, transform);
+        if (food.TryGetComponent(out Rigidbody rb)) rb.isKinematic = true;
 
-        if (currentRecipe.requiredSeasonings.Count > 0)
+        // If it finishes while the player is carrying the bowl, keep it out of raycasts
+        if (isCarried)
+        {
+            if (food.TryGetComponent(out Collider col)) col.enabled = false;
+            food.layer = LayerMask.NameToLayer("Ignore Raycast");
+        }
+
+        if (finished.requiredSeasonings.Count > 0)
         {
             ClearBowl();
         }
-        RecipeData finished = currentRecipe;
-        Cooked?.Invoke(finished);
-        currentRecipe = FindMatchingRecipe(currentRecipe.outputFood);
-        cookTimer = 0f;
 
+        if (finished.isBurnt) Burnt?.Invoke(finished);
+        else Cooked?.Invoke(finished);
+
+        currentRecipe = FindMatchingRecipe(finished.outputFood);
+        cookTimer = 0f;
     }
 }

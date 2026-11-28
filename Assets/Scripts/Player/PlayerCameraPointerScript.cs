@@ -94,11 +94,13 @@ public class PlayerCameraPointerScript : MonoBehaviour
             holdTimer = 0f;
 
             bool lookingAtPickup = !handFull && hit.collider != null &&
-                                   (hit.collider.CompareTag("Food") || hit.collider.CompareTag("Tool"));
+                                   (hit.collider.CompareTag("Food") ||
+                                    hit.collider.CompareTag("Tool") ||
+                                    (hit.collider.CompareTag("Appliances") && hit.collider.TryGetComponent<Rigidbody>(out _)));
 
             bool lookingAtStation = handFull && hit.collider != null && heldItem.CompareTag("Food") &&
-                        (hit.collider.CompareTag("Appliances") || hit.collider.CompareTag("Machineries")) &&
-                        hit.collider.TryGetComponent<FoodInteractablesScript>(out _);
+                                    (hit.collider.CompareTag("Appliances") || hit.collider.CompareTag("Machineries")) &&
+                                    hit.collider.TryGetComponent<FoodInteractablesScript>(out _);
 
             bool lookingAtCuttable = handFull && hit.collider != null && heldItem.CompareTag("Tool") &&
                                      hit.collider.CompareTag("Food") &&
@@ -149,7 +151,7 @@ public class PlayerCameraPointerScript : MonoBehaviour
             {
                 FryerScript fryer = FryerScript.FindFrom(holdTarget.GetComponent<Collider>());
 
-                if (!handFull && fryer != null && !holdTarget.CompareTag("Food") && !holdTarget.CompareTag("Tool"))
+                if (!handFull && fryer != null && !holdTarget.CompareTag("Food") && !holdTarget.CompareTag("Tool") && !holdTarget.CompareTag("Appliances"))
                 {
                     fryer.ToggleFire();
                 }
@@ -230,6 +232,11 @@ public class PlayerCameraPointerScript : MonoBehaviour
         heldItem.transform.localPosition = Vector3.zero;
         heldItem.transform.localRotation = Quaternion.identity;
 
+        if (heldItem.TryGetComponent(out FoodInteractablesScript bowl))
+        {
+            bowl.SetCarried(true, ignoreRayLayer);
+        }
+
         if (notify && heldItem.TryGetComponent(out FoodScript food)) FoodPickedUp?.Invoke(food.foodData);
     }
 
@@ -239,6 +246,12 @@ public class PlayerCameraPointerScript : MonoBehaviour
         heldItem.GetComponent<Collider>().enabled = true;
         heldItem.GetComponent<Rigidbody>().isKinematic = false;
         heldItem.layer = interactablesLayer;
+
+        if (heldItem.TryGetComponent(out FoodInteractablesScript bowl))
+        {
+            bowl.SetCarried(false, interactablesLayer);
+        }
+
         if (hit.collider != null)
         {
             heldItem.transform.position = hit.point + (hit.normal * 0.2f);

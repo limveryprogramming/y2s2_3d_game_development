@@ -10,8 +10,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e29ec2a0d39b369428f45dfde0019cf8, type: 3}
-  m_Name: Raw Chicken
+  m_Name: Raw Chicken Drumstick
   m_EditorClassIdentifier: Assembly-CSharp::FoodData
-  foodName: Raw Chicken
-  prefab: {fileID: 9195874468820314096, guid: b1e13caf900f09349b22313f0a7233dc, type: 3}
+  foodName: Raw Chicken Drumstick
+  prefab: {fileID: 6638806976427874125, guid: 9c0efa56786b2404da9751e2308f4c5a, type: 3}
   category: 0
