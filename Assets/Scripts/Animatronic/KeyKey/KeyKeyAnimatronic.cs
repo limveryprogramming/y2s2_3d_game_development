@@ -58,6 +58,11 @@ public class KeyKeyAnimatronic : AnimatronicBase
     [Tooltip("How fast KeyKey turns to face the player while it is calm.")]
     [SerializeField] private float facePlayerSpeed = 3f;
 
+    [Header("Punish")]
+    [Tooltip("Unticked (for now) = mistakes, waiting too long and the 6 AM deadline only write a Debug.Log. "
+             + "KeyKey does not get angry, does not chase and does not jumpscare.")]
+    [SerializeField] private bool punishEnabled = false;
+
     [Header("Anger")]
     [Min(1)]
     [SerializeField] private int maxAnger = 3;
@@ -303,6 +308,13 @@ public class KeyKeyAnimatronic : AnimatronicBase
     {
         HasOrder = false;
         CurrentTip = null;
+
+        if (!punishEnabled)
+        {
+            Debug.Log("[KeyKey] (punish off) DEADLINE missed: the order was not done before 6 AM.", this);
+            return;
+        }
+
         dice.Log("DEADLINE! The order was not done before 6 AM.");
         Complained?.Invoke("It is almost 6 AM and there is still no " + DishName + "!");
 
@@ -385,7 +397,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
         if (!IsActive || HasJumpscared || IsChasing || !dice.AttackAllowed) return;
 
         angerCooldownTimer = 0f;
-        Anger = maxAnger - 1;   // AddAnger adds the last point and starts the chase
+        if (punishEnabled) Anger = maxAnger - 1;   // AddAnger adds the last point and starts the chase
         AddAnger("No oil in the fryer?! You will burn my kitchen down!");
     }
 
@@ -491,6 +503,15 @@ public class KeyKeyAnimatronic : AnimatronicBase
     {
         if (angerCooldownTimer > 0f) return;
         angerCooldownTimer = angerCooldown;
+
+        // punish shelved for now: only log the mistake and repeat the tip
+        if (!punishEnabled)
+        {
+            Debug.Log("[KeyKey] (punish off) MISTAKE: " + reason, this);
+            Complained?.Invoke(reason);
+            GiveTip();
+            return;
+        }
 
         Anger = Mathf.Min(Anger + 1, maxAnger);
         dice.Log("ANGER " + Anger + "/" + maxAnger + ": " + reason);
