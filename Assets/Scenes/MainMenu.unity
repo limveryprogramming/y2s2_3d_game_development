@@ -1599,6 +1599,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NightTransition
   nightText: {fileID: 531235789}
   nightFormat: NIGHT {0}
+  showNightText: 0
   animator: {fileID: 469850262}
   firstScene: Hallway
   fadeSeconds: 0.8
@@ -2470,7 +2471,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0.4, y: 1}
-  m_AnchoredPosition: {x: 60, y: 0}
+  m_AnchoredPosition: {x: 158, y: -172}
   m_SizeDelta: {x: -120, y: -240}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &999656653
