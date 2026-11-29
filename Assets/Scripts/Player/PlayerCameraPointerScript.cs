@@ -55,6 +55,17 @@ public class PlayerCameraPointerScript : MonoBehaviour
         leftClickAction = InputSystem.actions.FindAction("Player/Attack");
         rightClickAction = InputSystem.actions.FindAction("Player/Attack 2");
 
+        // Player and PlayerUI are separate prefabs, so the ring is often not linked in a scene.
+        // Not assigned -> find the Image called "HoldRing" (PlayerUI > HoldRing) so every scene shows the ring.
+        if (holdRing == null)
+        {
+            foreach (Image img in FindObjectsByType<Image>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (img.name == "HoldRing") { holdRing = img; break; }
+            }
+            if (holdRing == null) Debug.LogWarning(name + ": no HoldRing found in the scene, hold actions show no ring.", this);
+        }
+
         if (holdRing != null) holdRing.fillAmount = 0f;
     }
 
