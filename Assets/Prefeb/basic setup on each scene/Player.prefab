@@ -46,6 +46,7 @@ GameObject:
   - component: {fileID: 8952910599434610716}
   - component: {fileID: 7970532018480080978}
   - component: {fileID: 7045788997931417390}
+  - component: {fileID: 1636488066197361979}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -142,7 +143,6 @@ CharacterController:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
@@ -199,6 +199,8 @@ MonoBehaviour:
   cameraTarget: {fileID: 6714855613978265579}
   baseSpeed: 5
   maxSpeed: 15
+  gravity: -20
+  groundedStickForce: -2
   lookSensitivity: 0.1
   minPitch: -85
   maxPitch: 85
@@ -216,6 +218,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerCameraPointerScript
   playerCam: {fileID: 5940247925265365313}
   holdPoint: {fileID: 2606427129215836110}
+  holdRing: {fileID: 0}
+  holdDuration: 0.35
+--- !u!114 &1636488066197361979
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4285048593632726171}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dd83a5e4bb1b787459f02e8cbaf3376a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HeldFoodCarrier
+  paperBagPrefab: {fileID: 3655236447046554471, guid: c28a23dc6ffedcf43b590624fdd392e1, type: 3}
 --- !u!1 &8583784717853392753
 GameObject:
   m_ObjectHideFlags: 0

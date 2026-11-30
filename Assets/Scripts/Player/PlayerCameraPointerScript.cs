@@ -37,6 +37,12 @@ public class PlayerCameraPointerScript : MonoBehaviour
         get { return heldItem != null && heldItem.TryGetComponent(out FoodScript food) ? food.foodData : null; }
     }
 
+    // the paper bag in the player's hand, or null
+    public PaperBag HeldBag
+    {
+        get { return heldItem != null && heldItem.TryGetComponent(out PaperBag bag) ? bag : null; }
+    }
+
     // Put a food object straight into the hand (used when food is carried into a new scene).
     // Does NOT fire FoodPickedUp, because it was already picked up in the other scene.
     public void GiveFood(GameObject food)
@@ -87,7 +93,17 @@ public class PlayerCameraPointerScript : MonoBehaviour
         // WasPerformedThisFrame works for both a normal right-click and your Hold interaction
         if (rightClickAction.WasPerformedThisFrame())
         {
-            if (hit.collider != null && (hit.collider.CompareTag("Appliances") || hit.collider.CompareTag("Machineries")))
+            // empty hand, right-click a paper bag = take one food out of it
+            if (!handFull && hit.collider != null && hit.collider.TryGetComponent(out PaperBag bag))
+            {
+                GameObject taken = bag.TakeOut();
+                if (taken != null)
+                {
+                    handFull = true;
+                    PickUpFood(taken, false);
+                }
+            }
+            else if (hit.collider != null && (hit.collider.CompareTag("Appliances") || hit.collider.CompareTag("Machineries")))
             {
                 if (hit.collider.TryGetComponent(out FoodInteractablesScript station))
                 {
@@ -127,7 +143,16 @@ public class PlayerCameraPointerScript : MonoBehaviour
             bool lookingAtFryerWithOil = handFull && fryer != null &&
                                          heldItem.TryGetComponent(out OilBottleScript bottle) && bottle.CanPour(fryer);
 
-            if (lookingAtPickup || lookingAtStation || lookingAtCuttable || lookingAtFryerSwitch || lookingAtFryerWithOil)
+            // food in hand on a paper bag = put it in the bag
+            bool lookingAtBagWithFood = handFull && hit.collider != null && heldItem.CompareTag("Food") &&
+                                        hit.collider.TryGetComponent(out PaperBag targetBag) && targetBag.CanStore(heldItem);
+
+            // paper bag in hand on food (e.g. chicken on the rack) = put that food in the bag
+            bool lookingAtFoodWithBag = handFull && hit.collider != null && hit.collider.CompareTag("Food") &&
+                                        heldItem.TryGetComponent(out PaperBag heldBag) && heldBag.CanStore(hit.collider.gameObject);
+
+            if (lookingAtPickup || lookingAtStation || lookingAtCuttable || lookingAtFryerSwitch || lookingAtFryerWithOil ||
+                lookingAtBagWithFood || lookingAtFoodWithBag)
             {
                 isHolding = true;
                 holdTarget = hit.collider.gameObject;
@@ -170,6 +195,23 @@ public class PlayerCameraPointerScript : MonoBehaviour
                 {
                     bottle.PourInto(fryer);
                     // the bottle stays in your hand
+                }
+                else if (handFull && heldItem.CompareTag("Food") && holdTarget.TryGetComponent(out PaperBag targetBag))
+                {
+                    if (targetBag.Store(heldItem))
+                    {
+                        heldItem = null;
+                        handFull = false;
+                    }
+                }
+                else if (handFull && holdTarget.CompareTag("Food") && heldItem.TryGetComponent(out PaperBag heldBag))
+                {
+                    FoodData stored = holdTarget.TryGetComponent(out FoodScript storedFood) ? storedFood.foodData : null;
+                    if (heldBag.Store(holdTarget) && stored != null)
+                    {
+                        FoodPickedUp?.Invoke(stored);   // counts as picking it up (objective)
+                    }
+                    // the bag stays in your hand
                 }
                 else if (!handFull)
                 {

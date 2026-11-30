@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -19,9 +20,22 @@ public static class SceneTravel
     public static string FromScene { get; private set; }
     public static FoodData CarriedFood { get; set; }
 
+    // what is inside the paper bag the player was holding (null = not holding a bag)
+    public static List<FoodData> CarriedBag { get; set; }
+
     // the food the player had when entering the current room (given back on a retry)
     public static FoodData EntryFood { get; private set; }
+    public static List<FoodData> EntryBag { get; private set; }
     public static bool IsTravelling { get; private set; }
+
+    // rooms the player has walked out of tonight (cleared when a new night starts, see GameProgress).
+    // SceneDoor uses it to lock a room after the player leaves it, e.g. the FreezerRoom can only be visited once a night.
+    private static readonly HashSet<string> leftRooms = new HashSet<string>();
+
+    public static bool HasLeft(string scene)
+    {
+        return !string.IsNullOrEmpty(scene) && leftRooms.Contains(scene);
+    }
 
     public static event Action<string> Leaving;     // argument = the scene being loaded
 
@@ -37,9 +51,11 @@ public static class SceneTravel
         }
 
         FromScene = SceneManager.GetActiveScene().name;
+        leftRooms.Add(FromScene);
         IsTravelling = true;
         Leaving?.Invoke(targetScene);
         EntryFood = CarriedFood;
+        EntryBag = CopyBag(CarriedBag);
 
         Load(targetScene);
         return true;
@@ -52,7 +68,13 @@ public static class SceneTravel
 
         IsTravelling = true;
         CarriedFood = EntryFood;
+        CarriedBag = CopyBag(EntryBag);
         Load(SceneManager.GetActiveScene().name);
+    }
+
+    private static List<FoodData> CopyBag(List<FoodData> bag)
+    {
+        return bag == null ? null : new List<FoodData>(bag);
     }
 
     private static void Load(string scene)
@@ -61,12 +83,15 @@ public static class SceneTravel
         op.completed += _ => IsTravelling = false;
     }
 
-    // Forget everything (new night / back to the main menu)
+    // Forget everything (new night / back to the main menu). Also unlocks rooms locked by SceneDoor's Lock After Left.
     public static void Clear()
     {
         FromScene = null;
         CarriedFood = null;
         EntryFood = null;
+        CarriedBag = null;
+        EntryBag = null;
+        leftRooms.Clear();
         IsTravelling = false;
     }
 

@@ -51,6 +51,11 @@ public class SceneDoor : MonoBehaviour
     [Tooltip("Manual mode only: locked when the scene starts. In ByObjective mode use Open From Stage instead.")]
     [SerializeField] private bool startLocked = false;
 
+    [Tooltip("Lock this door for the rest of the night once the player has left the Target Scene.\n" +
+             "Example: Hallway -> FreezerRoom door, so the freezer can only be visited once a night. Unlocks again next night.")]
+    [SerializeField] private bool lockAfterLeft = false;
+    [SerializeField] private string leftReason = "Already been here tonight";
+
     [Header("Objective")]
     [SerializeField] private bool completeStageOnOpen = false;
     [SerializeField] private ObjectiveStage stageToComplete = ObjectiveStage.Exit;
@@ -95,6 +100,8 @@ public class SceneDoor : MonoBehaviour
     private bool promptShown;                     // true while THIS door is showing the shared prompt text
     private float flashTimer;
     private Color promptBaseColor = Color.white;
+    private ISceneDoorRequirement[] requirements; // extra conditions on this object (e.g. FullBagDoorRequirement)
+    private string blockReason;                   // reason from the first unmet requirement, null = all met
 
     private void OnValidate()
     {
@@ -108,6 +115,8 @@ public class SceneDoor : MonoBehaviour
     private void Awake()
     {
         IsLocked = lockMode == LockMode.ByObjective ? !ShouldBeOpen(NightObjective.Stage) : startLocked;
+        if (LockedBecauseLeft) IsLocked = true;
+        requirements = GetComponents<ISceneDoorRequirement>();
 
         if (inputActions != null) interactAction = inputActions.FindAction("Player/Interact", true);
         else Debug.LogError(name + ": Input Actions is not assigned. Assign Assets/Scripts/Player/PlayerInputActions.", this);
@@ -165,6 +174,15 @@ public class SceneDoor : MonoBehaviour
 
         bool looking = IsPlayerLookingAtDoor();
         SetPromptVisible(looking);
+
+        // only check the requirements while the player looks at the door
+        string reason = looking && !IsLocked ? FindBlockReason() : null;
+        if (reason != blockReason)
+        {
+            blockReason = reason;
+            UpdatePromptText();
+        }
+
         UpdateFlash();
 
         bool pressing = looking && interactAction != null && interactAction.IsPressed();
@@ -175,7 +193,7 @@ public class SceneDoor : MonoBehaviour
             return;
         }
 
-        if (IsLocked)
+        if (IsLocked || blockReason != null)
         {
             if (!lockedAttemptSent)
             {
@@ -196,6 +214,12 @@ public class SceneDoor : MonoBehaviour
 
     // ---------- lock ----------
 
+    // true when Lock After Left is ticked and the player already walked out of the target room tonight
+    private bool LockedBecauseLeft
+    {
+        get { return lockAfterLeft && SceneTravel.HasLeft(targetScene); }
+    }
+
     private bool ShouldBeOpen(ObjectiveStage stage)
     {
         if (stage < openFromStage) return false;
@@ -205,11 +229,11 @@ public class SceneDoor : MonoBehaviour
 
     private void HandleStageChanged(ObjectiveStage stage)
     {
-        SetLocked(!ShouldBeOpen(stage));
+        SetLocked(!ShouldBeOpen(stage) || LockedBecauseLeft);
     }
 
     public void Lock() => SetLocked(true);
-    public void Unlock() => SetLocked(false);
+    public void Unlock() => SetLocked(LockedBecauseLeft);   // a room already left tonight stays locked
 
     public void SetLocked(bool locked)
     {
@@ -227,7 +251,7 @@ public class SceneDoor : MonoBehaviour
     // Loads the target scene. Public so a cutscene / trigger can also use it.
     public void Open()
     {
-        if (isOpening || IsLocked) return;
+        if (isOpening || IsLocked || FindBlockReason() != null) return;
 
         ResetHold();
         if (!SceneTravel.Go(targetScene)) return;
@@ -259,18 +283,31 @@ public class SceneDoor : MonoBehaviour
     private void UpdatePromptText()
     {
         if (promptText == null || !promptShown) return;
-        if (!IsLocked)
+        if (!IsLocked && blockReason == null)
         {
             promptText.text = openPrompt;
             return;
         }
 
-        string reason = GetLockedReason();
+        string reason = IsLocked ? GetLockedReason() : blockReason;
         promptText.text = string.IsNullOrEmpty(reason) ? lockedPrompt : lockedPrompt + "\n<size=70%>" + reason + "</size>";
+    }
+
+    // the reason of the first requirement that is not met, or null if the door may open
+    private string FindBlockReason()
+    {
+        if (requirements == null) return null;
+        foreach (ISceneDoorRequirement r in requirements)
+        {
+            string reason = r.BlockReason;
+            if (!string.IsNullOrEmpty(reason)) return reason;
+        }
+        return null;
     }
 
     private string GetLockedReason()
     {
+        if (LockedBecauseLeft) return leftReason;
         if (!string.IsNullOrEmpty(lockedReason)) return lockedReason;
         if (lockMode != LockMode.ByObjective) return "";
 

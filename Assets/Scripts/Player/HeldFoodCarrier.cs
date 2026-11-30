@@ -5,12 +5,16 @@ using UnityEngine;
 // Put it on the Player, next to PlayerCameraPointerScript.
 //
 // The food object is destroyed when the old scene unloads, so:
-// 1. Leaving a scene (SceneTravel.Leaving): remember the FoodData of the food in hand.
-// 2. New scene starts: spawn that food's prefab again and put it straight into the hand.
+// 1. Leaving a scene (SceneTravel.Leaving): remember the FoodData of the food in hand,
+//    or, if the player holds a paper bag, the list of foods inside it.
+// 2. New scene starts: spawn that food's prefab (or a new paper bag with the same contents) and put it straight into the hand.
 // If the player drops the food on the way, it is lost, but the FreezerRoom still has food to pick up again.
 [RequireComponent(typeof(PlayerCameraPointerScript))]
 public class HeldFoodCarrier : MonoBehaviour
 {
+    [Tooltip("The paper bag prefab spawned in the new scene when the player walks through a door holding a bag.")]
+    [SerializeField] private PaperBag paperBagPrefab;
+
     private PlayerCameraPointerScript pointer;
 
     private void Awake()
@@ -32,6 +36,16 @@ public class HeldFoodCarrier : MonoBehaviour
     {
         FoodData carried = SceneTravel.CarriedFood;
         SceneTravel.CarriedFood = null;
+
+        System.Collections.Generic.List<FoodData> bagContents = SceneTravel.CarriedBag;
+        SceneTravel.CarriedBag = null;
+
+        if (bagContents != null)
+        {
+            SpawnBag(bagContents);
+            return;
+        }
+
         if (carried == null) return;
 
         if (carried.prefab == null)
@@ -44,8 +58,23 @@ public class HeldFoodCarrier : MonoBehaviour
         pointer.GiveFood(food);
     }
 
+    private void SpawnBag(System.Collections.Generic.List<FoodData> contents)
+    {
+        if (paperBagPrefab == null)
+        {
+            Debug.LogWarning(name + ": HeldFoodCarrier has no Paper Bag Prefab, the carried bag cannot be spawned.", this);
+            return;
+        }
+
+        PaperBag bag = Instantiate(paperBagPrefab, transform.position, Quaternion.identity);
+        bag.SetContents(contents);
+        pointer.GiveFood(bag.gameObject);
+    }
+
     private void HandleLeaving(string targetScene)
     {
+        PaperBag bag = pointer.HeldBag;
+        SceneTravel.CarriedBag = bag != null ? bag.Contents : null;
         SceneTravel.CarriedFood = pointer.HeldFood;
     }
 }
