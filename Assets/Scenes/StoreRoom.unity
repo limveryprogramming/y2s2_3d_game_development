@@ -303,6 +303,71 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
+--- !u!1001 &1045653379
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 7d757b0a56a78114985c957ac01f7c27, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -11.416995
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7d757b0a56a78114985c957ac01f7c27, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.50000024
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7d757b0a56a78114985c957ac01f7c27, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -30.437866
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7d757b0a56a78114985c957ac01f7c27, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7d757b0a56a78114985c957ac01f7c27, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7d757b0a56a78114985c957ac01f7c27, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7d757b0a56a78114985c957ac01f7c27, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7d757b0a56a78114985c957ac01f7c27, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7d757b0a56a78114985c957ac01f7c27, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7d757b0a56a78114985c957ac01f7c27, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -6067185528594298527, guid: 7d757b0a56a78114985c957ac01f7c27, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: f1ba1e5a567504f4d89f03a8fb0d5f6f, type: 2}
+    - target: {fileID: -4265338650084452101, guid: 7d757b0a56a78114985c957ac01f7c27, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3916763b867089145b6f8bc924022865, type: 2}
+    - target: {fileID: 919132149155446097, guid: 7d757b0a56a78114985c957ac01f7c27, type: 3}
+      propertyPath: m_Name
+      value: lever
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 7d757b0a56a78114985c957ac01f7c27, type: 3}
 --- !u!1001 &1351275644
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -472,17 +537,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1606392309 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 2111748832984673796, guid: 65ef91411d99daf4cad4c7bfa35f180d, type: 3}
-  m_PrefabInstance: {fileID: 1351275644}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4a770fbff4644bc3a99dee4f82602d94, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::KitchenDoor
 --- !u!1001 &1642395302
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -753,7 +807,7 @@ PrefabInstance:
     - target: {fileID: 5340966611498292009, guid: a7276086ba6a4b74eadf8ae7b4f0c164, type: 3}
       propertyPath: door
       value: 
-      objectReference: {fileID: 1606392309}
+      objectReference: {fileID: 0}
     - target: {fileID: 8820461739025584117, guid: a7276086ba6a4b74eadf8ae7b4f0c164, type: 3}
       propertyPath: m_LocalPosition.x
       value: 15.71
@@ -1130,7 +1184,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a333b92e612816b4d95c086d2548b34a, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SceneDoor
   targetScene: Hallway
   lockMode: 0
@@ -1138,6 +1192,8 @@ MonoBehaviour:
   lockAgain: 0
   lockFromStage: 5
   startLocked: 0
+  lockAfterLeft: 0
+  leftReason: Already been here tonight
   completeStageOnOpen: 0
   stageToComplete: 4
   inputActions: {fileID: -944628639613478452, guid: 8633afbfcb37a64418c706b75b132699, type: 3}
@@ -1147,7 +1203,7 @@ MonoBehaviour:
   promptText: {fileID: 0}
   openPrompt: Hold to enter
   lockedPrompt: Locked
-  lockedReason:
+  lockedReason: 
   lockedFlashSeconds: 0.4
   lockedFlashColor: {r: 1, g: 0.3, b: 0.3, a: 1}
   showDebugLog: 1
@@ -1166,3 +1222,4 @@ SceneRoots:
   - {fileID: 1642395302}
   - {fileID: 7100000002}
   - {fileID: 7200000022}
+  - {fileID: 1045653379}
