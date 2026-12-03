@@ -1,15 +1,15 @@
 using UnityEngine;
 
 // summary
-// Plays the door creaking sound while the door is being pushed open.
-// It listens to AnimatronicDoor.OpeningChanged (event), so the door script does not need to know about audio.
+// Plays the door creaking sound when the door opens.
+// It listens to KitchenDoor.StateChanged (event), so the door script does not need to know about audio.
 // - Only the first Max Play Time seconds of the clip are used (4s), with a short fade out at the end.
 // - Pitch and volume change a little every time so it does not sound the same each time.
-// - If the door stops opening (the player holds it, or it is fully open) the sound stops.
+// - If the door is closed while the sound is playing, the sound stops.
 [RequireComponent(typeof(AudioSource))]
 public class DoorSfx : MonoBehaviour
 {
-    [SerializeField] private AnimatronicDoor door;
+    [SerializeField] private KitchenDoor door;
     [SerializeField] private AudioClip creakClip;
 
     [Tooltip("Only this many seconds of the clip are played.")]
@@ -29,23 +29,23 @@ public class DoorSfx : MonoBehaviour
         source = GetComponent<AudioSource>();
         source.playOnAwake = false;
         source.loop = false;
-        if (door == null) door = GetComponent<AnimatronicDoor>();
+        if (door == null) door = GetComponent<KitchenDoor>();
     }
 
     private void OnEnable()
     {
-        if (door != null) door.OpeningChanged += OnDoorOpeningChanged;
+        if (door != null) door.StateChanged += OnDoorStateChanged;
     }
 
     private void OnDisable()
     {
-        if (door != null) door.OpeningChanged -= OnDoorOpeningChanged;
+        if (door != null) door.StateChanged -= OnDoorStateChanged;
     }
 
-    private void OnDoorOpeningChanged(bool opening)
+    private void OnDoorStateChanged(bool closed)
     {
-        if (opening) PlayCreak();
-        else Stop();
+        if (closed) Stop();
+        else PlayCreak();
     }
 
     private void PlayCreak()

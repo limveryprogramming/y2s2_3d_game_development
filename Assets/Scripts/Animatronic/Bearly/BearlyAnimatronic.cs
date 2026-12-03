@@ -4,26 +4,22 @@ using UnityEngine;
 // Bearly (Kitchen animatronic) - door animatronic, moves only by teleporting.
 //
 // 1. (point 1) Waits at the spawn point (rest point) and rolls the dice.
-// 2. (point 2) Dice passes -> teleports to the attack point and starts PUSHING the door.
-//    While the player is not holding the door (left click), it slowly opens by itself.
-// 3. Stays there for Attack Duration seconds (8 by default, set on this script under Attack).
-//    - The player keeps the door FULLY closed for Hold To Defend Seconds (2) without letting go
-//      -> defended right away: Bearly goes back to the spawn point, cooldown, rolls again.
-//    - Time runs out before that -> (point 3) teleports to the check point and jumpscares.
-//      No check point assigned -> Bearly disappears, then jumpscares.
+// 2. (point 2) Dice passes -> teleports to the attack point and OPENS the door.
+// 3. Stays there (visible) for Attack Duration seconds (8 by default).
+// 4. (point 3) Teleports to the check point and checks the door right away:
+//    - door closed -> defended, teleports back to the spawn point, cooldown, rolls again.
+//    - door open   -> jumpscare (for now only a Debug.Log).
+//    No check point assigned -> old behaviour: Bearly disappears, then checks the door.
 //
 // Setup on the Bearly object:
 // - AnimatronicPoints: Rest Point = bearlySpawnpoint, Attack Start Point = bearlyAttackpoint,
 //                      Check Point = bearlyCheckpoint
 // - AnimatronicDice:   level / roll interval
-// - This script:       tick Teleport To Attack. Door can stay empty: it finds the AnimatronicDoor in the scene.
+// - This script:       tick Teleport To Attack, assign the Kitchen Door
 public class BearlyAnimatronic : AnimatronicPhaseLogic
 {
     [Header("Bearly")]
-    [SerializeField] private AnimatronicDoor door;
-
-    [Tooltip("How long the player must keep the door fully closed (without letting go) to make Bearly leave.")]
-    [SerializeField] private float holdToDefendSeconds = 2f;
+    [SerializeField] private KitchenDoor door;
 
     private Renderer[] renderers;
 
@@ -36,10 +32,7 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
     {
         base.Awake();
         renderers = GetComponentsInChildren<Renderer>();
-        // Bearly is a prefab and the door is a scene object, so the prefab cannot keep a reference to it.
-        // If nothing is assigned on the scene instance, find the AnimatronicDoor in the current scene.
-        if (door == null) door = FindAnyObjectByType<AnimatronicDoor>();
-        if (door == null) Debug.LogWarning(name + ": no AnimatronicDoor found in this scene, Bearly cannot push / check a door.", this);
+        if (door == null) Debug.LogError(name + ": Door is not assigned.", this);
     }
 
     protected override void OnActivated()
@@ -51,65 +44,46 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
 
     protected override void OnAttackStarted()
     {
-        if (door != null) door.BeginPush(holdToDefendSeconds);
-        Dice.Log("teleported to the attack point and is pushing the door. Hold it closed for " + holdToDefendSeconds + "s!");
-    }
-
-    // leave as soon as the player has held the door closed long enough
-    protected override bool ShouldEndAttackEarly()
-    {
-        return HasHeldLongEnough();
+        if (door != null) door.Open();
+        Dice.Log("teleported to the attack point and opened the door. Close it before Bearly disappears!");
     }
 
     protected override bool IsDefenseSuccessful()
     {
-        bool defended = HasHeldLongEnough();
-        if (door != null) door.EndPush();
-
-        if (defended)
-        {
-            Dice.Log("the door was held closed for " + holdToDefendSeconds + "s -> leaving");
-            return true;
-        }
-
-        Dice.Log("time is up, the door was not held closed long enough");
         if (Points != null && Points.HasCheckPoint)
         {
-            // point 3: Bearly comes through to the check point, then the jumpscare
+            // point 3: Bearly arrives at the check point, then the door is checked
             TeleportTo(Points.GetCheckPosition(transform.position));
+            bool closedAtCheck = door != null && door.IsClosed;
+            Dice.Log("reached the check point. Door is " + (closedAtCheck ? "CLOSED" : "OPEN"));
+            return closedAtCheck;
         }
-        else
-        {
-            // no check point: Bearly disappears, then the jumpscare
-            SetVisible(false);
-        }
-        return false;
+
+        // no check point: Bearly disappears first, then the door is checked
+        SetVisible(false);
+        bool closed = door != null && door.IsClosed;
+        Dice.Log("disappeared. Door is " + (closed ? "CLOSED" : "OPEN"));
+        return closed;
     }
 
     protected override void OnDefended()
     {
         // EndAttack (called right after this) teleports Bearly back to the spawn point
         SetVisible(true);
-        Debug.Log("[" + name + "] DEFENSE SUCCESS! The door was held closed -> back to the spawn point");
+        Debug.Log("[" + name + "] DEFENSE SUCCESS! The door was closed when Bearly checked it -> back to the spawn point");
     }
 
     protected override void OnDefenseFailed()
     {
         // TODO: real jumpscare (animation + sound + game over). For now only a log.
-        Dice.Log("JUMPSCARE! The door was not held closed in time.");
+        Dice.Log("JUMPSCARE! The door was open when Bearly checked it.");
         TriggerJumpscare();
     }
 
     protected override void OnReset()
     {
         base.OnReset();
-        if (door != null) door.EndPush();
         SetVisible(true);
-    }
-
-    private bool HasHeldLongEnough()
-    {
-        return door != null && door.HeldClosedTime >= holdToDefendSeconds;
     }
 
     private void SetVisible(bool visible)
