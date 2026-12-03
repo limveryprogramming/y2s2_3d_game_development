@@ -30,10 +30,10 @@ public static class KitchenDoorSetup
             return;
         }
 
-        KitchenDoor door = Object.FindAnyObjectByType<KitchenDoor>();
+        AnimatronicDoor door = Object.FindAnyObjectByType<AnimatronicDoor>();
         if (door == null)
         {
-            EditorUtility.DisplayDialog("Door Setup", "No KitchenDoor found. Open the Kitchen scene first.", "OK");
+            EditorUtility.DisplayDialog("Door Setup", "No AnimatronicDoor found. Open the Kitchen scene first.", "OK");
             return;
         }
 
@@ -48,7 +48,7 @@ public static class KitchenDoorSetup
         animator.runtimeAnimatorController = controller;
         animator.applyRootMotion = false;
 
-        // KitchenDoor -> Animator
+        // AnimatronicDoor -> Animator
         SerializedObject doorSo = new SerializedObject(door);
         doorSo.FindProperty("animator").objectReferenceValue = animator;
         doorSo.ApplyModifiedProperties();
@@ -135,13 +135,13 @@ public static class KitchenDoorSetup
             AssetDatabase.DeleteAsset(ControllerPath);
 
         AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
-        controller.AddParameter(KitchenDoor.SpeedParameterName, AnimatorControllerParameterType.Float);
+        controller.AddParameter(AnimatronicDoor.SpeedParameterName, AnimatorControllerParameterType.Float);
 
         AnimatorStateMachine stateMachine = controller.layers[0].stateMachine;
-        AnimatorState swing = stateMachine.AddState(KitchenDoor.SwingStateName);
+        AnimatorState swing = stateMachine.AddState(AnimatronicDoor.SwingStateName);
         swing.motion = clip;
         swing.speedParameterActive = true;
-        swing.speedParameter = KitchenDoor.SpeedParameterName;
+        swing.speedParameter = AnimatronicDoor.SpeedParameterName;
         stateMachine.defaultState = swing;
 
         return controller;
