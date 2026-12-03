@@ -10,8 +10,8 @@ using UnityEngine;
 // 1. Walking into the StoreRoom finishes "Go to the store room"  (GoToStoreRoom -> TurnOnPower).
 // 2. The electric device reaches 100%                              (TurnOnPower   -> GetFood).
 // 3. From then on the room is SAFE: every animatronic in this scene stops attacking and goes back
-//    to its rest point, so the player can walk out to the Hallway (the Hallway door in the StoreRoom
-//    is a SceneDoor with Open From Stage = GetFood, so it unlocks at the same moment).
+//    to its rest point, and the exit door(s) are unlocked (Exit Doors, empty = every SceneDoor here),
+//    so the player can hold the door to go back to the Hallway. Before that, holding the door only closes it.
 // 4. Coming back to the StoreRoom later this night: the device is shown full and the room is safe right away.
 //
 // Put it on an empty "StoreRoomManager" object in the StoreRoom. Device left empty = EVERY ElectricDevice in the
@@ -32,6 +32,10 @@ public class StoreRoomManager : MonoBehaviour
     [Tooltip("Also put every animatronic back at its rest point (cancels an attack in progress).")]
     [SerializeField] private bool sendAnimatronicsHome = true;
 
+    [Tooltip("Doors unlocked when the room becomes safe (power 100%), so the player can hold them to go to the Hallway. " +
+             "Empty = every SceneDoor in the StoreRoom.")]
+    [SerializeField] private SceneDoor[] exitDoors;
+
     [SerializeField] private bool showDebugLog = true;
 
     public bool IsSafe { get; private set; }
@@ -50,6 +54,9 @@ public class StoreRoomManager : MonoBehaviour
             ? new[] { device }
             : FindObjectsByType<ElectricDevice>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         if (devices.Length == 0) Debug.LogError(name + ": no ElectricDevice in the scene, the power can never be turned on.", this);
+
+        if (exitDoors == null || exitDoors.Length == 0)
+            exitDoors = FindObjectsByType<SceneDoor>(FindObjectsInactive.Include, FindObjectsSortMode.None);
 
         dice = FindObjectsByType<AnimatronicDice>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         bodies = FindObjectsByType<AnimatronicBase>(FindObjectsInactive.Include, FindObjectsSortMode.None);
@@ -112,7 +119,20 @@ public class StoreRoomManager : MonoBehaviour
             }
         }
 
-        Log("room is safe (" + stage + "): animatronics stopped, the player can go back to the Hallway");
+        // unlock the way out. The door is an AnimatronicDoor too (Hold Shut While Locked): once it is unlocked,
+        // holding it no longer closes it, it fills the ring and goes to the Hallway.
+        foreach (SceneDoor door in exitDoors)
+        {
+            if (door != null) door.Unlock();
+        }
+
+        // nobody pushes the doors any more (also catches an animatronic that was hidden mid-push)
+        foreach (AnimatronicDoor pushed in FindObjectsByType<AnimatronicDoor>(FindObjectsSortMode.None))
+        {
+            if (pushed.IsBeingPushed) pushed.EndPush();
+        }
+
+        Log("room is safe (" + stage + "): animatronics stopped, exit unlocked, the player can go back to the Hallway");
         RoomSafe?.Invoke();
     }
 

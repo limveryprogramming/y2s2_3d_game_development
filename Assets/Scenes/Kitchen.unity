@@ -26,7 +26,7 @@ RenderSettings:
   m_AmbientIntensity: 0.1
   m_AmbientMode: 0
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
-  m_SkyboxMaterial: {fileID: 2100000, guid: 2d056ac30ecc9e542b26e06133f23602, type: 2}
+  m_SkyboxMaterial: {fileID: 0}
   m_HaloStrength: 0.5
   m_FlareStrength: 1
   m_FlareFadeSpeed: 3
@@ -2757,12 +2757,14 @@ MonoBehaviour:
   inputActions: {fileID: -944628639613478452, guid: 8633afbfcb37a64418c706b75b132699, type: 3}
   interactDistance: 4.5
   holdRing: {fileID: 0}
-  holdToCloseSeconds: 1
+  hinge: {fileID: 0}
   animator: {fileID: 0}
+  openAngle: -20
   startOpen: 0
   openWhenReleased: 0
-  openSpeed: 1
-  closeSpeed: 8
+  holdShutWhileLocked: 0
+  closeSeconds: 0.5
+  autoOpenSeconds: 3
   showDebugLog: 1
   showDebugRay: 1
 --- !u!1001 &1188718862

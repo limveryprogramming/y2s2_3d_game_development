@@ -100,6 +100,14 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
         TriggerJumpscare();
     }
 
+    // Bearly switched off or hidden (e.g. level 0 for this night -> AnimatronicLevelManager hides it, or the
+    // scene unloads) while it was pushing: let go of the door, otherwise the door would think it is still
+    // being pushed forever (it keeps opening by itself and holding it would only ever close it).
+    private void OnDisable()
+    {
+        if (door != null && door.IsBeingPushed) door.EndPush();
+    }
+
     protected override void OnReset()
     {
         base.OnReset();
