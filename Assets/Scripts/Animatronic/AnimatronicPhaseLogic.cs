@@ -54,6 +54,10 @@ public abstract class AnimatronicPhaseLogic : AnimatronicBase
     // Optional: do something when the attack starts (sound, open a door, animation...)
     protected virtual void OnAttackStarted() { }
 
+    // Optional (teleport mode): return true to end the attack before Attack Duration is over
+    // (for example "the player already held the door long enough"). The defense check then runs right away.
+    protected virtual bool ShouldEndAttackEarly() { return false; }
+
     // Optional: do something when the player defended (sound, effect...)
     protected virtual void OnDefended() { }
 
@@ -159,11 +163,11 @@ public abstract class AnimatronicPhaseLogic : AnimatronicBase
         OnAttackStarted();
     }
 
-    // teleport mode: stay at the attack start point until the time is up
+    // teleport mode: stay at the attack start point until the time is up (or the animatronic ends it early)
     private void UpdateTeleportAttack()
     {
         timer -= Time.deltaTime;
-        if (timer <= 0f) CheckDefense();
+        if (timer <= 0f || ShouldEndAttackEarly()) CheckDefense();
     }
 
     // walk mode: walk toward the target until close enough
