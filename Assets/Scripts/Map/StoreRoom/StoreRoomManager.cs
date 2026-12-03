@@ -14,7 +14,8 @@ using UnityEngine;
 //    is a SceneDoor with Open From Stage = GetFood, so it unlocks at the same moment).
 // 4. Coming back to the StoreRoom later this night: the device is shown full and the room is safe right away.
 //
-// Put it on an empty "StoreRoomManager" object in the StoreRoom. The device is found automatically if left empty.
+// Put it on an empty "StoreRoomManager" object in the StoreRoom. Device left empty = EVERY ElectricDevice in the
+// scene counts (the first one to reach 100% turns the power on).
 public class StoreRoomManager : MonoBehaviour
 {
     [Header("References (empty = found automatically)")]
@@ -40,11 +41,15 @@ public class StoreRoomManager : MonoBehaviour
 
     private AnimatronicDice[] dice;
     private AnimatronicBase[] bodies;
+    private ElectricDevice[] devices;   // every device that turns the power on (any one of them reaching 100% is enough)
 
     private void Awake()
     {
-        if (device == null) device = FindAnyObjectByType<ElectricDevice>();
-        if (device == null) Debug.LogError(name + ": no ElectricDevice in the scene, the power can never be turned on.", this);
+        // Device assigned -> only that one counts. Empty -> every ElectricDevice in the scene counts.
+        devices = device != null
+            ? new[] { device }
+            : FindObjectsByType<ElectricDevice>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        if (devices.Length == 0) Debug.LogError(name + ": no ElectricDevice in the scene, the power can never be turned on.", this);
 
         dice = FindObjectsByType<AnimatronicDice>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         bodies = FindObjectsByType<AnimatronicBase>(FindObjectsInactive.Include, FindObjectsSortMode.None);
@@ -53,13 +58,13 @@ public class StoreRoomManager : MonoBehaviour
     private void OnEnable()
     {
         NightObjective.StageChanged += HandleStageChanged;
-        if (device != null) device.FullyCharged += HandleFullyCharged;
+        foreach (ElectricDevice d in devices) if (d != null) d.FullyCharged += HandleFullyCharged;
     }
 
     private void OnDisable()
     {
         NightObjective.StageChanged -= HandleStageChanged;
-        if (device != null) device.FullyCharged -= HandleFullyCharged;
+        foreach (ElectricDevice d in devices) if (d != null) d.FullyCharged -= HandleFullyCharged;
     }
 
     private void Start()
@@ -67,7 +72,10 @@ public class StoreRoomManager : MonoBehaviour
         if (completeGoToStoreRoomOnEnter) NightObjective.Complete(ObjectiveStage.GoToStoreRoom);
 
         // power was already turned on earlier this night (scene loaded again): show it full, no event
-        if (device != null && NightObjective.HasCompleted(ObjectiveStage.TurnOnPower)) device.SetAlreadyCharged();
+        if (NightObjective.HasCompleted(ObjectiveStage.TurnOnPower))
+        {
+            foreach (ElectricDevice d in devices) if (d != null) d.SetAlreadyCharged();
+        }
 
         HandleStageChanged(NightObjective.Stage);
     }

@@ -1,25 +1,31 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 // summary
 // A door that animatronics push open (Bearly in the Kitchen, the Store Room...). Use it on any door.
 //
 // How it works:
-// - The player keeps the door shut by looking at it and HOLDING Interact (left click).
-//   While holding, the door swings closed fast (Close Seconds).
-// - While an animatronic is pushing (BeginPush ... EndPush) and the player is NOT holding,
-//   the door slowly opens by itself (Auto Open Seconds).
-// - When nobody is pushing, the door just stays where it is.
+// - The door starts OPEN (Start Open) and rests open.
+// - The player closes it by looking at it and HOLDING Interact (left click). It swings closed fast (Close Seconds).
+//   It only counts while the interact ray hits the door leaf's collider (under the Hinge), every frame.
+// - Let go -> the door slowly swings open again by itself (Auto Open Seconds).
+//   (Untick Open When Released to make it stay where it is unless an animatronic pushes it.)
+// - While an animatronic is pushing (BeginPush ... EndPush) it always swings open when not held.
 // - HeldClosedTime = how long the player has kept the door FULLY closed without letting go
 //   (only counted while an animatronic is pushing). Animatronics use it to decide if the player defended.
 //   Letting go, or the door not being fully closed, resets it to 0.
-// - While an animatronic is pushing, the hold ring shows HeldClosedTime / the goal the animatronic asked for.
+// - The hold ring (the Player's HoldRing) shows while the player holds the door:
+//   normally it fills as the door closes; while an animatronic pushes it shows HeldClosedTime / the goal.
 //
-// The door pose comes from an Animator on the hinge (the parent "doorHinge" / "DoorMiddlePoint").
-// The Animator has ONE state ("DoorSwing") with the DoorOpen clip (0 = closed, 1 = open).
-// This script picks the pose itself every frame (OpenAmount), so the Animator never plays on its own.
+// Door movement (Animator):
+// - The Animator sits on the "Hinge" child (door leaf + handle), so only the leaf turns and the frame stays still.
+// - It has ONE state ("DoorSwing") with the DoorOpen clip: Hinge rotation 0 -> -20 degrees (closed -> open).
+// - This script picks the moment of the clip every frame (OpenAmount), so the Animator never plays on its own.
+// - The clip only turns the Hinge (local rotation), so the whole door can be placed at any angle in the scene.
+// - No Animator found: the hinge is turned from code by Open Angle instead.
 // Sound is not handled here: DoorSfx listens to the OpeningChanged event.
 public class AnimatronicDoor : MonoBehaviour
 {
@@ -32,18 +38,31 @@ public class AnimatronicDoor : MonoBehaviour
 
     [Header("Input")]
     [SerializeField] private InputActionAsset inputActions;     // the same asset the Player uses
-    [SerializeField] private float interactDistance = 3f;       // how close the player must be to use the door
+    [SerializeField] private float interactDistance = 4.5f;       // how close the player must be to use the door
 
     [Header("Hold Ring")]
     [Tooltip("The same ring Image the Player uses for holding food (PlayerUI > HoldRing). Empty = borrow the Player's.")]
     [SerializeField] private Image holdRing;
 
     [Header("Door")]
-    [SerializeField] private Animator animator;                 // the Animator on the door hinge
-    [SerializeField] private bool startOpen = false;
+    [Tooltip("The part that swings (door leaf + handle). Empty = the child called \"Hinge\".")]
+    [SerializeField] private Transform hinge;
+    [Tooltip("The Animator on the Hinge. Empty = found automatically.")]
+    [SerializeField] private Animator animator;
+    [Tooltip("Only used when there is no Animator: degrees the hinge turns from code.")]
+    [SerializeField] private float openAngle = -20f;
+    [SerializeField] private bool startOpen = true;
+    [Tooltip("Ticked: the door swings back open by itself when the player lets go. Unticked: only an animatronic opens it.")]
+    [SerializeField] private bool openWhenReleased = true;
+    [Tooltip("Only matters if this door also has a SceneDoor.\n" +
+             "Ticked: while the SceneDoor is LOCKED, holding Interact holds this door shut (no 'Locked' rattle). " +
+             "Once it unlocks (e.g. power at 100%), holding fills the ring and travels as usual.\n" +
+             "Unticked: holding always travels, except while an animatronic pushes the door.")]
+    [FormerlySerializedAs("blockSceneTravel")]
+    [SerializeField] private bool holdShutWhileLocked = false;
     [Tooltip("Seconds to swing from fully open to fully closed while the player holds.")]
     [SerializeField] private float closeSeconds = 0.5f;
-    [Tooltip("Seconds to creep from fully closed to fully open while an animatronic pushes and nobody holds.")]
+    [Tooltip("Seconds to creep from fully closed to fully open when nobody holds it.")]
     [SerializeField] private float autoOpenSeconds = 3f;
 
     [Tooltip("Print push / defend info to the Console.")]
@@ -62,6 +81,13 @@ public class AnimatronicDoor : MonoBehaviour
     // true while the player is holding Interact on this door
     public bool IsPlayerHolding { get; private set; }
 
+    // true = holding Interact on this door means "hold it shut" right now, so a SceneDoor on it must step aside:
+    // no SceneDoor, an animatronic is pushing, or (Hold Shut While Locked) the SceneDoor is still locked
+    public bool OwnsHold
+    {
+        get { return sceneDoor == null || IsBeingPushed || (holdShutWhileLocked && sceneDoor.IsLocked); }
+    }
+
     // seconds the player has kept the door fully closed without letting go (only while pushed)
     public float HeldClosedTime { get; private set; }
 
@@ -73,14 +99,25 @@ public class AnimatronicDoor : MonoBehaviour
     private bool isOpening;
     private float holdGoal;          // seconds the pushing animatronic wants, only for the ring
     private bool ringInUse;          // true while this door is drawing on the shared ring
+    private Quaternion hingeClosedRotation;
+    private SceneDoor sceneDoor;     // the same door may also take the player to another scene
 
     private void Awake()
     {
         if (inputActions != null) interactAction = inputActions.FindAction("Player/Interact", true);
         else Debug.LogError(name + ": Input Actions is not assigned, the player cannot use the door.", this);
 
+        if (hinge == null) hinge = transform.Find("Hinge");
+        sceneDoor = GetComponentInParent<SceneDoor>();
+        if (sceneDoor == null) sceneDoor = GetComponentInChildren<SceneDoor>();
+
+        // the Animator lives on the Hinge, so only the door leaf turns and the frame stays still
+        if (animator == null && hinge != null) animator = hinge.GetComponent<Animator>();
         if (animator == null) animator = GetComponentInParent<Animator>();
-        if (animator == null) Debug.LogError(name + ": no Animator found. Run Tools > Kitchen > Setup Door Animator.", this);
+
+        if (hinge != null) hingeClosedRotation = hinge.localRotation;
+        if (animator == null && hinge == null)
+            Debug.LogError(name + ": no Animator and no Hinge child found, the door cannot move.", this);
 
         OpenAmount = startOpen ? 1f : 0f;
     }
@@ -127,19 +164,25 @@ public class AnimatronicDoor : MonoBehaviour
 
     private void Update()
     {
-        IsPlayerHolding = interactAction != null && interactAction.IsPressed() && IsPlayerLookingAtDoor();
+        // holding counts only while Interact is pressed AND the interact ray hits the door leaf's collider this frame.
+        // Look away (or the ray hits something else first) -> not holding, the door starts opening.
+        // If this door is also a SceneDoor that the player may travel through, holding is only for animatronic pushes.
+        bool canHold = OwnsHold;
+        bool pressed = interactAction != null && interactAction.IsPressed();
+        IsPlayerHolding = canHold && pressed && IsPlayerLookingAtDoor();
 
         // move the door
+        bool opensByItself = IsBeingPushed || openWhenReleased;
         if (IsPlayerHolding)
         {
             OpenAmount = closeSeconds > 0f ? Mathf.MoveTowards(OpenAmount, 0f, Time.deltaTime / closeSeconds) : 0f;
         }
-        else if (IsBeingPushed)
+        else if (opensByItself)
         {
             OpenAmount = autoOpenSeconds > 0f ? Mathf.MoveTowards(OpenAmount, 1f, Time.deltaTime / autoOpenSeconds) : 1f;
         }
 
-        SetOpening(!IsPlayerHolding && IsBeingPushed && OpenAmount < 1f);
+        SetOpening(!IsPlayerHolding && opensByItself && OpenAmount < 1f);
         ApplyPose();
 
         // count how long the player has held it fully closed (only matters while being pushed)
@@ -153,11 +196,14 @@ public class AnimatronicDoor : MonoBehaviour
     {
         if (holdRing == null) return;
 
-        // only use the ring while the player is fighting an animatronic on this door
-        if (IsBeingPushed && IsPlayerHolding)
+        // show the ring whenever the player holds the door
+        // - an animatronic is pushing: how much of the hold goal is done (Bearly leaves when full)
+        // - nobody pushing:            how far the door is closed (full = fully shut)
+        if (IsPlayerHolding)
         {
             ringInUse = true;
-            holdRing.fillAmount = holdGoal > 0f ? Mathf.Clamp01(HeldClosedTime / holdGoal) : 1f;
+            if (IsBeingPushed) holdRing.fillAmount = holdGoal > 0f ? Mathf.Clamp01(HeldClosedTime / holdGoal) : 1f;
+            else holdRing.fillAmount = 1f - OpenAmount;
         }
         else
         {
@@ -181,10 +227,21 @@ public class AnimatronicDoor : MonoBehaviour
         OpeningChanged?.Invoke(opening);
     }
 
+    // show the pose for OpenAmount: pick that moment of the DoorOpen clip (0 = closed, 1 = open)
     private void ApplyPose()
     {
-        if (animator == null) return;
-        animator.Play(SwingStateHash, 0, OpenAmount);
+        if (animator != null)
+        {
+            animator.Play(SwingStateHash, 0, OpenAmount);
+            return;
+        }
+
+        // no Animator: turn the hinge from code instead (same ease in / out as the clip)
+        if (hinge != null)
+        {
+            float angle = openAngle * Mathf.SmoothStep(0f, 1f, OpenAmount);
+            hinge.localRotation = hingeClosedRotation * Quaternion.Euler(0f, angle, 0f);
+        }
     }
 
     // true if the center of the screen is pointing at this door (or its handle) and it is close enough
@@ -200,7 +257,9 @@ public class AnimatronicDoor : MonoBehaviour
         bool hitSomething = Physics.Raycast(ray, out RaycastHit hit, interactDistance, ~0, QueryTriggerInteraction.Ignore);
 
         //check is it hit door
-        bool hitDoor = hitSomething && hit.transform.IsChildOf(transform);
+        // it must be the door leaf's own collider (under the Hinge), not the frame, a wall or anything in front of it
+        Transform leaf = hinge != null ? hinge : transform;
+        bool hitDoor = hitSomething && hit.collider.transform.IsChildOf(leaf);
 
         // debug only: the line stops where the ray hit something, otherwise it shows the full interact distance
         if (showDebugRay)

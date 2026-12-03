@@ -10,10 +10,14 @@ using UnityEngine.UI;
 // How it works:
 // 1. Look at the device and HOLD Interact (left click). The hold ring fills up (Hold To Start Seconds).
 // 2. Ring full -> charging starts. Keep holding and looking at the device to keep charging.
+//    The full ring stays on screen the whole time the player keeps pulling (also after fully charged),
+//    and only disappears when the player lets go, looks away or walks out of range.
 // 3. Let go or look away (for example to go and close the door when Bearly comes)
 //    -> charging stops and the charge slowly goes back down (Decay Percent Per Second, 0.4% by default).
 //    Coming back means filling the hold ring again before charging continues.
 // 4. Charge reaches Charge Seconds (60) -> fully charged. It stays charged and cannot be used anymore.
+// The lever (Lever Animator) follows the charge: it is pulled down as the charge goes up,
+// and plays back up as the charge decays.
 // The charge is shown as a number (for example "42%") ONLY while the player is looking at the device.
 // Look away -> the number hides. Look back -> it shows again.
 //
@@ -22,7 +26,7 @@ public class ElectricDevice : MonoBehaviour
 {
     [Header("Input")]
     [SerializeField] private InputActionAsset inputActions;     // the same asset the Player uses
-    [SerializeField] private float interactDistance = 3f;       // how close the player must be to use the device
+    [SerializeField] private float interactDistance = 4.5f;       // how close the player must be to use the device
 
     [Header("Hold To Start")]
     [Tooltip("The same ring Image the Player uses for holding food (PlayerUI > HoldRing). Empty = found automatically.")]
@@ -41,8 +45,17 @@ public class ElectricDevice : MonoBehaviour
     [SerializeField] private TMP_Text percentText;
     [SerializeField] private string percentFormat = "{0}%";
 
+    [Header("Lever Animation")]
+    [Tooltip("Animator on the lever (Tools > Store Room > Setup Lever Animator). The handle follows the charge: " +
+             "0% = up, 100% = pulled down, and it swings back up while the charge decays. Empty = no animation.")]
+    [SerializeField] private Animator leverAnimator;
+
     [Tooltip("Print start / stop / charged to the Console.")]
     [SerializeField] private bool showDebugLog = true;
+
+    // the one state in LeverAnimController (the setup tool uses this name too)
+    public const string LeverStateName = "LeverPull";
+    private static readonly int LeverStateHash = Animator.StringToHash(LeverStateName);
 
     public float Charge { get; private set; }                   // seconds charged so far
     public float ChargePercent { get { return chargeSeconds > 0f ? Charge / chargeSeconds : 1f; } }  // 0..1
@@ -57,6 +70,7 @@ public class ElectricDevice : MonoBehaviour
     private Camera playerCamera;
     private float holdTimer;
     private bool ringInUse;     // true while this device is the one drawing the ring
+    private bool percentShown;  // true while this device is the one showing the percent text
 
     private void Awake()
     {
@@ -97,7 +111,10 @@ public class ElectricDevice : MonoBehaviour
         if (percentText == null)
             Debug.LogWarning(name + ": Percent Text is not assigned, the charge number will not be shown.", this);
 
-        SetPercentVisible(false);
+        // hidden until a device is looked at (it may be left switched on in the scene)
+        if (percentText != null) percentText.gameObject.SetActive(false);
+
+        UpdateLever();
     }
 
     private void OnEnable()
@@ -110,9 +127,14 @@ public class ElectricDevice : MonoBehaviour
         bool looking = IsPlayerLookingAtDevice();
         SetPercentVisible(looking);
 
-        if (IsFullyCharged) return;
-
         bool holding = looking && interactAction != null && interactAction.IsPressed();
+
+        if (IsFullyCharged)
+        {
+            // the full ring stays until the player lets go / looks away / walks out of range
+            if (!holding) ClearRing();
+            return;
+        }
 
         if (!holding)
         {
@@ -138,7 +160,7 @@ public class ElectricDevice : MonoBehaviour
     // step 2: add charge while the player keeps holding
     private void UpdateCharging()
     {
-        ClearRing();    // the ring is only for starting, the number shows the charge
+        SetRing(1f);    // keep the full ring while pulling, it only goes away when the player leaves (StopUsing)
         SetCharge(Charge + Time.deltaTime);
 
         if (Charge >= chargeSeconds) Complete();
@@ -164,7 +186,7 @@ public class ElectricDevice : MonoBehaviour
         SetCharge(chargeSeconds);
         SetCharging(false);
         IsFullyCharged = true;
-        ClearRing();
+        // the ring is NOT cleared here: Update clears it once the player lets go or leaves
 
         if (showDebugLog) Debug.Log("[" + name + "] fully charged!");
         FullyCharged?.Invoke();
@@ -206,21 +228,34 @@ public class ElectricDevice : MonoBehaviour
 
         Charge = clamped;
         UpdatePercentText();
+        UpdateLever();
         ChargeChanged?.Invoke(ChargePercent);
+    }
+
+    // ---------- lever animation ----------
+    // The LeverPull clip goes from lever up (start) to pulled down (end). Show the moment that matches the charge,
+    // so the lever moves down while charging and back up (the clip in reverse) while the charge decays.
+    private void UpdateLever()
+    {
+        if (leverAnimator == null || !leverAnimator.isActiveAndEnabled) return;
+        leverAnimator.Play(LeverStateHash, 0, ChargePercent);
     }
 
     // ---------- charge number ----------
 
+    // Several devices can share one percent text, so a device only hides (or writes) the text
+    // while it is the one showing it. Otherwise the device the player is NOT looking at would hide it every frame.
     private void SetPercentVisible(bool visible)
     {
-        if (percentText == null || percentText.gameObject.activeSelf == visible) return;
+        if (percentText == null || percentShown == visible) return;
+        percentShown = visible;
         percentText.gameObject.SetActive(visible);
         if (visible) UpdatePercentText();
     }
 
     private void UpdatePercentText()
     {
-        if (percentText == null || !percentText.gameObject.activeSelf) return;
+        if (percentText == null || !percentShown) return;
         percentText.text = string.Format(percentFormat, Mathf.FloorToInt(ChargePercent * 100f));
     }
 

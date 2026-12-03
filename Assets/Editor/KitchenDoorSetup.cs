@@ -6,8 +6,9 @@ using UnityEngine;
 // summary
 // Editor tool: Tools > Kitchen > Setup Door Animator
 // Run it once with the Kitchen scene open. It:
-// 1. Creates a "doorHinge" parent at the door's left edge (so the door swings around its edge, not its center).
-// 2. Creates Assets/Animation/Door/DoorOpen.anim (closed -> open, 4 seconds) and DoorAnimController.controller.
+// 1. Uses the door's "Hinge" child (Door prefab). Old cube doors without one get a "doorHinge" parent
+//    at the door's left edge (so the door swings around its edge, not its center).
+// 2. Creates Assets/Animation/Door/DoorOpen.anim (closed -> open -20 degrees, 4 seconds) and DoorAnimController.controller.
 // 3. Adds an Animator to the hinge, an AudioSource + DoorSfx to the door, and connects everything.
 // Safe to run again: it reuses the hinge and rebuilds the clip and controller.
 public static class KitchenDoorSetup
@@ -19,7 +20,7 @@ public static class KitchenDoorSetup
     private const string HingeName = "doorHinge";
 
     private const float OpenSeconds = 4f;   // same length as the creak sound
-    private const float OpenAngle = 90f;    // change to -90 if the door should swing the other way
+    private const float OpenAngle = -20f;   // negative = swings away from the wall; flip the sign to swing the other way
 
     [MenuItem("Tools/Kitchen/Setup Door Animator")]
     private static void Setup()
@@ -80,6 +81,10 @@ public static class KitchenDoorSetup
     // the door is a scaled cube, so its pivot is in the middle. The hinge goes on its left edge.
     private static Transform GetOrCreateHinge(Transform door)
     {
+        // the Door prefab already has a "Hinge" child holding the door leaf + handle (the frame is not in it)
+        Transform prefabHinge = door.Find("Hinge");
+        if (prefabHinge != null) return prefabHinge;
+
         if (door.parent != null && door.parent.name == HingeName) return door.parent;
 
         GameObject hingeObj = new GameObject(HingeName);

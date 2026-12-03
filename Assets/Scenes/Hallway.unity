@@ -624,7 +624,7 @@ MonoBehaviour:
   completeStageOnOpen: 0
   stageToComplete: 4
   inputActions: {fileID: -944628639613478452, guid: 8633afbfcb37a64418c706b75b132699, type: 3}
-  interactDistance: 3
+  interactDistance: 4.5
   holdRing: {fileID: 1794800398}
   holdToOpenSeconds: 0.6
   promptText: {fileID: 1041965240}
@@ -858,7 +858,7 @@ MonoBehaviour:
   completeStageOnOpen: 0
   stageToComplete: 4
   inputActions: {fileID: -944628639613478452, guid: 8633afbfcb37a64418c706b75b132699, type: 3}
-  interactDistance: 3
+  interactDistance: 4.5
   holdRing: {fileID: 1794800398}
   holdToOpenSeconds: 0.6
   promptText: {fileID: 1041965240}

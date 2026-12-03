@@ -9,8 +9,9 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3696922290741853829}
+  - component: {fileID: 6296042612086209594}
   m_Layer: 0
-  m_Name: GameObject
+  m_Name: Hinge
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -244,7 +245,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6769462930964193024}
-  - component: {fileID: 6296042612086209594}
   - component: {fileID: 4322407379532214093}
   m_Layer: 0
   m_Name: Door
@@ -277,7 +277,7 @@ Animator:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7182001034817234621}
+  m_GameObject: {fileID: 1450573713985267549}
   m_Enabled: 1
   m_Avatar: {fileID: 0}
   m_Controller: {fileID: 9100000, guid: 24c45d697eb927f40bf495796c027ae0, type: 2}
@@ -315,7 +315,7 @@ MonoBehaviour:
   completeStageOnOpen: 0
   stageToComplete: 4
   inputActions: {fileID: -944628639613478452, guid: 8633afbfcb37a64418c706b75b132699, type: 3}
-  interactDistance: 3
+  interactDistance: 4.5
   holdRing: {fileID: 0}
   holdToOpenSeconds: 0.6
   promptText: {fileID: 0}

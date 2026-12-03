@@ -62,7 +62,7 @@ public class SceneDoor : MonoBehaviour
 
     [Header("Input")]
     [SerializeField] private InputActionAsset inputActions;     // the same asset the Player uses (PlayerInputActions)
-    [SerializeField] private float interactDistance = 3f;
+    [SerializeField] private float interactDistance = 4.5f;
 
     [Header("Hold To Open")]
     [Tooltip("The same ring Image the Player uses for holding food. Empty = found automatically.")]
@@ -102,6 +102,8 @@ public class SceneDoor : MonoBehaviour
     private Color promptBaseColor = Color.white;
     private ISceneDoorRequirement[] requirements; // extra conditions on this object (e.g. FullBagDoorRequirement)
     private string blockReason;                   // reason from the first unmet requirement, null = all met
+    private AnimatronicDoor animatronicDoor;      // same door can also be an AnimatronicDoor (Bearly pushes it)
+    private bool waitForRelease;                  // after an animatronic push, the player must let go before entering
 
     private void OnValidate()
     {
@@ -117,6 +119,8 @@ public class SceneDoor : MonoBehaviour
         IsLocked = lockMode == LockMode.ByObjective ? !ShouldBeOpen(NightObjective.Stage) : startLocked;
         if (LockedBecauseLeft) IsLocked = true;
         requirements = GetComponents<ISceneDoorRequirement>();
+        animatronicDoor = GetComponentInParent<AnimatronicDoor>();
+        if (animatronicDoor == null) animatronicDoor = GetComponentInChildren<AnimatronicDoor>();
 
         if (inputActions != null) interactAction = inputActions.FindAction("Player/Interact", true);
         else Debug.LogError(name + ": Input Actions is not assigned. Assign Assets/Scripts/Player/PlayerInputActions.", this);
@@ -171,6 +175,25 @@ public class SceneDoor : MonoBehaviour
     private void Update()
     {
         if (isOpening) return;
+
+        // this door is also an AnimatronicDoor: then holding Interact may mean "hold the door shut" instead of
+        // "go through it". Step aside while the AnimatronicDoor owns the hold:
+        // - an animatronic is pushing it right now
+        // - Hold Shut While Locked is ticked and this door is still locked (e.g. StoreRoom before the power is 100%)
+        // If the player is still pressing when it hands the hold back, they must let go once before entering.
+        bool pressed = interactAction != null && interactAction.IsPressed();
+        if (animatronicDoor != null && animatronicDoor.enabled && animatronicDoor.OwnsHold)
+        {
+            SetPromptVisible(false);
+            ResetHold();
+            if (pressed) waitForRelease = true;
+            return;
+        }
+        if (waitForRelease)
+        {
+            if (pressed) return;
+            waitForRelease = false;
+        }
 
         bool looking = IsPlayerLookingAtDoor();
         SetPromptVisible(looking);

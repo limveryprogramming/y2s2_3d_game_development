@@ -2739,7 +2739,7 @@ PrefabInstance:
   m_SourcePrefab: {fileID: 100100000, guid: a1bfa21e69064df4d9f7a800c6ee0ac0, type: 3}
 --- !u!1 &1146824467 stripped
 GameObject:
-  m_CorrespondingSourceObject: {fileID: 5295923312430068066, guid: 65ef91411d99daf4cad4c7bfa35f180d, type: 3}
+  m_CorrespondingSourceObject: {fileID: 7182001034817234621, guid: 65ef91411d99daf4cad4c7bfa35f180d, type: 3}
   m_PrefabInstance: {fileID: 2714013935901883752}
   m_PrefabAsset: {fileID: 0}
 --- !u!114 &1146824471
@@ -2755,11 +2755,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KitchenDoor
   inputActions: {fileID: -944628639613478452, guid: 8633afbfcb37a64418c706b75b132699, type: 3}
-  interactDistance: 3
+  interactDistance: 4.5
   holdRing: {fileID: 0}
   holdToCloseSeconds: 1
   animator: {fileID: 0}
   startOpen: 0
+  openWhenReleased: 0
   openSpeed: 1
   closeSpeed: 8
   showDebugLog: 1
@@ -6109,7 +6110,7 @@ PrefabInstance:
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 5295923312430068066, guid: 65ef91411d99daf4cad4c7bfa35f180d, type: 3}
+    - targetCorrespondingSourceObject: {fileID: 7182001034817234621, guid: 65ef91411d99daf4cad4c7bfa35f180d, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1146824471}
   m_SourcePrefab: {fileID: 100100000, guid: 65ef91411d99daf4cad4c7bfa35f180d, type: 3}
