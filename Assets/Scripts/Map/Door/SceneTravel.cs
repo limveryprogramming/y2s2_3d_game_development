@@ -77,10 +77,11 @@ public static class SceneTravel
         return bag == null ? null : new List<FoodData>(bag);
     }
 
+    // fade to black -> load -> fade back in (ScreenFader). IsTravelling stays true until the screen is clear again,
+    // so a door cannot be used twice during the transition.
     private static void Load(string scene)
     {
-        AsyncOperation op = SceneManager.LoadSceneAsync(scene);
-        op.completed += _ => IsTravelling = false;
+        ScreenFader.LoadScene(scene, () => IsTravelling = false);
     }
 
     // Forget everything (new night / back to the main menu). Also unlocks rooms locked by SceneDoor's Lock After Left.

@@ -61,6 +61,8 @@ public class SceneLoader : MonoBehaviour
             yield return null;
         }
 
-        op.allowSceneActivation = true;
+        // fade to black, switch the scene, fade back in. ScreenFader finishes it, because this object
+        // is destroyed together with the menu scene.
+        ScreenFader.ActivateWithFade(op);
     }
 }
