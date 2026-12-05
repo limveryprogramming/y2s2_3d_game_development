@@ -5,16 +5,16 @@ using UnityEngine;
 // summary
 // Bearly - door animatronic, moves only by teleporting.
 //
-// 1. (point 1) Waits at the spawn point (rest point) and rolls the dice.
-// 1b. (optional Approach Point on AnimatronicPoints) dice passes -> stands at the approach point and rolls again.
-// 2. (point 2) Dice passes -> the room lights go OFF (Lights Off Seconds). In the dark he moves to the attack point.
-//    The lights come back on: Bearly is there, facing the player, and starts PUSHING the door.
+// 1. Spawn (Rest Point): waits and rolls the dice.
+// 2. Dice passes -> Approach Point ("started moving"): stands there and rolls again (skipped if not assigned).
+// 3. Dice passes -> he moves to the CHECK POINT (in front of the door), facing the player, and pushes the door.
 //    While the player is not holding the door (left click), it slowly opens by itself.
-// 3. Stays there for Attack Duration seconds (8 by default, set on this script under Attack; the dark moment is added on top).
+// 4. He checks the door for Attack Duration seconds (10):
 //    - The player keeps the door FULLY closed for Hold To Defend Seconds (2) without letting go
 //      -> defended right away: Bearly goes back to the spawn point, cooldown, rolls again.
-//    - Time runs out before that -> (point 3) teleports to the check point and jumpscares.
-//      No check point assigned -> Bearly disappears, then jumpscares.
+//    - Time is up -> the room lights go OFF (Lights Off Seconds), in the dark he moves to the ATTACK POINT,
+//      the lights come back on: he is there facing the player -> jumpscare.
+//    No check point assigned -> he checks at the attack point instead.
 //
 // Setup on the Bearly object:
 // - AnimatronicPoints: Rest Point = bearlySpawnpoint, Approach Point = bearlyApproachpoint (optional),
@@ -31,11 +31,12 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
     [SerializeField] private float holdToDefendSeconds = 2f;
 
     [Header("Appear In The Dark")]
-    [Tooltip("When he goes to the attack point the room lights are off this long; he shows up when they come back. 0 = no blackout.")]
+    [Tooltip("When he goes from the check point to the attack point the room lights are off this long; " +
+             "he shows up (and jumpscares) when they come back. 0 = no blackout.")]
     [Min(0f)]
     [SerializeField] private float lightsOffSeconds = 1.5f;
 
-    [Tooltip("Turn to face the player when he shows up (attack point and check point).")]
+    [Tooltip("Turn to face the player when he shows up at the door.")]
     [SerializeField] private bool facePlayer = true;
     [Tooltip("Keep turning toward the player while he stands at the attack point.")]
     [SerializeField] private bool keepFacingPlayer = true;
@@ -43,7 +44,7 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
     [SerializeField] private float faceYawOffset = 0f;
 
     public event Action LightsOut;      // the lights just went off (sound: power cut / footsteps)
-    public event Action Revealed;       // the lights are back and Bearly is at the door (sound: sting)
+    public event Action Revealed;       // the lights are back and Bearly is at the attack point (sound: sting)
 
     private Renderer[] renderers;
     private Coroutine revealRoutine;
@@ -71,43 +72,46 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
         base.OnActivated();
     }
 
+    // the door check happens at the check point (falls back to the attack point)
+    protected override Vector3 AttackPosition
+    {
+        get { return Points != null && Points.HasCheckPoint ? Points.GetCheckPosition(AttackStartPosition) : AttackStartPosition; }
+    }
+
+    // at the check point: look at the player and push the door
     protected override void OnAttackStarted()
-    {
-        if (lightsOffSeconds <= 0f)
-        {
-            Reveal();
-            return;
-        }
-
-        // already teleported to the attack point by the base class: hide him and cut the lights in the same frame
-        SetVisible(false);
-        ExtendAttack(lightsOffSeconds);     // the dark moment does not eat the player's defend time
-        StopReveal();
-        revealRoutine = StartCoroutine(RevealAfterBlackout());
-    }
-
-    private IEnumerator RevealAfterBlackout()
-    {
-        RoomBlackout.Set(true);
-        Dice.Log("lights OFF");
-        LightsOut?.Invoke();
-
-        yield return new WaitForSeconds(lightsOffSeconds);
-
-        RoomBlackout.Set(false);
-        revealRoutine = null;
-        Reveal();
-    }
-
-    // lights are on: Bearly is at the door, looking at the player, pushing
-    private void Reveal()
     {
         SetVisible(true);
         if (facePlayer) FacePlayer();
         standingAtDoor = true;
 
         if (door != null) door.BeginPush(holdToDefendSeconds);
-        Dice.Log("appeared at the attack point and is pushing the door. Hold it closed for " + holdToDefendSeconds + "s!");
+        Dice.Log("at the check point, checking the door. Hold it closed for " + holdToDefendSeconds + "s!");
+    }
+
+    // failed: lights off, in the dark to the attack point, lights on -> jumpscare
+    private IEnumerator AttackInTheDark()
+    {
+        SetVisible(false);
+        RoomBlackout.Set(true);
+        Dice.Log("lights OFF");
+        LightsOut?.Invoke();
+
+        TeleportTo(AttackStartPosition);
+        yield return new WaitForSeconds(lightsOffSeconds);
+
+        RoomBlackout.Set(false);
+        revealRoutine = null;
+        ShowAtAttackPoint();
+        Dice.Log("JUMPSCARE! The door was not held closed in time.");
+        TriggerJumpscare();
+    }
+
+    private void ShowAtAttackPoint()
+    {
+        TeleportTo(AttackStartPosition);
+        SetVisible(true);
+        if (facePlayer) FacePlayer();
         Revealed?.Invoke();
     }
 
@@ -137,19 +141,7 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
             return true;
         }
 
-        Dice.Log("time is up, the door was not held closed long enough");
-        if (Points != null && Points.HasCheckPoint)
-        {
-            // point 3: Bearly comes through to the check point, then the jumpscare
-            TeleportTo(Points.GetCheckPosition(transform.position));
-            SetVisible(true);
-            if (facePlayer) FacePlayer();
-        }
-        else
-        {
-            // no check point: Bearly disappears, then the jumpscare
-            SetVisible(false);
-        }
+        Dice.Log("time is up, the door was not held closed long enough -> attack");
         return false;
     }
 
@@ -163,6 +155,14 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
 
     protected override void OnDefenseFailed()
     {
+        StopReveal();
+        if (lightsOffSeconds > 0f)
+        {
+            revealRoutine = StartCoroutine(AttackInTheDark());
+            return;
+        }
+
+        ShowAtAttackPoint();
         Dice.Log("JUMPSCARE! The door was not held closed in time.");
         TriggerJumpscare();
     }

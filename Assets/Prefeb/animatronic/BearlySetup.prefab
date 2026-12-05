@@ -167,7 +167,7 @@ MonoBehaviour:
   snapTeleportToFloor: 1
   cooldownDuration: 3
   teleportToAttack: 1
-  attackDuration: 8
+  attackDuration: 10
   returnToSpawnWhenDefended: 1
   moveTarget: {fileID: 0}
   moveSpeed: 3
