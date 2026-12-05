@@ -87,6 +87,12 @@ public abstract class AnimatronicPhaseLogic : AnimatronicBase
         timer = cooldownDuration;
     }
 
+    // Teleport mode: give the current attack more time (e.g. Bearly's lights-off moment before he shows up)
+    protected void ExtendAttack(float seconds)
+    {
+        if (phase == Phase.Attacking) timer += seconds;
+    }
+
     // Jumpscare only happens from the defense check, not from just touching the player
     protected override bool CanJumpscare()
     {

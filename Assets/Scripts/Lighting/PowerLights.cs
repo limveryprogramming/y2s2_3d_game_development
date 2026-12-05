@@ -52,6 +52,7 @@ public class PowerLights : MonoBehaviour
     private float gapLeft;             // steady seconds left before the next flicker burst
     private float burstLeft;           // seconds left in the current flicker burst
     private bool wasPulling;
+    private bool blackout;             // RoomBlackout: every light off until it ends
 
     private void Awake()
     {
@@ -73,9 +74,18 @@ public class PowerLights : MonoBehaviour
         Apply(1f);
     }
 
+    // RoomBlackout: lights fully off, and straight back to the right level when it ends
+    public void SetBlackout(bool on)
+    {
+        blackout = on;
+        Apply(on ? 0f : TargetLevel(out _));
+    }
+
     // The devices are read every frame (no events), so a reloaded room (device already full / off) is right at once.
     private void Update()
     {
+        if (blackout) return;
+
         bool pulling = AnyDevicePulling();
         if (pulling && !wasPulling)
         {
