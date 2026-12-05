@@ -19,6 +19,9 @@ using UnityEngine;
 // - After that every room's NightManager keeps the same clock running until 6:00 AM.
 //
 // When 6 AM is reached the night is complete: every animatronic stops and goes back to its rest point.
+// Overtime: a room can ask to keep its animatronics working after 6 AM (RequestOvertime, called in Awake),
+// e.g. the StoreRoom during the Turn Off Power step. The clock stays at 6 AM, the animatronics may attack,
+// a jumpscare still fails the night. EndOvertime() stops them again.
 // If an animatronic jumpscares the player, the night fails and the clock stops.
 //
 // Put this on the GameManager object and fill the schedule in the Inspector.
@@ -80,6 +83,7 @@ public class NightManager : MonoBehaviour
     public event Action NightFailed;        // an animatronic jumpscared the player
 
     public bool IsRunning { get; private set; }
+    public bool IsOvertime { get; private set; }     // after 6 AM, animatronics still working (see RequestOvertime)
     public int CurrentHour { get; private set; }
 
     // real seconds since 12 AM (0 before the shift starts)
@@ -111,6 +115,7 @@ public class NightManager : MonoBehaviour
     }
 
     private float nextLogTime;
+    private bool overtimeRequested;
 
     private void OnValidate()
     {
@@ -153,6 +158,9 @@ public class NightManager : MonoBehaviour
     private void Update()
     {
         if (!IsRunning) return;
+
+        // after 6 AM in overtime: no clock, no schedule, the animatronics are simply allowed to attack
+        if (IsOvertime) return;
 
         // before the shift the clock stays at 11 PM, only the animatronics run
         if (!NightClock.IsStarted)
@@ -197,7 +205,8 @@ public class NightManager : MonoBehaviour
 
         if (NightClock.IsOver)
         {
-            CompleteNight();    // already 6 AM (came back after the shift ended)
+            if (overtimeRequested) StartOvertime();     // this room keeps its animatronics after 6 AM
+            else CompleteNight();                       // already 6 AM (came back after the shift ended)
             return;
         }
 
@@ -220,6 +229,44 @@ public class NightManager : MonoBehaviour
 
         UpdateSchedule();
         HourChanged?.Invoke(CurrentHour);
+    }
+
+    // ---------- overtime (after 6 AM) ----------
+
+    // Call in Awake (before Start): when this room starts after 6 AM, keep the animatronics working instead of stopping them.
+    public void RequestOvertime()
+    {
+        overtimeRequested = true;
+    }
+
+    // Stop the overtime: no more attacks, every animatronic back to its rest point.
+    public void EndOvertime()
+    {
+        overtimeRequested = false;
+        if (!IsOvertime) return;
+
+        IsOvertime = false;
+        IsRunning = false;
+        StopAllAnimatronics(true);
+        Log("overtime over, all animatronics stopped");
+    }
+
+    private void StartOvertime()
+    {
+        IsRunning = true;
+        IsOvertime = true;
+        CurrentHour = HoursPerNight;
+
+        if (schedule != null)
+        {
+            foreach (AnimatronicSchedule entry in schedule)
+            {
+                if (entry == null || entry.dice == null) continue;
+                entry.allowed = true;
+                entry.dice.SetAttackAllowed(true);
+            }
+        }
+        Log("Room started after 6:00 AM in OVERTIME: the animatronics here can still attack");
     }
 
     // Kitchen entered from the FreezerRoom (or Play pressed in the Kitchen) -> the shift starts at 12 AM.
@@ -301,6 +348,7 @@ public class NightManager : MonoBehaviour
         if (!IsRunning) return;
 
         IsRunning = false;
+        IsOvertime = false;
         StopAllAnimatronics(false);   // the one that jumpscared stays where it is
         Log("Night FAILED at " + ClockText + " (jumpscare)");
 

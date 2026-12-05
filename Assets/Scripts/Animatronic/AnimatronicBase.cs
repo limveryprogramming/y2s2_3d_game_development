@@ -18,6 +18,10 @@ public abstract class AnimatronicBase : MonoBehaviour
     [Tooltip("If the NavMeshAgent is not on the NavMesh at start, look this far for the closest NavMesh point.")]
     [SerializeField] private float navMeshSnapDistance = 5f;
 
+    [Tooltip("Teleport without a NavMesh (e.g. Bearly): stand the model's FEET on the floor under the point.\n" +
+             "So a point placed at floor height does not push the model into the floor, whatever the model's pivot is.")]
+    [SerializeField] private bool snapTeleportToFloor = true;
+
     // Which animatronic this is (used by AnimatronicLevelManager to give it the right level)
     public abstract AnimatronicId Id { get; }
 
@@ -34,6 +38,9 @@ public abstract class AnimatronicBase : MonoBehaviour
     protected Vector3 SpawnPosition { get; private set; }
     protected Quaternion SpawnRotation { get; private set; }
 
+    private float feetOffset;       // pivot height above the lowest point of the model
+    private bool hasFeetOffset;
+
     protected static readonly int ActiveHash = Animator.StringToHash("Active");
     protected static readonly int JumpscareHash = Animator.StringToHash("Jumpscare");
 
@@ -45,6 +52,7 @@ public abstract class AnimatronicBase : MonoBehaviour
         // remember where we started, used for reset
         SpawnPosition = transform.position;
         SpawnRotation = transform.rotation;
+        CacheFeetOffset();
 
         GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
         if (playerObj != null) Player = playerObj.transform;
@@ -172,7 +180,42 @@ public abstract class AnimatronicBase : MonoBehaviour
     protected void TeleportTo(Vector3 position)
     {
         if (Agent != null && Agent.isOnNavMesh) Agent.Warp(position);
-        else transform.position = position;
+        else transform.position = OnFloor(position);
+    }
+
+    // how far the pivot is above the bottom of the model (the feet), measured once at the start
+    private void CacheFeetOffset()
+    {
+        Renderer[] renderers = GetComponentsInChildren<Renderer>(true);
+        if (renderers.Length == 0) return;
+
+        Bounds bounds = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+
+        feetOffset = transform.position.y - bounds.min.y;
+        hasFeetOffset = true;
+    }
+
+    // the floor under the point (ignoring our own colliders), then lift the pivot so the feet stand on it.
+    // No floor found -> the point itself is treated as the feet height.
+    private Vector3 OnFloor(Vector3 point)
+    {
+        if (!snapTeleportToFloor || !hasFeetOffset) return point;
+
+        float floorY = point.y;
+        float nearest = float.MaxValue;
+        RaycastHit[] hits = Physics.RaycastAll(point + Vector3.up * 2f, Vector3.down, 6f, ~0, QueryTriggerInteraction.Ignore);
+        foreach (RaycastHit hit in hits)
+        {
+            if (hit.transform.IsChildOf(transform)) continue;
+            if (hit.distance < nearest)
+            {
+                nearest = hit.distance;
+                floorY = hit.point.y;
+            }
+        }
+
+        return new Vector3(point.x, floorY + feetOffset, point.z);
     }
 
     protected void StopMovement()

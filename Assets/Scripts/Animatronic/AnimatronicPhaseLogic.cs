@@ -4,6 +4,9 @@ using UnityEngine;
 //
 // How it works:
 // 1. Wait. Every few seconds, roll the dice (AnimatronicDice).
+// 1b. (only if AnimatronicPoints has an Approach Point) Dice passes -> it first appears at the approach point
+//    ("started moving") and waits there, rolling the dice again every Roll Interval.
+//    That roll passes -> the attack starts (step 2). Fails -> it stays at the approach point and rolls again.
 // 2. Dice passes -> the attack starts. Two ways to attack (choose with Teleport To Attack):
 //    - Walk:     walks toward its target with the NavMeshAgent, until it gets close.
 //    - Teleport: appears at the attack start point and stays there for Attack Duration seconds.
@@ -24,7 +27,7 @@ using UnityEngine;
 [RequireComponent(typeof(AnimatronicDice))]
 public abstract class AnimatronicPhaseLogic : AnimatronicBase
 {
-    private enum Phase { Waiting, Attacking, Cooldown }
+    private enum Phase { Waiting, Approaching, Attacking, Cooldown }
 
     [Header("Cooldown")]
     [SerializeField] private float cooldownDuration = 3f;   // wait time after the player defends
@@ -50,6 +53,9 @@ public abstract class AnimatronicPhaseLogic : AnimatronicBase
     // Each animatronic decides what "defense" means.
     // Return true if the player defended successfully.
     protected abstract bool IsDefenseSuccessful();
+
+    // Optional: do something when it reaches the approach point (footstep sound, animation...)
+    protected virtual void OnApproachStarted() { }
 
     // Optional: do something when the attack starts (sound, open a door, animation...)
     protected virtual void OnAttackStarted() { }
@@ -118,6 +124,11 @@ public abstract class AnimatronicPhaseLogic : AnimatronicBase
                 if (timer <= 0f) RollDice();
                 break;
 
+            case Phase.Approaching:
+                timer -= Time.deltaTime;
+                if (timer <= 0f) RollFromApproach();
+                break;
+
             case Phase.Attacking:
                 if (teleportToAttack) UpdateTeleportAttack();
                 else UpdateWalkAttack();
@@ -129,7 +140,8 @@ public abstract class AnimatronicPhaseLogic : AnimatronicBase
     {
         if (Dice.Roll())
         {
-            StartAttack();
+            if (Points != null && Points.HasApproachPoint) StartApproach();
+            else StartAttack();
         }
         else
         {
@@ -137,6 +149,31 @@ public abstract class AnimatronicPhaseLogic : AnimatronicBase
             phase = Phase.Waiting;
             timer = Dice.RollInterval;
             StopMovement();
+        }
+    }
+
+    // first step out of the rest point: stand at the approach point and roll again from there
+    private void StartApproach()
+    {
+        phase = Phase.Approaching;
+        timer = Dice.RollInterval;
+        StopMovement();
+        TeleportTo(Points.GetApproachPosition(RestPosition));
+        Dice.ResetGuarantee();   // the guarantee countdown starts again for the second roll
+        Dice.Log("left the rest point, waiting at the approach point (rolls again to attack)");
+        OnApproachStarted();
+    }
+
+    // at the approach point: pass -> attack, fail -> stay here and roll again later
+    private void RollFromApproach()
+    {
+        if (Dice.Roll())
+        {
+            StartAttack();
+        }
+        else
+        {
+            timer = Dice.RollInterval;
         }
     }
 

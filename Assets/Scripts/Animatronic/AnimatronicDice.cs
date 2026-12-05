@@ -6,6 +6,8 @@ using UnityEngine;
 // Higher level = the dice passes more often.
 // Guarantee: if the animatronic has not been allowed to move for a while,
 // the next roll passes automatically, no matter what the dice says.
+// Idle (Start Delay Seconds): when the room starts (also after a retry) every roll fails for this long,
+// so the player gets a moment before anything can happen. The guarantee does not count during it.
 public class AnimatronicDice : MonoBehaviour
 {
     private const int DiceMin = 1;
@@ -18,10 +20,15 @@ public class AnimatronicDice : MonoBehaviour
     [Tooltip("Guaranteed move after this many seconds without one. 0 = no guarantee.")]
     [SerializeField] private float guaranteeSeconds = 20f;
 
+    [Tooltip("Idle time when the room starts: for this many seconds every roll fails and the animatronic cannot act. 0 = none.")]
+    [Min(0f)]
+    [SerializeField] private float startDelaySeconds = 8f;
+
     [Tooltip("Print dice rolls and animatronic actions to the Console.")]
     [SerializeField] private bool showDebugLog = true;
 
     private float timeSinceReset;
+    private float idleLeft;
 
     // Set by NightManager: false = not this animatronic's time yet, or the night is over.
     // Stays true when there is no NightManager in the scene.
@@ -31,6 +38,18 @@ public class AnimatronicDice : MonoBehaviour
     public bool AttackAllowed
     {
         get { return attackAllowed; }
+    }
+
+    // still in the idle time at the start of the room
+    public bool IsIdle
+    {
+        get { return idleLeft > 0f; }
+    }
+
+    // allowed to attack AND the idle time is over (for animatronics that do not use Roll, e.g. KeyKey's anger)
+    public bool CanAct
+    {
+        get { return attackAllowed && !IsIdle; }
     }
 
     public int Level
@@ -43,8 +62,21 @@ public class AnimatronicDice : MonoBehaviour
         get { return rollInterval; }
     }
 
+    private void OnEnable()
+    {
+        idleLeft = startDelaySeconds;
+    }
+
     private void Update()
     {
+        if (idleLeft > 0f)
+        {
+            idleLeft -= Time.deltaTime;
+            timeSinceReset = 0f;
+            if (idleLeft <= 0f) Log("idle time over, starts rolling");
+            return;
+        }
+
         // the guarantee countdown only runs while attacking is allowed,
         // so it does not fire the moment the start hour arrives
         if (attackAllowed) timeSinceReset += Time.deltaTime;
@@ -83,6 +115,13 @@ public class AnimatronicDice : MonoBehaviour
         if (level <= 0)
         {
             Log("level 0, animatronic is off");
+            return false;
+        }
+
+        // idle time at the start of the room
+        if (IsIdle)
+        {
+            Log("idle (" + idleLeft.ToString("F1") + "s left) -> wait");
             return false;
         }
 

@@ -8,8 +8,8 @@ using UnityEngine;
 // - The door back to the Hallway stays LOCKED until the night clock reaches 6:00 AM
 //   (the door must use Lock Mode = Manual + Start Locked, so the objective does not open it early,
 //    e.g. when KeyKey's order finishes the Cook step before 6 AM).
-// - At 6:00 AM (NightManager.NightCompleted) the door unlocks and the mission moves to Exit,
-//   so walking into the Hallway clocks out and ends the night.
+// - At 6:00 AM (NightManager.NightCompleted) the door unlocks and the mission moves to TurnOffPower:
+//   the player goes back to the StoreRoom, turns the power off (Bearly attacks there), then clocks out in the Hallway.
 // - Coming back into the Kitchen after 6 AM: the door is open right away.
 //
 // Put it on an empty "KitchenManager" object in the Kitchen. Night Manager / Exit Door are found automatically if left empty.
@@ -66,8 +66,9 @@ public class KitchenManager : MonoBehaviour
 
         if (exitDoor != null) exitDoor.Unlock();
 
-        // surviving until 6 AM is the Kitchen's task: go straight to "go back to the hallway and clock out"
-        if (NightObjective.Stage < ObjectiveStage.Exit) NightObjective.ForceStage(ObjectiveStage.Exit);
+        // surviving until 6 AM is the Kitchen's task: next is "go back to the store room and turn off the power"
+        if (NightObjective.IsBefore(NightObjective.Stage, ObjectiveStage.TurnOffPower))
+            NightObjective.ForceStage(ObjectiveStage.TurnOffPower);
 
         if (showDebugLog) Debug.Log("[Kitchen] 6:00 AM, the door to " + exitScene + " is open");
         ShiftOver?.Invoke();

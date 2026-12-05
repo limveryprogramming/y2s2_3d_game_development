@@ -219,7 +219,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
 
     protected override void Start()
     {
-        if (editorTestStartAtCook && Application.isEditor && NightObjective.Stage < ObjectiveStage.Cook)
+        if (editorTestStartAtCook && Application.isEditor && NightObjective.IsBefore(NightObjective.Stage, ObjectiveStage.Cook))
             NightObjective.ForceStage(ObjectiveStage.Cook);
 
         base.Start();
@@ -284,7 +284,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
             return;
         }
 
-        if (!dice.AttackAllowed) return;
+        if (!dice.CanAct) return;
 
         // remind the player what to do
         if (tipRepeatSeconds > 0f)
@@ -394,7 +394,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
     // fryer turned on with no oil -> anger straight to max (KeyKey chases the player)
     private void HandleDryFired()
     {
-        if (!IsActive || HasJumpscared || IsChasing || !dice.AttackAllowed) return;
+        if (!IsActive || HasJumpscared || IsChasing || !dice.CanAct) return;
 
         angerCooldownTimer = 0f;
         if (punishEnabled) Anger = maxAnger - 1;   // AddAnger adds the last point and starts the chase
@@ -426,7 +426,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
     // only react while there is an order and the night lets KeyKey attack
     private bool CanReact()
     {
-        return IsActive && !HasJumpscared && !IsChasing && HasOrder && dice.AttackAllowed;
+        return IsActive && !HasJumpscared && !IsChasing && HasOrder && dice.CanAct;
     }
 
     // ---------- tips ----------

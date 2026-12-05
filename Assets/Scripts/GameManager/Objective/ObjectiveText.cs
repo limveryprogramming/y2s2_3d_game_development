@@ -22,6 +22,7 @@ public class ObjectiveText : MonoBehaviour
         new Line { stage = ObjectiveStage.TurnOnPower,   text = "Turn on the power" },
         new Line { stage = ObjectiveStage.GetFood,       text = "Get food from the freezer" },
         new Line { stage = ObjectiveStage.Cook,          text = "Cook the food in the kitchen" },
+        new Line { stage = ObjectiveStage.TurnOffPower,  text = "Go back to the store room and turn off the power" },
         new Line { stage = ObjectiveStage.Exit,          text = "Go back to the hallway and clock out" },
         new Line { stage = ObjectiveStage.Done,          text = "" },
     };
@@ -54,6 +55,7 @@ public class ObjectiveText : MonoBehaviour
                 return;
             }
         }
-        label.text = "";
+        // a step added later that is not in the Inspector list yet
+        label.text = stage == ObjectiveStage.TurnOffPower ? "Go back to the store room and turn off the power" : "";
     }
 }

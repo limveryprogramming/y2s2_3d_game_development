@@ -18,6 +18,13 @@ using UnityEngine.UI;
 // 4. Charge reaches Charge Seconds (60) -> fully charged. It stays charged and cannot be used anymore.
 // The lever (Lever Animator) follows the charge: it is pulled down as the charge goes up,
 // and plays back up as the charge decays.
+//
+// Turn Off mode (end of the night, NightObjective TurnOffPower, started by StoreRoomManager with BeginTurnOff()):
+// 5. The device starts full. Hold Interact the same way (ring first), and the charge goes DOWN (Turn Off Seconds).
+//    The lever goes back up with it.
+// 6. Let go / look away -> the charge slowly climbs back up (Recover Percent Per Second),
+//    so the player must choose between pulling the lever and holding the door against Bearly.
+// 7. Charge reaches 0% -> FullyOff fires once. It stays off and cannot be used anymore.
 // The charge is shown as a number (for example "42%") ONLY while the player is looking at the device.
 // Look away -> the number hides. Look back -> it shows again.
 //
@@ -40,6 +47,12 @@ public class ElectricDevice : MonoBehaviour
     [Tooltip("How many PERCENT of the full charge are lost every second while nobody is charging (0.4 = 0.4% per second).")]
     [SerializeField] private float decayPercentPerSecond = 0.4f;
 
+    [Header("Turn Off (end of the night)")]
+    [Tooltip("How many seconds of pulling are needed to bring the power from 100% down to 0%.")]
+    [SerializeField] private float turnOffSeconds = 40f;
+    [Tooltip("How many PERCENT the charge climbs back up every second while nobody is pulling (1 = 1% per second).")]
+    [SerializeField] private float recoverPercentPerSecond = 1f;
+
     [Header("Charge Display")]
     [Tooltip("TextMeshPro text on the PlayerUI canvas. Shows the charge (\"42%\") only while the player looks at the device.")]
     [SerializeField] private TMP_Text percentText;
@@ -59,12 +72,15 @@ public class ElectricDevice : MonoBehaviour
 
     public float Charge { get; private set; }                   // seconds charged so far
     public float ChargePercent { get { return chargeSeconds > 0f ? Charge / chargeSeconds : 1f; } }  // 0..1
-    public bool IsCharging { get; private set; }
+    public bool IsCharging { get; private set; }               // the player is pulling the lever (also in Turn Off mode)
     public bool IsFullyCharged { get; private set; }
+    public bool IsTurningOff { get; private set; }             // Turn Off mode: pulling lowers the charge
+    public bool IsFullyOff { get; private set; }               // Turn Off mode finished (0%)
 
     public event Action<float> ChargeChanged;       // 0..1, every frame the charge changes
     public event Action<bool> ChargingStateChanged; // true = started charging, false = stopped
     public event Action FullyCharged;
+    public event Action FullyOff;                   // Turn Off mode reached 0%
 
     private InputAction interactAction;
     private Camera playerCamera;
@@ -129,6 +145,12 @@ public class ElectricDevice : MonoBehaviour
 
         bool holding = looking && interactAction != null && interactAction.IsPressed();
 
+        if (IsTurningOff)
+        {
+            UpdateTurnOff(holding);
+            return;
+        }
+
         if (IsFullyCharged)
         {
             // the full ring stays until the player lets go / looks away / walks out of range
@@ -166,6 +188,70 @@ public class ElectricDevice : MonoBehaviour
         if (Charge >= chargeSeconds) Complete();
     }
 
+    // ---------- Turn Off mode ----------
+
+    private void UpdateTurnOff(bool holding)
+    {
+        if (IsFullyOff)
+        {
+            if (!holding) ClearRing();
+            return;
+        }
+
+        if (!holding)
+        {
+            StopUsing();
+            // nobody is pulling: the power slowly comes back
+            if (recoverPercentPerSecond > 0f && Charge < chargeSeconds)
+                SetCharge(Charge + chargeSeconds * (recoverPercentPerSecond / 100f) * Time.deltaTime);
+            return;
+        }
+
+        if (!IsCharging)
+        {
+            UpdateHoldToStart();
+            return;
+        }
+
+        SetRing(1f);
+        float speed = turnOffSeconds > 0f ? chargeSeconds / turnOffSeconds : float.MaxValue;
+        SetCharge(Charge - speed * Time.deltaTime);
+
+        if (Charge <= 0f) CompleteTurnOff();
+    }
+
+    private void CompleteTurnOff()
+    {
+        SetCharge(0f);
+        SetCharging(false);
+        IsFullyOff = true;
+        IsFullyCharged = false;
+
+        if (showDebugLog) Debug.Log("[" + name + "] power is OFF");
+        FullyOff?.Invoke();
+    }
+
+    // Start Turn Off mode: the device is full and pulling the lever brings it down to 0%.
+    public void BeginTurnOff()
+    {
+        StopUsing();
+        SetCharge(chargeSeconds);
+        IsFullyCharged = true;
+        IsFullyOff = false;
+        IsTurningOff = true;
+        if (showDebugLog) Debug.Log("[" + name + "] turn off mode: pull the lever down to 0%");
+    }
+
+    // Already turned off earlier this night (the scene was reloaded): show it empty WITHOUT firing FullyOff again
+    public void SetAlreadyOff()
+    {
+        StopUsing();
+        SetCharge(0f);
+        IsFullyCharged = false;
+        IsTurningOff = true;
+        IsFullyOff = true;
+    }
+
     // nobody is charging: the charge slowly goes back down
     private void Decay()
     {
@@ -195,6 +281,7 @@ public class ElectricDevice : MonoBehaviour
     // Already charged earlier this night (the scene was reloaded): show it full WITHOUT firing FullyCharged again
     public void SetAlreadyCharged()
     {
+        if (IsTurningOff) return;   // the Turn Off step owns the charge now
         StopUsing();
         SetCharge(chargeSeconds);
         IsFullyCharged = true;
@@ -204,6 +291,8 @@ public class ElectricDevice : MonoBehaviour
     public void ResetDevice()
     {
         IsFullyCharged = false;
+        IsTurningOff = false;
+        IsFullyOff = false;
         StopUsing();
         SetCharge(0f);
     }

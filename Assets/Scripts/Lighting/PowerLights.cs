@@ -6,9 +6,11 @@ using UnityEngine;
 //   (Flicker Gap Seconds) they flicker for a short moment (random dim / bright stutter).
 // - Charging stops (let go / look away): the lights go back to their normal brightness.
 // - Power reaches 100%: the lights fade up to Bright Multiplier x their normal brightness and stay there.
-//   Coming back to the room later (the device is already full) shows them bright right away.
+// - Turn Off step (after 6 AM): the lights start bright and dim together with the charge while the lever is pulled
+//   down (they come back up if the charge recovers), still flickering now and then. At 0% they stay at Off Multiplier.
+//   Coming back to the room later shows the right brightness right away.
 //
-// It only listens to the device events (ChargingStateChanged, FullyCharged), the device does not know about it.
+// It only reads the devices (IsCharging, IsFullyCharged, IsTurningOff, ChargePercent), the device does not know about it.
 // Put it on any object in the StoreRoom (for example StoreRoomManager).
 // - Lights empty = every Point / Spot light in the scene (Directional lights are left alone unless ticked).
 // - Devices empty = every ElectricDevice in the scene.
@@ -39,14 +41,17 @@ public class PowerLights : MonoBehaviour
     [Tooltip("Seconds to fade up to the bright level.")]
     [SerializeField] private float brightFadeSeconds = 1.5f;
 
-    private enum Mode { Normal, Flicker, Powered }
+    [Header("Turn Off (end of the night)")]
+    [Tooltip("Brightness when the power is fully off (0 = black, 0.25 = very dim). While the player pulls the lever down, " +
+             "the lights go from Bright Multiplier to this, following the charge (and back up if the charge recovers).")]
+    [SerializeField] private float offMultiplier = 0.25f;
 
     private float[] baseIntensity;
-    private Mode mode = Mode.Normal;
     private float level = 1f;          // current brightness multiplier
     private float stepTimer;
     private float gapLeft;             // steady seconds left before the next flicker burst
     private float burstLeft;           // seconds left in the current flicker burst
+    private bool wasPulling;
 
     private void Awake()
     {
@@ -63,76 +68,58 @@ public class PowerLights : MonoBehaviour
         if (lights.Length == 0) Debug.LogWarning(name + ": PowerLights found no lights to control.", this);
     }
 
-    private void OnEnable()
-    {
-        foreach (ElectricDevice d in devices)
-        {
-            if (d == null) continue;
-            d.ChargingStateChanged += HandleChargingChanged;
-            d.FullyCharged += HandleFullyCharged;
-        }
-    }
-
     private void OnDisable()
     {
-        foreach (ElectricDevice d in devices)
-        {
-            if (d == null) continue;
-            d.ChargingStateChanged -= HandleChargingChanged;
-            d.FullyCharged -= HandleFullyCharged;
-        }
         Apply(1f);
     }
 
-    private void HandleChargingChanged(bool charging)
-    {
-        if (mode == Mode.Powered) return;
-        mode = charging ? Mode.Flicker : Mode.Normal;
-        stepTimer = 0f;
-        burstLeft = 0f;
-        // first flicker comes after a short random wait, not the moment the player starts pulling
-        gapLeft = Random.Range(Mathf.Min(1f, flickerGapSeconds.x), flickerGapSeconds.x);
-        Apply(1f);
-    }
-
-    private void HandleFullyCharged()
-    {
-        mode = Mode.Powered;
-    }
-
+    // The devices are read every frame (no events), so a reloaded room (device already full / off) is right at once.
     private void Update()
     {
-        // power was already on when the room loaded (StoreRoomManager calls SetAlreadyCharged, no event)
-        if (mode != Mode.Powered && AnyDeviceFull())
+        bool pulling = AnyDevicePulling();
+        if (pulling && !wasPulling)
         {
-            mode = Mode.Powered;
-            Apply(brightMultiplier);
-            return;
+            // first flicker comes after a short random wait, not the moment the player starts pulling
+            burstLeft = 0f;
+            stepTimer = 0f;
+            gapLeft = Random.Range(Mathf.Min(1f, flickerGapSeconds.x), flickerGapSeconds.x);
         }
+        wasPulling = pulling;
 
-        switch (mode)
+        float target = TargetLevel(out bool followCharge);
+
+        if (pulling && UpdateFlicker(target)) return;
+
+        if (followCharge) Apply(target);    // turning off: follows the charge, already smooth
+        else if (!Mathf.Approximately(level, target))
         {
-            case Mode.Flicker:
-                UpdateFlicker();
-                break;
-
-            case Mode.Powered:
-                if (!Mathf.Approximately(level, brightMultiplier))
-                {
-                    float speed = brightFadeSeconds > 0f ? Mathf.Abs(brightMultiplier - 1f) / brightFadeSeconds : float.MaxValue;
-                    Apply(Mathf.MoveTowards(level, brightMultiplier, Mathf.Max(speed, 0.01f) * Time.deltaTime));
-                }
-                break;
+            float speed = brightFadeSeconds > 0f ? Mathf.Max(Mathf.Abs(brightMultiplier - 1f), 0.01f) / brightFadeSeconds : float.MaxValue;
+            Apply(Mathf.MoveTowards(level, target, speed * Time.deltaTime));
         }
     }
 
-    // steady light, then once in a while a short burst of flickering, then steady again
-    private void UpdateFlicker()
+    // normal (1) before the power is on, bright after 100%, dimming with the charge while turning off, dim when off
+    private float TargetLevel(out bool followCharge)
+    {
+        followCharge = false;
+        foreach (ElectricDevice d in devices)
+        {
+            if (d == null || !d.IsTurningOff) continue;
+            if (d.IsFullyOff) return offMultiplier;
+            followCharge = true;
+            return Mathf.Lerp(offMultiplier, brightMultiplier, d.ChargePercent);
+        }
+        return AnyDeviceFull() ? brightMultiplier : 1f;
+    }
+
+    // steady light, then once in a while a short burst of flickering around the current level.
+    // Returns true while a burst is playing.
+    private bool UpdateFlicker(float baseLevel)
     {
         if (burstLeft <= 0f)
         {
             gapLeft -= Time.deltaTime;
-            if (gapLeft > 0f) return;
+            if (gapLeft > 0f) return false;
 
             burstLeft = Random.Range(flickerBurstSeconds.x, flickerBurstSeconds.y);
             stepTimer = 0f;
@@ -141,10 +128,9 @@ public class PowerLights : MonoBehaviour
         burstLeft -= Time.deltaTime;
         if (burstLeft <= 0f)
         {
-            // burst over: back to normal until the next one
-            Apply(1f);
+            // burst over: back to steady until the next one
             gapLeft = Random.Range(flickerGapSeconds.x, flickerGapSeconds.y);
-            return;
+            return false;
         }
 
         stepTimer -= Time.deltaTime;
@@ -152,8 +138,18 @@ public class PowerLights : MonoBehaviour
         {
             stepTimer = Random.Range(flickerStepSeconds.x, flickerStepSeconds.y);
             float next = Random.value < blackoutChance ? 0.02f : Random.Range(flickerRange.x, flickerRange.y);
-            Apply(next);
+            Apply(baseLevel * next);
         }
+        return true;
+    }
+
+    private bool AnyDevicePulling()
+    {
+        foreach (ElectricDevice d in devices)
+        {
+            if (d != null && d.IsCharging) return true;
+        }
+        return false;
     }
 
     private bool AnyDeviceFull()

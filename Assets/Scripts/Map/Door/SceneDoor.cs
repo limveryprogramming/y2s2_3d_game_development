@@ -110,8 +110,8 @@ public class SceneDoor : MonoBehaviour
         // Start Locked does nothing in ByObjective mode, untick it so the Inspector does not lie
         if (lockMode == LockMode.ByObjective && startLocked) startLocked = false;
 
-        if (lockAgain && lockFromStage <= openFromStage && openFromStage < ObjectiveStage.Done)
-            lockFromStage = openFromStage + 1;
+        if (lockAgain && !NightObjective.IsBefore(openFromStage, lockFromStage) && openFromStage != ObjectiveStage.Done)
+            lockFromStage = NightObjective.Next(openFromStage);
     }
 
     private void Awake()
@@ -245,8 +245,8 @@ public class SceneDoor : MonoBehaviour
 
     private bool ShouldBeOpen(ObjectiveStage stage)
     {
-        if (stage < openFromStage) return false;
-        if (lockAgain && stage >= lockFromStage) return false;
+        if (NightObjective.IsBefore(stage, openFromStage)) return false;
+        if (lockAgain && !NightObjective.IsBefore(stage, lockFromStage)) return false;
         return true;
     }
 
@@ -335,7 +335,7 @@ public class SceneDoor : MonoBehaviour
         if (lockMode != LockMode.ByObjective) return "";
 
         // locked again later (lockAgain) has no "do this first" reason
-        if (NightObjective.Stage >= openFromStage) return "";
+        if (NightObjective.HasReached(openFromStage)) return "";
         return NightObjective.RequirementFor(openFromStage);
     }
 
