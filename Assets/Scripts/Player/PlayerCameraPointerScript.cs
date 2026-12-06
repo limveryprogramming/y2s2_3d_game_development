@@ -10,9 +10,19 @@ public class PlayerCameraPointerScript : MonoBehaviour
     public Image holdRing;
     public float holdDuration = 0.35f;
 
+    [Header("Paper bag")]
+    [Tooltip("Where the paper bag is held once it is taken. Empty = Hold Point (Main Camera > HoldPoint).")]
+    public Transform bagPoint;
+    [Tooltip("Turns the bag model in the hand (degrees), in case the model is lying on its side.")]
+    public Vector3 bagRotation = Vector3.zero;
+    [Tooltip("Size of the bag in the hand: its longest side in metres. The Kitchen bag and the one carried into " +
+             "the FreezerRoom are both scaled to it, so they always look the same. 0 = keep the model's own size.")]
+    public float bagSize = 0.5f;
+
     RaycastHit hit;
     LayerMask layerMask;
     private int rayDistance = 4;
+    private float doorCheckDistance = 4.5f;   // SceneDoor's Interact Distance
     private GameObject currentTarget;
     private GameObject heldItem;
     private bool handFull;
@@ -24,6 +34,9 @@ public class PlayerCameraPointerScript : MonoBehaviour
     private bool isHolding;
     private bool holdTriggered;
     private GameObject holdTarget;
+
+    // the paper bag on the Hold Point. Once taken it is never dropped; it hides while food is in the hand.
+    private PaperBag carriedBag;
 
     private InputAction leftClickAction;
     private InputAction rightClickAction;
@@ -37,19 +50,80 @@ public class PlayerCameraPointerScript : MonoBehaviour
         get { return heldItem != null && heldItem.TryGetComponent(out FoodScript food) ? food.foodData : null; }
     }
 
-    // the paper bag in the player's hand, or null
+    // the paper bag the player carries, or null
     public PaperBag HeldBag
     {
-        get { return heldItem != null && heldItem.TryGetComponent(out PaperBag bag) ? bag : null; }
+        get
+        {
+            if (carriedBag != null) return carriedBag;
+            return heldItem != null && heldItem.TryGetComponent(out PaperBag bag) ? bag : null;
+        }
+    }
+
+    // While GetFood is not finished, holding left-click on food with the bag puts it into the bag
+    // (FreezerRoom). After that (Kitchen, Cook) food is picked up into the hand as usual.
+    bool CollectingFood
+    {
+        get { return carriedBag != null && !NightObjective.HasCompleted(ObjectiveStage.GetFood); }
     }
 
     // Put a food object straight into the hand (used when food is carried into a new scene).
+    // A paper bag goes to the bag slot (Hold Point) instead.
     // Does NOT fire FoodPickedUp, because it was already picked up in the other scene.
     public void GiveFood(GameObject food)
     {
-        if (handFull || food == null) return;
+        if (food == null) return;
+        if (food.TryGetComponent(out PaperBag bag)) { AttachBag(bag); return; }
+
+        if (handFull) return;
         handFull = true;
         PickUpFood(food, false);
+    }
+
+    // Puts the bag on the Hold Point for good: no collider, no physics, not hit by rays, never dropped.
+    bool AttachBag(PaperBag bag)
+    {
+        if (carriedBag != null || bag == null) return false;
+
+        if (bagPoint == null) bagPoint = holdPoint;
+
+        GameObject go = bag.gameObject;
+        foreach (Collider c in go.GetComponentsInChildren<Collider>()) c.enabled = false;
+        if (go.TryGetComponent(out Rigidbody rb)) rb.isKinematic = true;
+        foreach (Transform t in go.GetComponentsInChildren<Transform>()) t.gameObject.layer = ignoreRayLayer;
+        Outline outline = go.GetComponentInChildren<Outline>();
+        if (outline != null) outline.enabled = false;
+        if (currentTarget == go) currentTarget = null;
+
+        go.transform.SetParent(bagPoint);
+        go.transform.localPosition = Vector3.zero;
+        go.transform.localRotation = Quaternion.Euler(bagRotation);
+        ScaleBag(go);
+
+        carriedBag = bag;
+        go.SetActive(!handFull);
+        return true;
+    }
+
+    // scales the bag so its longest side is bagSize metres
+    void ScaleBag(GameObject go)
+    {
+        if (bagSize <= 0f) return;
+        Renderer[] renderers = go.GetComponentsInChildren<Renderer>(true);
+        if (renderers.Length == 0) return;
+
+        Bounds b = renderers[0].bounds;
+        foreach (Renderer r in renderers) b.Encapsulate(r.bounds);
+        float longest = Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z));
+        if (longest > 0.0001f) go.transform.localScale *= bagSize / longest;
+    }
+
+    // the bag and the food in the hand share the Hold Point: while food is in the hand the bag is hidden
+    void UpdateBagVisible()
+    {
+        if (carriedBag == null) return;
+        bool show = !handFull;
+        if (carriedBag.gameObject.activeSelf != show) carriedBag.gameObject.SetActive(show);
     }
 
     void Awake()   // Awake (not Start) so GiveFood works even if another script calls it in its Start
@@ -89,6 +163,7 @@ public class PlayerCameraPointerScript : MonoBehaviour
         }
 
         HandleLeftClick();
+        UpdateBagVisible();
 
         // WasPerformedThisFrame works for both a normal right-click and your Hold interaction
         if (rightClickAction.WasPerformedThisFrame())
@@ -110,6 +185,16 @@ public class PlayerCameraPointerScript : MonoBehaviour
                     station.ClearBowl();
                 }
             }
+            // empty hand, carrying the bag (after the freezer) = take one food out of it into the hand
+            else if (!handFull && carriedBag != null && !CollectingFood)
+            {
+                GameObject taken = carriedBag.TakeOut();
+                if (taken != null)
+                {
+                    handFull = true;
+                    PickUpFood(taken, false);
+                }
+            }
         }
     }
 
@@ -119,6 +204,19 @@ public class PlayerCameraPointerScript : MonoBehaviour
         {
             holdTriggered = false;
             holdTimer = 0f;
+
+            // carrying the bag in the FreezerRoom: hold left-click on food (ring fills) to put it in the bag.
+            // The food is never picked up into the hand.
+            if (CollectingFood && hit.collider != null && hit.collider.CompareTag("Food"))
+            {
+                if (carriedBag.CanStore(hit.collider.gameObject))
+                {
+                    isHolding = true;
+                    holdTarget = hit.collider.gameObject;
+                }
+                holdTriggered = true;   // the release never drops anything here
+                return;
+            }
 
             bool lookingAtPickup = !handFull && hit.collider != null &&
                                    (hit.collider.CompareTag("Food") ||
@@ -157,6 +255,11 @@ public class PlayerCameraPointerScript : MonoBehaviour
                 isHolding = true;
                 holdTarget = hit.collider.gameObject;
             }
+            else if (handFull && IsLookingAtDoor())
+            {
+                // Doors also use left-click (Interact): keep the held item (e.g. the paper bag) and let the door open
+                holdTriggered = true;   // so the release below does not drop it either
+            }
             else if (handFull)
             {
                 // Not looking at a valid station or cuttable food — drop immediately on click
@@ -187,7 +290,12 @@ public class PlayerCameraPointerScript : MonoBehaviour
             {
                 FryerScript fryer = FryerScript.FindFrom(holdTarget.GetComponent<Collider>());
 
-                if (!handFull && fryer != null && !holdTarget.CompareTag("Food") && !holdTarget.CompareTag("Tool") && !holdTarget.CompareTag("Appliances"))
+                if (CollectingFood && holdTarget.CompareTag("Food"))
+                {
+                    FoodData collected = holdTarget.TryGetComponent(out FoodScript collectedFood) ? collectedFood.foodData : null;
+                    if (carriedBag.Store(holdTarget) && collected != null) FoodPickedUp?.Invoke(collected);   // counts as picking it up
+                }
+                else if (!handFull && fryer != null && !holdTarget.CompareTag("Food") && !holdTarget.CompareTag("Tool") && !holdTarget.CompareTag("Appliances"))
                 {
                     fryer.ToggleFire();
                 }
@@ -212,6 +320,10 @@ public class PlayerCameraPointerScript : MonoBehaviour
                         FoodPickedUp?.Invoke(stored);   // counts as picking it up (objective)
                     }
                     // the bag stays in your hand
+                }
+                else if (!handFull && holdTarget.TryGetComponent(out PaperBag pickedBag))
+                {
+                    AttachBag(pickedBag);   // kept for the rest of the night
                 }
                 else if (!handFull)
                 {
@@ -246,6 +358,15 @@ public class PlayerCameraPointerScript : MonoBehaviour
             ResetHold();
             holdTriggered = false;
         }
+    }
+
+    // same check as SceneDoor / AnimatronicDoor: what the camera looks at (any layer) belongs to a door
+    bool IsLookingAtDoor()
+    {
+        Ray ray = playerCam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0));
+        if (!Physics.Raycast(ray, out RaycastHit doorHit, doorCheckDistance, ~0, QueryTriggerInteraction.Ignore)) return false;
+        return doorHit.collider.GetComponentInParent<SceneDoor>() != null ||
+               doorHit.collider.GetComponentInParent<AnimatronicDoor>() != null;
     }
 
     void ResetHold()

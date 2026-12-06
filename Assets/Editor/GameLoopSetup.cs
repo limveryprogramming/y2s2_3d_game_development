@@ -68,7 +68,6 @@ public static class GameLoopSetup
     {
         SetupBearlyModel();
         AddPlayerUIToKitchen();
-        CopyHallwayDoorsToKitchen();
         SetupNightFlowScenes();
     }
 
@@ -83,7 +82,7 @@ public static class GameLoopSetup
             File.Delete(AutoRunFlag);
             File.Delete(DoorsOnlyFlag);
             Debug.Log("[GameLoopSetup] auto run started");
-            try { if (all) RunAll(); else { AddPlayerUIToKitchen(); CopyHallwayDoorsToKitchen(); SetupNightFlowScenes(); } }
+            try { if (all) RunAll(); else SetupNightFlowScenes(); }
             catch (System.Exception e) { Debug.LogException(e); }
             Debug.Log("[GameLoopSetup] auto run finished");
         };
@@ -367,7 +366,7 @@ public static class GameLoopSetup
         // Kitchen: copies of the Hallway's KitchenDoor / Freezer doors (CopyHallwayDoorsToKitchen).
         // KitchenDoor -> Hallway: locked until 6:00 AM, KitchenManager unlocks it. Freezer -> FreezerRoom once a night.
         new DoorRule { scene = "Kitchen", door = "KitchenDoor", target = "Hallway", mode = SceneDoor.LockMode.Manual, startLocked = true },
-        new DoorRule { scene = "Kitchen", door = "Freezer", target = "FreezerRoom", mode = SceneDoor.LockMode.ByObjective, openFrom = ObjectiveStage.GetFood, lockAfterLeft = true },
+        new DoorRule { scene = "Kitchen", door = "FreezerDoor", target = "FreezerRoom", mode = SceneDoor.LockMode.ByObjective, openFrom = ObjectiveStage.GetFood, lockAfterLeft = true },
         // the toilet door in the Map prefab is decoration now
         new DoorRule { scene = "Kitchen", door = "ToiletDoor", target = "Kitchen", mode = SceneDoor.LockMode.Manual, startLocked = true },
         // FreezerRoom exit: opens when the bag is full (GetFood done -> Cook)
@@ -448,7 +447,8 @@ public static class GameLoopSetup
     // Hallway and Kitchen both use the Map prefab (the whole building), placed differently: the copies are moved
     // by the difference between the two Maps, so they sit on the same door frames.
     // The copies keep their Door prefab connection; DoorRules then points them the Kitchen way.
-    private static readonly string[] DoorsToCopy = { "KitchenDoor", "Freezer" };
+    // Hallway name -> Kitchen name
+    private static readonly string[,] DoorsToCopy = { { "KitchenDoor", "KitchenDoor" }, { "Freezer", "FreezerDoor" } };
 
     private const string PlayerUIPrefabPath = "Assets/Prefeb/UI Prefeb/PlayerUI.prefab";
 
@@ -541,11 +541,12 @@ public static class GameLoopSetup
         Debug.Log("[GameLoopSetup] Kitchen HoldRing = " + (kitchenHoldRing ? kitchenHoldRing.name : "NOT FOUND")
                   + ", HintText = " + (kitchenHint ? kitchenHint.name : "NOT FOUND"));
 
-        foreach (string doorName in DoorsToCopy)
+        for (int i = 0; i < DoorsToCopy.GetLength(0); i++)
         {
+            string doorName = DoorsToCopy[i, 0], kitchenName = DoorsToCopy[i, 1];
             // old copy goes first, so running again does not stack doors
             foreach (GameObject root in kitchen.GetRootGameObjects())
-                if (root.name == doorName) Object.DestroyImmediate(root);
+                if (root.name == kitchenName || root.name == doorName) Object.DestroyImmediate(root);
 
             GameObject original = null;
             foreach (GameObject root in hallway.GetRootGameObjects())
@@ -566,7 +567,7 @@ public static class GameLoopSetup
                 Debug.LogWarning("[GameLoopSetup] could not duplicate " + doorName);
                 continue;
             }
-            copy.name = doorName;
+            copy.name = kitchenName;
             SceneManager.MoveGameObjectToScene(copy, kitchen);
             copy.transform.SetPositionAndRotation(turn * original.transform.position + offset, turn * original.transform.rotation);
 
@@ -580,7 +581,7 @@ public static class GameLoopSetup
                 ClockOutDoor clockOut = door.GetComponent<ClockOutDoor>();
                 if (clockOut != null) Object.DestroyImmediate(clockOut, true);
             }
-            Debug.Log("[GameLoopSetup] copied Hallway/" + doorName + " into Kitchen at " + copy.transform.position);
+            Debug.Log("[GameLoopSetup] copied Hallway/" + doorName + " into Kitchen as " + kitchenName + " at " + copy.transform.position);
         }
 
         if (previousActive.IsValid() && previousActive.isLoaded) SceneManager.SetActiveScene(previousActive);

@@ -40,11 +40,8 @@ public class HeldFoodCarrier : MonoBehaviour
         System.Collections.Generic.List<FoodData> bagContents = SceneTravel.CarriedBag;
         SceneTravel.CarriedBag = null;
 
-        if (bagContents != null)
-        {
-            SpawnBag(bagContents);
-            return;
-        }
+        // the bag has its own slot, so the player can carry a bag AND a food in the hand
+        if (bagContents != null) SpawnBag(bagContents);
 
         if (carried == null) return;
 

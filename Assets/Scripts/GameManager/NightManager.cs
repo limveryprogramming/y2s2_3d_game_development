@@ -15,7 +15,8 @@ using UnityEngine;
 // The time itself lives in NightClock (static), so it carries over between rooms:
 // - Before the shift (Hallway, StoreRoom, FreezerRoom) the clock stays at 11:00 PM.
 //   Animatronics still work and can still jumpscare; schedules treat it as 12 AM.
-// - The first time the player enters Shift Start Scene (the Kitchen), the clock starts at 12:00 AM.
+// - The first time the player enters Shift Start Scene (the Kitchen) after collecting every ingredient
+//   (Get Food done), the clock starts at 12:00 AM. Entering the Kitchen before that keeps it at 11:00 PM.
 // - After that every room's NightManager keeps the same clock running until 6:00 AM.
 //
 // When 6 AM is reached the night is complete: every animatronic stops and goes back to its rest point.
@@ -62,10 +63,12 @@ public class NightManager : MonoBehaviour
     [Tooltip("Entering this scene starts the shift (11 PM -> 12 AM). Before that the clock stays at 11:00 PM.")]
     [SerializeField] private string shiftStartScene = "Kitchen";
 
-    [Tooltip("The shift only starts when the player enters Shift Start Scene FROM this scene "
-             + "(Kitchen from the FreezerRoom = after getting the food). Empty = any scene. "
-             + "Pressing Play straight in the Kitchen also starts it, for testing.")]
-    [SerializeField] private string shiftStartFromScene = "FreezerRoom";
+    [Tooltip("The shift only starts once this mission step is DONE (Get Food = every ingredient collected in the FreezerRoom). "
+             + "Entering the Kitchen before that keeps the clock at 11:00 PM.")]
+    [SerializeField] private ObjectiveStage shiftStartsAfter = ObjectiveStage.GetFood;
+
+    [Tooltip("Editor only: pressing Play straight in the Shift Start Scene starts the clock anyway (for testing the Kitchen).")]
+    [SerializeField] private bool editorStartWhenPlayedHere = false;
 
     [Header("Animatronics")]
     [SerializeField] private AnimatronicSchedule[] schedule;
@@ -269,15 +272,15 @@ public class NightManager : MonoBehaviour
         Log("Room started after 6:00 AM in OVERTIME: the animatronics here can still attack");
     }
 
-    // Kitchen entered from the FreezerRoom (or Play pressed in the Kitchen) -> the shift starts at 12 AM.
-    // Walking into the Kitchen from the Hallway before getting the food keeps the clock at 11 PM.
+    // Kitchen entered AFTER every ingredient was collected (Get Food done) -> the shift starts at 12 AM.
+    // Walking into the Kitchen before that (e.g. on the way to the FreezerRoom) keeps the clock at 11 PM.
     private bool ShouldStartShiftHere()
     {
         if (gameObject.scene.name != shiftStartScene) return false;
-        if (string.IsNullOrEmpty(shiftStartFromScene)) return true;
+        if (NightObjective.HasCompleted(shiftStartsAfter)) return true;
 
-        string from = SceneTravel.FromScene;
-        return string.IsNullOrEmpty(from) || from == shiftStartFromScene;
+        // testing: Play pressed straight in the Kitchen
+        return editorStartWhenPlayedHere && Application.isEditor && string.IsNullOrEmpty(SceneTravel.FromScene);
     }
 
     // ---------- schedule (checked every frame) ----------

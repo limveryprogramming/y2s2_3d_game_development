@@ -14,8 +14,10 @@ using UnityEngine.InputSystem;
 //    Adds MeshColliders and FoodRack (Raw Chicken Wing Prefab).
 // 4. Exit door "DoorToHallway" on DoorMiddlePoint: SceneDoor to the Hallway + FullBagDoorRequirement
 //    (the player can only leave holding a full bag).
-// 5. "SpawnFromHallway" spawn point in front of the door, one paper bag next to it,
+// 5. "SpawnFromHallway" spawn point in front of the door
 //    and "FreezerObjective" (ObjectiveOnBagFilled: GetFood finishes when the bag is full).
+//    No paper bag is placed here any more: the player brings it from the Kitchen
+//    (see Tools > Game Loop > Setup Paper Bag Flow).
 // Safe to run again: it reuses what is there and rebuilds the rack slots.
 public static class FreezerRoomSetup
 {
@@ -70,7 +72,6 @@ public static class FreezerRoomSetup
         GameObject rack = SetupRack(player.transform, report);
         Transform door = SetupExitDoor(report);
         Transform spawn = SetupSpawnPoint(door, player.transform, report);
-        SetupSceneBag(bagPrefab, spawn != null ? spawn : player.transform, report);
         SetupObjective(report);
 
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
@@ -495,22 +496,6 @@ public static class FreezerRoomSetup
 
         report.Add("Spawn point \"" + SpawnName + "\" 1.2 m inside the door (Came From Scene = Hallway). Check its blue arrow points into the room.");
         return spawn.transform;
-    }
-
-    private static void SetupSceneBag(PaperBag bagPrefab, Transform near, List<string> report)
-    {
-        if (bagPrefab == null) return;
-        if (Object.FindAnyObjectByType<PaperBag>() != null)
-        {
-            report.Add("A paper bag is already in the scene, kept it.");
-            return;
-        }
-
-        GameObject bag = (GameObject)PrefabUtility.InstantiatePrefab(bagPrefab.gameObject);
-        Undo.RegisterCreatedObjectUndo(bag, "Create Paper Bag");
-        Vector3 pos = near.position + Flat(near.forward) * 1f + Flat(near.right) * 0.6f;
-        bag.transform.position = FloorBelow(pos, near.position.y) + Vector3.up * 0.17f;
-        report.Add("Placed a paper bag next to the spawn point. Move it (e.g. onto a table) if you like.");
     }
 
     private static void SetupObjective(List<string> report)

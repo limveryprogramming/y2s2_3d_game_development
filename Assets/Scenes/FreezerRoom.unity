@@ -3586,6 +3586,50 @@ Transform:
   m_Children: []
   m_Father: {fileID: 519717753}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1667037242
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1667037244}
+  - component: {fileID: 1667037243}
+  m_Layer: 0
+  m_Name: FreezerObjective
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1667037243
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1667037242}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4039aa3fcfff81549b25f7e8e5b69f5c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ObjectiveOnBagFilled
+--- !u!4 &1667037244
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1667037242}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1701989509
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3722,7 +3766,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4322407379532214093, guid: 65ef91411d99daf4cad4c7bfa35f180d, type: 3}
       propertyPath: openFromStage
-      value: 3
+      value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 4431254089148895829, guid: 65ef91411d99daf4cad4c7bfa35f180d, type: 3}
       propertyPath: startLocked
@@ -3783,8 +3827,16 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 7182001034817234621, guid: 65ef91411d99daf4cad4c7bfa35f180d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2054904886}
   m_SourcePrefab: {fileID: 100100000, guid: 65ef91411d99daf4cad4c7bfa35f180d, type: 3}
+--- !u!1 &1745144573 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7182001034817234621, guid: 65ef91411d99daf4cad4c7bfa35f180d, type: 3}
+  m_PrefabInstance: {fileID: 1745144572}
+  m_PrefabAsset: {fileID: 0}
 --- !u!20 &1773682306 stripped
 Camera:
   m_CorrespondingSourceObject: {fileID: 5940247925265365313, guid: dfc658c3ab12ddc46863a552321dd444, type: 3}
@@ -4094,6 +4146,20 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 6769462930964193024, guid: 65ef91411d99daf4cad4c7bfa35f180d, type: 3}
   m_PrefabInstance: {fileID: 1745144572}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &2054904886
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1745144573}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f0753a5cbfa36a84d9d1bdbcf0f1f78b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FullBagDoorRequirement
+  fillReason: Fill the paper bag first
+  carryReason: Pick up the paper bag
 --- !u!4 &2090903409 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 8814856219040707098, guid: 84021ea55809c704a931fcbe89ffdcca, type: 3}
@@ -4517,3 +4583,4 @@ SceneRoots:
   - {fileID: 7200000102}
   - {fileID: 693333086}
   - {fileID: 922993834}
+  - {fileID: 1667037244}

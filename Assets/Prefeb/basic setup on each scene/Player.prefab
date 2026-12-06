@@ -197,7 +197,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
   inputActions: {fileID: -944628639613478452, guid: 8633afbfcb37a64418c706b75b132699, type: 3}
   cameraTarget: {fileID: 6714855613978265579}
-  baseSpeed: 5
+  baseSpeed: 7
   maxSpeed: 15
   gravity: -20
   groundedStickForce: -2
@@ -220,6 +220,9 @@ MonoBehaviour:
   holdPoint: {fileID: 2606427129215836110}
   holdRing: {fileID: 0}
   holdDuration: 0.35
+  bagPoint: {fileID: 0}
+  bagRotation: {x: 0, y: 0, z: 0}
+  bagSize: 0.5
 --- !u!114 &1636488066197361979
 MonoBehaviour:
   m_ObjectHideFlags: 0
