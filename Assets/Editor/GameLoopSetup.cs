@@ -21,7 +21,11 @@ using UnityEngine.SceneManagement;
 //   Sets every door of the night flow from the DoorRules table (target scene + lock), e.g.
 //   Hallway: StoreRoomDoor -> StoreRoom, KitchenDoor -> Kitchen after the power is on,
 //            LeaveDoor = clock out (ClockOutDoor, task 5) -> MainMenu save slots;
-//   StoreRoom exit -> Hallway; Kitchen -> FreezerRoom once a night (Lock After Left); FreezerRoom exit -> Kitchen.
+//   StoreRoom exit -> Hallway; Kitchen -> Hallway at 6 AM, Kitchen -> FreezerRoom once a night (Lock After Left);
+//   FreezerRoom exit -> Kitchen.
+//
+// Tools > Game Loop > Copy Hallway Doors To Kitchen
+//   Copies the Hallway's KitchenDoor and Freezer doors into the Kitchen (same world position), then sets the doors.
 //
 // Tools > Game Loop > Run All
 public static class GameLoopSetup
@@ -54,12 +58,17 @@ public static class GameLoopSetup
     [MenuItem("Tools/Game Loop/Setup Night Flow Scenes")]
     private static void ScenesMenu() { if (NotPlaying()) SetupNightFlowScenes(); }
 
+    [MenuItem("Tools/Game Loop/Copy Hallway Doors To Kitchen")]
+    private static void CopyDoorsMenu() { if (NotPlaying()) { AddPlayerUIToKitchen(); CopyHallwayDoorsToKitchen(); SetupNightFlowScenes(); } }
+
     [MenuItem("Tools/Game Loop/Run All")]
     private static void RunAllMenu() { if (NotPlaying()) RunAll(); }
 
     public static void RunAll()
     {
         SetupBearlyModel();
+        AddPlayerUIToKitchen();
+        CopyHallwayDoorsToKitchen();
         SetupNightFlowScenes();
     }
 
@@ -74,7 +83,7 @@ public static class GameLoopSetup
             File.Delete(AutoRunFlag);
             File.Delete(DoorsOnlyFlag);
             Debug.Log("[GameLoopSetup] auto run started");
-            try { if (all) RunAll(); else SetupNightFlowScenes(); }
+            try { if (all) RunAll(); else { AddPlayerUIToKitchen(); CopyHallwayDoorsToKitchen(); SetupNightFlowScenes(); } }
             catch (System.Exception e) { Debug.LogException(e); }
             Debug.Log("[GameLoopSetup] auto run finished");
         };
@@ -355,8 +364,12 @@ public static class GameLoopSetup
         new DoorRule { scene = "Hallway", door = "ToiletDoor", target = "Hallway", mode = SceneDoor.LockMode.Manual, startLocked = true },
         // StoreRoom exit: StoreRoomManager locks it while the power is being turned on / off
         new DoorRule { scene = "StoreRoom", door = "DoorMiddlePoint", target = "Hallway", mode = SceneDoor.LockMode.Manual },
-        // Kitchen -> FreezerRoom (the door in the Map prefab), once a night
-        new DoorRule { scene = "Kitchen", door = "ToiletDoor", target = "FreezerRoom", mode = SceneDoor.LockMode.ByObjective, openFrom = ObjectiveStage.GetFood, lockAfterLeft = true },
+        // Kitchen: copies of the Hallway's KitchenDoor / Freezer doors (CopyHallwayDoorsToKitchen).
+        // KitchenDoor -> Hallway: locked until 6:00 AM, KitchenManager unlocks it. Freezer -> FreezerRoom once a night.
+        new DoorRule { scene = "Kitchen", door = "KitchenDoor", target = "Hallway", mode = SceneDoor.LockMode.Manual, startLocked = true },
+        new DoorRule { scene = "Kitchen", door = "Freezer", target = "FreezerRoom", mode = SceneDoor.LockMode.ByObjective, openFrom = ObjectiveStage.GetFood, lockAfterLeft = true },
+        // the toilet door in the Map prefab is decoration now
+        new DoorRule { scene = "Kitchen", door = "ToiletDoor", target = "Kitchen", mode = SceneDoor.LockMode.Manual, startLocked = true },
         // FreezerRoom exit: opens when the bag is full (GetFood done -> Cook)
         new DoorRule { scene = "FreezerRoom", door = "DoorMiddlePoint", target = "Kitchen", mode = SceneDoor.LockMode.ByObjective, openFrom = ObjectiveStage.Cook },
     };
@@ -428,7 +441,169 @@ public static class GameLoopSetup
             }
             if (!wasLoaded) EditorSceneManager.CloseScene(scene, true);
         }
-        Debug.Log("[GameLoopSetup] night flow doors ready (Kitchen -> Hallway exit is missing in the Kitchen scene)");
+        Debug.Log("[GameLoopSetup] night flow doors ready");
+    }
+
+    // ---------- copy the Hallway's Kitchen / Freezer doors into the Kitchen ----------
+    // Hallway and Kitchen both use the Map prefab (the whole building), placed differently: the copies are moved
+    // by the difference between the two Maps, so they sit on the same door frames.
+    // The copies keep their Door prefab connection; DoorRules then points them the Kitchen way.
+    private static readonly string[] DoorsToCopy = { "KitchenDoor", "Freezer" };
+
+    private const string PlayerUIPrefabPath = "Assets/Prefeb/UI Prefeb/PlayerUI.prefab";
+
+    // The Kitchen lost its PlayerUI (hold ring, HintText, crosshair, objective text) in commit beb6c00.
+    // Put the shared PlayerUI prefab back, like in every other room, and fill every empty "holdRing" in the Kitchen.
+    public static void AddPlayerUIToKitchen()
+    {
+        Scene kitchen = OpenAdditive("Assets/Scenes/Kitchen.unity", out bool wasLoaded);
+
+        GameObject ui = null;
+        foreach (GameObject root in kitchen.GetRootGameObjects())
+            if (root.name == "PlayerUI") ui = root;
+
+        if (ui == null)
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerUIPrefabPath);
+            if (prefab == null)
+            {
+                Debug.LogError("[GameLoopSetup] no PlayerUI prefab at " + PlayerUIPrefabPath);
+                return;
+            }
+            ui = (GameObject)PrefabUtility.InstantiatePrefab(prefab, kitchen);
+            ui.name = "PlayerUI";
+            Debug.Log("[GameLoopSetup] PlayerUI added to the Kitchen");
+        }
+
+        UnityEngine.UI.Image ring = null;
+        foreach (UnityEngine.UI.Image img in ui.GetComponentsInChildren<UnityEngine.UI.Image>(true))
+            if (img.name == "HoldRing") ring = img;
+
+        int linked = 0;
+        if (ring != null)
+        {
+            foreach (GameObject root in kitchen.GetRootGameObjects())
+            {
+                foreach (MonoBehaviour mb in root.GetComponentsInChildren<MonoBehaviour>(true))
+                {
+                    if (mb == null) continue;
+                    SerializedObject so = new SerializedObject(mb);
+                    SerializedProperty prop = so.FindProperty("holdRing");
+                    if (prop == null || prop.propertyType != SerializedPropertyType.ObjectReference || prop.objectReferenceValue != null) continue;
+                    prop.objectReferenceValue = ring;
+                    if (so.ApplyModifiedPropertiesWithoutUndo())
+                    {
+                        if (PrefabUtility.IsPartOfPrefabInstance(mb)) PrefabUtility.RecordPrefabInstancePropertyModifications(mb);
+                        linked++;
+                        Debug.Log("[GameLoopSetup] Kitchen " + mb.name + "." + mb.GetType().Name + ".holdRing -> HoldRing");
+                    }
+                }
+            }
+        }
+        else Debug.LogWarning("[GameLoopSetup] PlayerUI has no HoldRing image");
+
+        EditorSceneManager.MarkSceneDirty(kitchen);
+        EditorSceneManager.SaveScene(kitchen);
+        if (!wasLoaded) EditorSceneManager.CloseScene(kitchen, true);
+        Debug.Log("[GameLoopSetup] Kitchen PlayerUI ready, " + linked + " hold ring reference(s) linked");
+    }
+
+    public static void CopyHallwayDoorsToKitchen()
+    {
+        Scene hallway = OpenAdditive("Assets/Scenes/Hallway.unity", out bool hallwayWasLoaded);
+        Scene kitchen = OpenAdditive("Assets/Scenes/Kitchen.unity", out bool kitchenWasLoaded);
+        Scene previousActive = SceneManager.GetActiveScene();
+        Object previousSelection = Selection.activeObject;
+
+        // the shared building (Map prefab) sits at a different position in each scene: move the copies by the same amount
+        Vector3 offset = Vector3.zero;
+        Quaternion turn = Quaternion.identity;
+        Transform hallwayMap = FindRootTransform(hallway, "Map"), kitchenMap = FindRootTransform(kitchen, "Map");
+        if (hallwayMap != null && kitchenMap != null)
+        {
+            turn = kitchenMap.rotation * Quaternion.Inverse(hallwayMap.rotation);
+            offset = kitchenMap.position - turn * hallwayMap.position;
+        }
+        else Debug.LogWarning("[GameLoopSetup] no 'Map' in Hallway or Kitchen, the copied doors keep their Hallway position");
+
+        // the Kitchen's own hold ring (the one the player uses) and HintText
+        UnityEngine.UI.Image kitchenHoldRing = null;
+        TMPro.TMP_Text kitchenHint = null;
+        foreach (GameObject root in kitchen.GetRootGameObjects())
+        {
+            foreach (PlayerCameraPointerScript pointer in root.GetComponentsInChildren<PlayerCameraPointerScript>(true))
+                if (kitchenHoldRing == null) kitchenHoldRing = pointer.holdRing;
+            foreach (UnityEngine.UI.Image img in root.GetComponentsInChildren<UnityEngine.UI.Image>(true))
+                if (kitchenHoldRing == null && img.name == "HoldRing") kitchenHoldRing = img;
+            foreach (TMPro.TMP_Text t in root.GetComponentsInChildren<TMPro.TMP_Text>(true))
+                if (kitchenHint == null && t.name == "HintText") kitchenHint = t;
+        }
+        Debug.Log("[GameLoopSetup] Kitchen HoldRing = " + (kitchenHoldRing ? kitchenHoldRing.name : "NOT FOUND")
+                  + ", HintText = " + (kitchenHint ? kitchenHint.name : "NOT FOUND"));
+
+        foreach (string doorName in DoorsToCopy)
+        {
+            // old copy goes first, so running again does not stack doors
+            foreach (GameObject root in kitchen.GetRootGameObjects())
+                if (root.name == doorName) Object.DestroyImmediate(root);
+
+            GameObject original = null;
+            foreach (GameObject root in hallway.GetRootGameObjects())
+                if (root.name == doorName) original = root;
+            if (original == null)
+            {
+                Debug.LogWarning("[GameLoopSetup] no '" + doorName + "' in Hallway to copy");
+                continue;
+            }
+
+            // pasteboard duplicate keeps the prefab connection and overrides
+            SceneManager.SetActiveScene(hallway);
+            Selection.activeGameObject = original;
+            Unsupported.DuplicateGameObjectsUsingPasteboard();
+            GameObject copy = Selection.activeGameObject;
+            if (copy == null || copy == original)
+            {
+                Debug.LogWarning("[GameLoopSetup] could not duplicate " + doorName);
+                continue;
+            }
+            copy.name = doorName;
+            SceneManager.MoveGameObjectToScene(copy, kitchen);
+            copy.transform.SetPositionAndRotation(turn * original.transform.position + offset, turn * original.transform.rotation);
+
+            foreach (SceneDoor door in copy.GetComponentsInChildren<SceneDoor>(true))
+            {
+                // references to Hallway objects cannot cross scenes: point them at the Kitchen's own PlayerUI
+                SerializedObject so = new SerializedObject(door);
+                so.FindProperty("holdRing").objectReferenceValue = kitchenHoldRing;
+                so.FindProperty("promptText").objectReferenceValue = kitchenHint;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                ClockOutDoor clockOut = door.GetComponent<ClockOutDoor>();
+                if (clockOut != null) Object.DestroyImmediate(clockOut, true);
+            }
+            Debug.Log("[GameLoopSetup] copied Hallway/" + doorName + " into Kitchen at " + copy.transform.position);
+        }
+
+        if (previousActive.IsValid() && previousActive.isLoaded) SceneManager.SetActiveScene(previousActive);
+        Selection.activeObject = previousSelection;
+
+        EditorSceneManager.MarkSceneDirty(kitchen);
+        EditorSceneManager.SaveScene(kitchen);
+        if (!kitchenWasLoaded) EditorSceneManager.CloseScene(kitchen, true);
+        if (!hallwayWasLoaded) EditorSceneManager.CloseScene(hallway, true);
+    }
+
+    private static Transform FindRootTransform(Scene scene, string name)
+    {
+        foreach (GameObject root in scene.GetRootGameObjects())
+            if (root.name == name) return root.transform;
+        return null;
+    }
+
+    private static Scene OpenAdditive(string path, out bool wasLoaded)
+    {
+        Scene open = SceneManager.GetSceneByPath(path);
+        wasLoaded = open.IsValid() && open.isLoaded;
+        return wasLoaded ? open : EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
     }
 
     private static bool SetupSpawnPoint(Scene scene, SpawnRule rule)

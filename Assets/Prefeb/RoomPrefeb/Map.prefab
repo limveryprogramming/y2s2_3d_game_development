@@ -29,6 +29,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 1892029508883550188}
   - {fileID: 8855930721935244445}
   - {fileID: 5850946592029972343}
   - {fileID: 7243483896670859859}
@@ -984,6 +985,68 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 300.68268, y: 279.22174, z: 300.68268}
   m_Center: {x: 0, y: -0.000022888184, z: 0}
+--- !u!1001 &2146932436782737415
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 277800965296327858}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 7a2b0b1937fdc9347a57fd142331daa2, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 2.38
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a2b0b1937fdc9347a57fd142331daa2, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -2.2909503
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a2b0b1937fdc9347a57fd142331daa2, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -19.869999
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a2b0b1937fdc9347a57fd142331daa2, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a2b0b1937fdc9347a57fd142331daa2, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a2b0b1937fdc9347a57fd142331daa2, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a2b0b1937fdc9347a57fd142331daa2, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a2b0b1937fdc9347a57fd142331daa2, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a2b0b1937fdc9347a57fd142331daa2, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a2b0b1937fdc9347a57fd142331daa2, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 7a2b0b1937fdc9347a57fd142331daa2, type: 3}
+      propertyPath: m_Name
+      value: hallwayImproved
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 7a2b0b1937fdc9347a57fd142331daa2, type: 3}
+--- !u!4 &1892029508883550188 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 7a2b0b1937fdc9347a57fd142331daa2, type: 3}
+  m_PrefabInstance: {fileID: 2146932436782737415}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &2155911200031426017
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2439,12 +2502,24 @@ PrefabInstance:
       value: 2147483647
       objectReference: {fileID: 0}
     - target: {fileID: 4322407379532214093, guid: 65ef91411d99daf4cad4c7bfa35f180d, type: 3}
+      propertyPath: lockMode
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4322407379532214093, guid: 65ef91411d99daf4cad4c7bfa35f180d, type: 3}
+      propertyPath: startLocked
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4322407379532214093, guid: 65ef91411d99daf4cad4c7bfa35f180d, type: 3}
       propertyPath: targetScene
-      value: Hallway
+      value: FreezerRoom
+      objectReference: {fileID: 0}
+    - target: {fileID: 4322407379532214093, guid: 65ef91411d99daf4cad4c7bfa35f180d, type: 3}
+      propertyPath: lockAfterLeft
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4322407379532214093, guid: 65ef91411d99daf4cad4c7bfa35f180d, type: 3}
       propertyPath: openFromStage
-      value: 0
+      value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 4431254089148895829, guid: 65ef91411d99daf4cad4c7bfa35f180d, type: 3}
       propertyPath: startLocked
