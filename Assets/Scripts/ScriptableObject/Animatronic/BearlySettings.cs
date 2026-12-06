@@ -1,0 +1,30 @@
+using UnityEngine;
+
+// summary
+// Bearly's door rules. How he waits / attacks comes from his PhaseAttackSettings asset;
+// the door itself is a scene object and stays on BearlyAnimatronic.
+[CreateAssetMenu(fileName = "BearlySettings", menuName = "Game/Animatronic/Bearly Settings")]
+public class BearlySettings : ScriptableObject
+{
+    [Tooltip("How long the player must keep the door fully closed (without letting go) to make Bearly leave.")]
+    [Min(0f)]
+    [SerializeField] private float holdToDefendSeconds = 2f;
+
+    [Header("Appear In The Dark")]
+    [Tooltip("Lights stay off this long while he moves to the attack point. 0 = no blackout.")]
+    [Min(0f)]
+    [SerializeField] private float lightsOffSeconds = 1.5f;
+
+    [Tooltip("Turn to face the player when he shows up at the door.")]
+    [SerializeField] private bool facePlayer = true;
+    [Tooltip("Keep turning toward the player while he stands at the door.")]
+    [SerializeField] private bool keepFacingPlayer = true;
+    [Tooltip("Extra turn (degrees) if the model's front is not its blue Z axis.")]
+    [SerializeField] private float faceYawOffset = 0f;
+
+    public float HoldToDefendSeconds { get { return holdToDefendSeconds; } }
+    public float LightsOffSeconds { get { return lightsOffSeconds; } }
+    public bool FacePlayer { get { return facePlayer; } }
+    public bool KeepFacingPlayer { get { return keepFacingPlayer; } }
+    public float FaceYawOffset { get { return faceYawOffset; } }
+}

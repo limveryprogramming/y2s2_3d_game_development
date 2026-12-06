@@ -23,41 +23,30 @@ using UnityEngine;
 // 3. (Optional) Override OnDefenseFailed() if failing should do something other than a jumpscare.
 //    If it does not end the game, call EndAttack() at the end so the animatronic starts its cooldown.
 //
+// 4. Create (or reuse) a Phase Attack Settings asset and drag it into Attack Settings.
+//
 // Walk mode needs a NavMeshAgent. Teleport mode does not.
 [RequireComponent(typeof(AnimatronicDice))]
 public abstract class AnimatronicPhaseLogic : AnimatronicBase
 {
     private enum Phase { Waiting, Approaching, Attacking, Cooldown, Failed }
 
-    [Header("Cooldown")]
-    [SerializeField] private float cooldownDuration = 3f;   // wait time after the player defends
+    [Header("Phase Attack")]
+    [Tooltip("How this animatronic waits and attacks (Create > Game > Animatronic > Phase Attack Settings).\n" +
+             "Several animatronics can share one asset.")]
+    [SerializeField] private PhaseAttackSettings attackSettings;
 
-    [Header("Move Cooldown")]
-    [Tooltip("After every move to a new point (rest -> approach point) it does NOT roll the dice for this many seconds.")]
-    [Min(0f)]
-    [SerializeField] private float moveCooldownSeconds = 5f;
+    [Tooltip("Walk mode: where it walks to (empty = the player). Scene object, so it stays here.")]
+    [SerializeField] private Transform moveTarget;
 
-    [Header("Attack")]
-    // true  = teleport to the attack start point and stay there (no NavMesh needed)
-    // false = walk toward the move target with the NavMeshAgent
-    [SerializeField] private bool teleportToAttack = false;
-    [SerializeField] private float attackDuration = 8f;     // teleport mode: how long it stays before the defense check
-
-    [Tooltip("Teleport mode: after Attack Duration it does NOT check right away. It rolls the dice every Roll Interval " +
-             "and only breaks in (defense check) when a roll passes. So the time at the door is Attack Duration + random.")]
-    [SerializeField] private bool rollToBreakIn = false;
-    [SerializeField] private bool returnToSpawnWhenDefended = true;
-
-    [Header("Walk Mode Only")]
-    [SerializeField] private Transform moveTarget;      // where it walks to (empty = the player)
-    [SerializeField] private float moveSpeed = 3f;
-    [SerializeField] private float arriveDistance = 1.5f;   // how close it must get before the defense check
-    [SerializeField] private float repathInterval = 0.2f;
+    protected PhaseAttackSettings AttackSettings
+    {
+        get { return attackSettings; }
+    }
 
     protected AnimatronicDice Dice { get; private set; }
     private Phase phase = Phase.Waiting;
     private float timer;
-    private float repathTimer;
     private int stopIndex;      // which stop it is standing at (0 = approach point, or check point if there is no approach)
 
     // Each animatronic decides what "defense" means.
@@ -91,10 +80,10 @@ public abstract class AnimatronicPhaseLogic : AnimatronicBase
     protected void EndAttack()
     {
         Dice.ResetGuarantee();   // the attack is over, refresh the guarantee countdown
-        if (returnToSpawnWhenDefended) TeleportTo(RestPosition);   // rest point if it has one, otherwise its start position
+        if (attackSettings.ReturnToSpawnWhenDefended) TeleportTo(RestPosition);   // rest point if it has one, otherwise its start position
 
         phase = Phase.Cooldown;
-        timer = cooldownDuration;
+        timer = attackSettings.CooldownDuration;
     }
 
     // Teleport mode: give the current attack more time (e.g. Bearly's lights-off moment before he shows up)
@@ -114,7 +103,9 @@ public abstract class AnimatronicPhaseLogic : AnimatronicBase
         base.Awake();
         Dice = GetComponent<AnimatronicDice>();
 
-        if (!teleportToAttack && Agent == null)
+        if (!RequireSettings(attackSettings, "Attack Settings")) return;
+
+        if (!attackSettings.TeleportToAttack && !Mover.HasAgent)
             Debug.LogError(name + ": walk mode needs a NavMeshAgent. Add one, or tick Teleport To Attack.", this);
     }
 
@@ -146,7 +137,7 @@ public abstract class AnimatronicPhaseLogic : AnimatronicBase
                 break;
 
             case Phase.Attacking:
-                if (teleportToAttack) UpdateTeleportAttack();
+                if (attackSettings.TeleportToAttack) UpdateTeleportAttack();
                 else UpdateWalkAttack();
                 break;
         }
@@ -188,11 +179,12 @@ public abstract class AnimatronicPhaseLogic : AnimatronicBase
     {
         phase = Phase.Approaching;
         stopIndex = index;
-        timer = moveCooldownSeconds > 0f ? moveCooldownSeconds : Dice.RollInterval;   // no rolling right after moving
+        float moveCooldown = attackSettings.MoveCooldownSeconds;
+        timer = moveCooldown > 0f ? moveCooldown : Dice.RollInterval;   // no rolling right after moving
         StopMovement();
         TeleportTo(position);
         Dice.ResetGuarantee();   // the guarantee countdown starts again for the next roll
-        Dice.Log("moved to the approach point, no rolling for " + moveCooldownSeconds + "s, then rolls to move on");
+        Dice.Log("moved to the approach point, no rolling for " + moveCooldown + "s, then rolls to move on");
         OnApproachStarted();
     }
 
@@ -215,10 +207,10 @@ public abstract class AnimatronicPhaseLogic : AnimatronicBase
         phase = Phase.Attacking;
         Dice.Log("attack starts");
 
-        if (teleportToAttack)
+        if (attackSettings.TeleportToAttack)
         {
             TeleportTo(AttackPosition);
-            timer = attackDuration;
+            timer = attackSettings.AttackDuration;
             Dice.ResetGuarantee();   // the guarantee counts from the start of this attack
         }
         else
@@ -226,9 +218,7 @@ public abstract class AnimatronicPhaseLogic : AnimatronicBase
             // if this animatronic has an attack start point, it appears there before walking
             if (Points != null && Points.HasAttackStartPoint) TeleportTo(AttackStartPosition);
 
-            repathTimer = 0f;
-            if (Agent != null) Agent.speed = moveSpeed;
-            StartMovement();
+            Mover.Go(attackSettings.MoveSpeed);
         }
 
         OnAttackStarted();
@@ -247,7 +237,7 @@ public abstract class AnimatronicPhaseLogic : AnimatronicBase
         timer -= Time.deltaTime;
         if (timer > 0f) return;
 
-        if (!rollToBreakIn)
+        if (!attackSettings.RollToBreakIn)
         {
             CheckDefense();
             return;
@@ -267,28 +257,14 @@ public abstract class AnimatronicPhaseLogic : AnimatronicBase
     // walk mode: walk toward the target until close enough
     private void UpdateWalkAttack()
     {
-        if (Agent == null) return;
-
         Vector3 target = moveTarget != null ? moveTarget.position : Player.position;
-
-        // refresh the destination every now and then
-        repathTimer -= Time.deltaTime;
-        if (repathTimer <= 0f)
-        {
-            repathTimer = repathInterval;
-            if (Agent.isOnNavMesh) Agent.SetDestination(target);
-        }
-
-        // arrived? (ignore height difference)
-        Vector3 offset = target - transform.position;
-        offset.y = 0f;
-        if (offset.magnitude <= arriveDistance) CheckDefense();
+        Mover.MoveTowards(target, attackSettings.RepathInterval);
+        if (Mover.IsNear(target, attackSettings.ArriveDistance)) CheckDefense();
     }
 
     private void CheckDefense()
     {
-        StopMovement();
-        if (Agent != null && Agent.isOnNavMesh) Agent.velocity = Vector3.zero;
+        Mover.Halt();
 
         if (IsDefenseSuccessful())
         {

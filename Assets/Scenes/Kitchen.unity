@@ -4680,36 +4680,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7cc9ec882b755254eae8f33e010a6a7b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KeyKeyAnimatronic
+  profile: {fileID: 11400000, guid: 7105a16adb3185b4bbb3c2651637a29b, type: 2}
   animator: {fileID: 0}
   activateOnStart: 1
   navMeshSnapDistance: 5
-  orderSteps:
-  - {fileID: 11400000, guid: 7b3d3425bb0cad6499a9a4193c526291, type: 2}
-  - {fileID: 11400000, guid: 85ce7d5e60e550046ae801c26b256e4f, type: 2}
-  onlyDuringCookObjective: 1
-  editorTestStartAtCook: 0
-  repeatOrders: 0
-  nextOrderDelay: 10
-  tipRepeatSeconds: 20
-  facePlayerSpeed: 3
-  punishEnabled: 0
-  maxAnger: 3
-  angerCooldown: 1.5
-  maxIdleSeconds: 90
-  minIdleSeconds: 30
-  deadlineSecondsBefore6AM: 1
-  chaseSpeed: 4.5
-  catchDistance: 1.5
-  repathInterval: 0.2
-  calmColor: {r: 1, g: 1, b: 1, a: 1}
-  angryColor: {r: 1, g: 0, b: 0, a: 1}
+  snapTeleportToFloor: 1
+  settings: {fileID: 11400000, guid: 6836ab242d08e3b4699911aacbfdd53f, type: 2}
   voice: {fileID: 0}
-  tipClip: {fileID: 0}
-  angryClip: {fileID: 0}
-  happyClip: {fileID: 0}
-  chaseClip: {fileID: 0}
-  jumpscareClip: {fileID: 0}
-  pitchRange: {x: 0.9, y: 1.1}
+  editorTestStartAtCook: 0
 --- !u!1 &2125566048
 GameObject:
   m_ObjectHideFlags: 0
@@ -5064,9 +5042,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1e09f70a63655504fa8da3bfe20574b7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AnimatronicDice
-  level: 10
-  rollInterval: 5
-  guaranteeSeconds: 20
   showDebugLog: 1
 --- !u!195 &7300000002
 NavMeshAgent:

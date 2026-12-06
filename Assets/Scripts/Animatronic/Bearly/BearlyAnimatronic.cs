@@ -19,29 +19,19 @@ using UnityEngine;
 // Setup on the Bearly object:
 // - AnimatronicPoints: Rest Point = bearlySpawnpoint, Approach Point = bearlyApproachpoint (optional),
 //                      Attack Start Point = bearlyAttackpoint, Check Point = bearlyCheckpoint
-// - AnimatronicDice:   level / roll interval / start delay
-// - This script:       tick Teleport To Attack. Door can stay empty: it finds the AnimatronicDoor in the scene.
-//                      Face Yaw Offset: if the model looks sideways when it faces the player, turn it here (90 / -90 / 180).
+// - Profile (AnimatronicProfile_Bearly): level / roll interval / start delay
+// - Attack Settings (PhaseAttack_Bearly): Teleport To Attack ticked, Attack Duration...
+// - Settings (BearlySettings): hold time, blackout, facing.
+//   Face Yaw Offset: if the model looks sideways when it faces the player, turn it here (90 / -90 / 180).
+// - Door can stay empty: it finds the AnimatronicDoor in the scene.
 public class BearlyAnimatronic : AnimatronicPhaseLogic
 {
     [Header("Bearly")]
+    [Tooltip("Bearly's door rules (Create > Game > Animatronic > Bearly Settings).")]
+    [SerializeField] private BearlySettings settings;
+
+    [Tooltip("Scene object. Empty = the AnimatronicDoor in this scene is found automatically.")]
     [SerializeField] private AnimatronicDoor door;
-
-    [Tooltip("How long the player must keep the door fully closed (without letting go) to make Bearly leave.")]
-    [SerializeField] private float holdToDefendSeconds = 2f;
-
-    [Header("Appear In The Dark")]
-    [Tooltip("When he goes from the check point to the attack point the room lights are off this long; " +
-             "he shows up (and jumpscares) when they come back. 0 = no blackout.")]
-    [Min(0f)]
-    [SerializeField] private float lightsOffSeconds = 1.5f;
-
-    [Tooltip("Turn to face the player when he shows up at the door.")]
-    [SerializeField] private bool facePlayer = true;
-    [Tooltip("Keep turning toward the player while he stands at the attack point.")]
-    [SerializeField] private bool keepFacingPlayer = true;
-    [Tooltip("Extra turn (degrees) if the model's front is not its blue Z axis.")]
-    [SerializeField] private float faceYawOffset = 0f;
 
     public event Action LightsOut;      // the lights just went off (sound: power cut / footsteps)
     public event Action Revealed;       // the lights are back and Bearly is at the attack point (sound: sting)
@@ -50,14 +40,10 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
     private Coroutine revealRoutine;
     private bool standingAtDoor;        // revealed at the attack point, pushing
 
-    public override AnimatronicId Id
-    {
-        get { return AnimatronicId.Bearly; }
-    }
-
     protected override void Awake()
     {
         base.Awake();
+        if (!RequireSettings(settings, "Bearly Settings")) return;
         renderers = GetComponentsInChildren<Renderer>();
         // Bearly is a prefab and the door is a scene object, so the prefab cannot keep a reference to it.
         // If nothing is assigned on the scene instance, find the AnimatronicDoor in the current scene.
@@ -82,11 +68,11 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
     protected override void OnAttackStarted()
     {
         SetVisible(true);
-        if (facePlayer) FacePlayer();
+        if (settings.FacePlayer) FacePlayer();
         standingAtDoor = true;
 
-        if (door != null) door.BeginPush(holdToDefendSeconds);
-        Dice.Log("at the check point, checking the door. Hold it closed for " + holdToDefendSeconds + "s!");
+        if (door != null) door.BeginPush(settings.HoldToDefendSeconds);
+        Dice.Log("at the check point, checking the door. Hold it closed for " + settings.HoldToDefendSeconds + "s!");
     }
 
     // failed: lights off, in the dark to the attack point, lights on -> jumpscare
@@ -98,7 +84,7 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
         LightsOut?.Invoke();
 
         TeleportTo(AttackStartPosition);
-        yield return new WaitForSeconds(lightsOffSeconds);
+        yield return new WaitForSeconds(settings.LightsOffSeconds);
 
         RoomBlackout.Set(false);
         revealRoutine = null;
@@ -111,14 +97,14 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
     {
         TeleportTo(AttackStartPosition);
         SetVisible(true);
-        if (facePlayer) FacePlayer();
+        if (settings.FacePlayer) FacePlayer();
         Revealed?.Invoke();
     }
 
     protected override void Tick()
     {
         base.Tick();
-        if (standingAtDoor && facePlayer && keepFacingPlayer) FacePlayer();
+        if (standingAtDoor && settings.FacePlayer && settings.KeepFacingPlayer) FacePlayer();
     }
 
     // leave as soon as the player has held the door closed long enough
@@ -137,7 +123,7 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
 
         if (defended)
         {
-            Dice.Log("the door was held closed for " + holdToDefendSeconds + "s -> leaving");
+            Dice.Log("the door was held closed for " + settings.HoldToDefendSeconds + "s -> leaving");
             return true;
         }
 
@@ -156,7 +142,7 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
     protected override void OnDefenseFailed()
     {
         StopReveal();
-        if (lightsOffSeconds > 0f)
+        if (settings.LightsOffSeconds > 0f)
         {
             revealRoutine = StartCoroutine(AttackInTheDark());
             return;
@@ -204,16 +190,17 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
         dir.y = 0f;
         if (dir.sqrMagnitude < 0.0001f) return;
 
-        transform.rotation = Quaternion.LookRotation(dir) * Quaternion.Euler(0f, faceYawOffset, 0f);
+        transform.rotation = Quaternion.LookRotation(dir) * Quaternion.Euler(0f, settings.FaceYawOffset, 0f);
     }
 
     private bool HasHeldLongEnough()
     {
-        return door != null && door.HeldClosedTime >= holdToDefendSeconds;
+        return door != null && door.HeldClosedTime >= settings.HoldToDefendSeconds;
     }
 
     private void SetVisible(bool visible)
     {
+        if (renderers == null) return;
         foreach (Renderer r in renderers)
         {
             if (r != null) r.enabled = visible;

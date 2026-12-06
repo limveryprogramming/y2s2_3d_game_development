@@ -16,6 +16,14 @@ public static class AudioListenerGuard
         SceneManager.sceneLoaded += HandleSceneLoaded;
     }
 
+    // With "Enter Play Mode Options > Reload Scene" off, sceneLoaded does NOT fire for the scene that is
+    // already open when Play is pressed, so check it here too.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void CheckFirstScene()
+    {
+        HandleSceneLoaded(SceneManager.GetActiveScene(), LoadSceneMode.Single);
+    }
+
     private static void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         AudioListener[] listeners = Object.FindObjectsByType<AudioListener>(FindObjectsInactive.Exclude);

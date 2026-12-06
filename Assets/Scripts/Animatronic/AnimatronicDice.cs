@@ -2,6 +2,8 @@ using UnityEngine;
 
 // Holds an animatronic's level and rolls the dice for it.
 // Add it to any animatronic that uses the dice system.
+// The numbers (default level, roll interval, guarantee, start delay) come from the animatronic's
+// AnimatronicProfile asset, so every scene uses the same values.
 // Level 0 = never moves (good for "off" in custom night).
 // Higher level = the dice passes more often.
 // Guarantee: if the animatronic has not been allowed to move for a while,
@@ -10,22 +12,21 @@ using UnityEngine;
 // so the player gets a moment before anything can happen. The guarantee does not count during it.
 public class AnimatronicDice : MonoBehaviour
 {
-    private const int DiceMin = 1;
-    private const int DiceMax = 21;
+    public const int DiceMin = 1;
+    public const int DiceMax = 21;
 
-    [Range(0, 21)]
-    [SerializeField] private int level = 10;
-    [SerializeField] private float rollInterval = 5f;       // seconds between rolls
-
-    [Tooltip("Guaranteed move after this many seconds without one. 0 = no guarantee.")]
-    [SerializeField] private float guaranteeSeconds = 20f;
-
-    [Tooltip("Idle time when the room starts: for this many seconds every roll fails and the animatronic cannot act. 0 = none.")]
-    [Min(0f)]
-    [SerializeField] private float startDelaySeconds = 8f;
+    // used only if the animatronic has no profile (an error is logged by AnimatronicBase)
+    private const float FallbackRollInterval = 5f;
 
     [Tooltip("Print dice rolls and animatronic actions to the Console.")]
     [SerializeField] private bool showDebugLog = true;
+
+    private AnimatronicProfile profile;
+    private bool profileLoaded;
+    private int level;
+    private float rollInterval = FallbackRollInterval;
+    private float guaranteeSeconds;
+    private float startDelaySeconds;
 
     private float timeSinceReset;
     private float idleLeft;
@@ -54,12 +55,34 @@ public class AnimatronicDice : MonoBehaviour
 
     public int Level
     {
-        get { return level; }
+        get { LoadProfile(); return level; }
     }
 
     public float RollInterval
     {
         get { return rollInterval; }
+    }
+
+    private void Awake()
+    {
+        LoadProfile();
+    }
+
+    // Read the numbers from the profile once. Also called by SetLevel, because the level manager can set the
+    // level of an inactive animatronic before its Awake runs; the level it set must not be overwritten.
+    private void LoadProfile()
+    {
+        if (profileLoaded) return;
+        profileLoaded = true;
+
+        AnimatronicBase body = GetComponent<AnimatronicBase>();
+        profile = body != null ? body.Profile : null;
+        if (profile == null) return;
+
+        level = profile.DefaultLevel;
+        rollInterval = profile.RollInterval;
+        guaranteeSeconds = profile.GuaranteeSeconds;
+        startDelaySeconds = profile.StartDelaySeconds;
     }
 
     private void OnEnable()
@@ -99,6 +122,7 @@ public class AnimatronicDice : MonoBehaviour
     // Change the level from outside (custom night menu, night manager...)
     public void SetLevel(int newLevel)
     {
+        LoadProfile();
         level = Mathf.Clamp(newLevel, 0, DiceMax);
     }
 

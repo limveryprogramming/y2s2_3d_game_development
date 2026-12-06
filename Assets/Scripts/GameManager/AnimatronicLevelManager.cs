@@ -113,6 +113,7 @@ public class AnimatronicLevelManager : MonoBehaviour
         foreach (AnimatronicBase body in bodies)
         {
             if (body.gameObject.scene != gameObject.scene) continue;
+            if (!body.HasProfile) continue;     // AnimatronicBase already logged the missing profile
 
             AnimatronicDice dice = body.GetComponent<AnimatronicDice>();
             if (dice == null || targets.ContainsKey(dice)) continue;
