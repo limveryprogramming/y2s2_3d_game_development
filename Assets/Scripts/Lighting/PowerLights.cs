@@ -9,6 +9,10 @@ using UnityEngine;
 // - Turn Off step (after 6 AM): the lights start bright and dim together with the charge while the lever is pulled
 //   down (they come back up if the charge recovers), still flickering now and then. At 0% they stay at Off Multiplier.
 //   Coming back to the room later shows the right brightness right away.
+// - Jumpscare (any animatronic's Jumpscared event): the lights flicker hard and fast (Jumpscare Flicker > Duration)
+//   (also during a blackout), then stay at End Multiplier until the scene changes (fail / restart).
+//   Each light flickers on its own (own timing, own brightness, stops at a slightly different moment),
+//   so several lamps in one room never strobe in sync.
 //
 // It only reads the devices (IsCharging, IsFullyCharged, IsTurningOff, ChargePercent), the device does not know about it.
 // Put it on any object in the StoreRoom (for example StoreRoomManager).
@@ -46,6 +50,10 @@ public class PowerLights : MonoBehaviour
              "the lights go from Bright Multiplier to this, following the charge (and back up if the charge recovers).")]
     [SerializeField] private float offMultiplier = 0.25f;
 
+    [Header("Jumpscare")]
+    [Tooltip("The strobe when an animatronic jumpscares the player (each light flickers on its own).")]
+    [SerializeField] private JumpscareFlicker jumpscareFlicker = new JumpscareFlicker();
+
     private float[] baseIntensity;
     private float level = 1f;          // current brightness multiplier
     private float stepTimer;
@@ -53,6 +61,8 @@ public class PowerLights : MonoBehaviour
     private float burstLeft;           // seconds left in the current flicker burst
     private bool wasPulling;
     private bool blackout;             // RoomBlackout: every light off until it ends
+    private bool jumpscared;           // a jumpscare happened: these lights are no longer driven by the power
+    private AnimatronicBase[] animatronics;
 
     private void Awake()
     {
@@ -67,23 +77,51 @@ public class PowerLights : MonoBehaviour
         }
 
         if (lights.Length == 0) Debug.LogWarning(name + ": PowerLights found no lights to control.", this);
+
+        animatronics = FindObjectsByType<AnimatronicBase>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+    }
+
+    private void OnEnable()
+    {
+        foreach (AnimatronicBase a in animatronics)
+        {
+            if (a != null) a.Jumpscared += HandleJumpscare;
+        }
     }
 
     private void OnDisable()
     {
+        foreach (AnimatronicBase a in animatronics)
+        {
+            if (a != null) a.Jumpscared -= HandleJumpscare;
+        }
         Apply(1f);
+    }
+
+    private void HandleJumpscare()
+    {
+        if (!jumpscareFlicker.IsEnabled || jumpscared) return;
+        jumpscared = true;
+        jumpscareFlicker.Begin(lights.Length);
     }
 
     // RoomBlackout: lights fully off, and straight back to the right level when it ends
     public void SetBlackout(bool on)
     {
         blackout = on;
+        if (jumpscared) return;     // the jumpscare flicker owns the lights now
         Apply(on ? 0f : TargetLevel(out _));
     }
 
     // The devices are read every frame (no events), so a reloaded room (device already full / off) is right at once.
     private void Update()
     {
+        if (jumpscared)
+        {
+            jumpscareFlicker.Tick(lights, baseIntensity, Time.deltaTime);
+            return;
+        }
+
         if (blackout) return;
 
         bool pulling = AnyDevicePulling();
@@ -153,6 +191,7 @@ public class PowerLights : MonoBehaviour
         return true;
     }
 
+    // fast, violent strobe (from black to over-bright), then the lights stay low until the scene changes
     private bool AnyDevicePulling()
     {
         foreach (ElectricDevice d in devices)
