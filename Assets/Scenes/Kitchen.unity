@@ -1900,6 +1900,10 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8283268307626667037, guid: c48d855b483fe234e9ba3cb1f6caf7a6, type: 3}
+      propertyPath: targetScene
+      value: FreezerRoom
+      objectReference: {fileID: 0}
+    - target: {fileID: 8283268307626667037, guid: c48d855b483fe234e9ba3cb1f6caf7a6, type: 3}
       propertyPath: lockAfterLeft
       value: 1
       objectReference: {fileID: 0}

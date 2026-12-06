@@ -19,7 +19,8 @@ using UnityEngine.SceneManagement;
 //
 // Tools > Game Loop > Setup Night Flow Scenes
 //   Sets every door of the night flow from the DoorRules table (target scene + lock), e.g.
-//   Hallway: HallwayDoor -> StoreRoom (+ ClockOutDoor for task 5), KitchenDoor -> Kitchen after the power is on;
+//   Hallway: StoreRoomDoor -> StoreRoom, KitchenDoor -> Kitchen after the power is on,
+//            LeaveDoor = clock out (ClockOutDoor, task 5) -> MainMenu save slots;
 //   StoreRoom exit -> Hallway; Kitchen -> FreezerRoom once a night (Lock After Left); FreezerRoom exit -> Kitchen.
 //
 // Tools > Game Loop > Run All
@@ -45,6 +46,7 @@ public static class GameLoopSetup
 
     // Run once automatically when this file exists in the project root (deleted after the run)
     private const string AutoRunFlag = "RunGameLoopSetup.flag";
+    private const string DoorsOnlyFlag = "RunGameLoopDoors.flag";
 
     [MenuItem("Tools/Game Loop/Setup Bearly Model")]
     private static void BearlyMenu() { if (NotPlaying()) SetupBearlyModel(); }
@@ -64,13 +66,15 @@ public static class GameLoopSetup
     [InitializeOnLoadMethod]
     private static void AutoRun()
     {
-        if (!File.Exists(AutoRunFlag) || Application.isBatchMode) return;
+        bool all = File.Exists(AutoRunFlag), doors = File.Exists(DoorsOnlyFlag);
+        if ((!all && !doors) || Application.isBatchMode) return;
         EditorApplication.delayCall += () =>
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling) return;
             File.Delete(AutoRunFlag);
+            File.Delete(DoorsOnlyFlag);
             Debug.Log("[GameLoopSetup] auto run started");
-            try { RunAll(); }
+            try { if (all) RunAll(); else SetupNightFlowScenes(); }
             catch (System.Exception e) { Debug.LogException(e); }
             Debug.Log("[GameLoopSetup] auto run finished");
         };
@@ -341,19 +345,30 @@ public static class GameLoopSetup
 
     private static readonly DoorRule[] DoorRules =
     {
-        // Hallway: task 1 store room (always open, also the clock-out door), kitchen after the power is on
-        new DoorRule { scene = "Hallway", door = "HallwayDoor", target = "StoreRoom", mode = SceneDoor.LockMode.ByObjective, openFrom = ObjectiveStage.GoToStoreRoom, clockOut = true },
+        // Hallway: StoreRoomDoor -> StoreRoom (always open), Kitchen after the power is on
+        new DoorRule { scene = "Hallway", door = "StoreRoomDoor", target = "StoreRoom", mode = SceneDoor.LockMode.ByObjective, openFrom = ObjectiveStage.GoToStoreRoom },
         new DoorRule { scene = "Hallway", door = "KitchenDoor", target = "Kitchen", mode = SceneDoor.LockMode.ByObjective, openFrom = ObjectiveStage.GetFood },
         new DoorRule { scene = "Hallway", door = "Freezer", target = "FreezerRoom", mode = SceneDoor.LockMode.ByObjective, openFrom = ObjectiveStage.GetFood, lockAfterLeft = true },
-        // Hallway decoration doors: stay locked
+        // Hallway LeaveDoor: task 5, clock out -> CLOCK OUT card -> MainMenu save slots. Locked until the power is turned off.
+        new DoorRule { scene = "Hallway", door = "LeaveDoor", target = "MainMenu", mode = SceneDoor.LockMode.ByObjective, openFrom = ObjectiveStage.Exit, clockOut = true },
+        // Hallway decoration door: stays locked
         new DoorRule { scene = "Hallway", door = "ToiletDoor", target = "Hallway", mode = SceneDoor.LockMode.Manual, startLocked = true },
-        new DoorRule { scene = "Hallway", door = "StoreRoomDoor", target = "Hallway", mode = SceneDoor.LockMode.Manual, startLocked = true },
         // StoreRoom exit: StoreRoomManager locks it while the power is being turned on / off
         new DoorRule { scene = "StoreRoom", door = "DoorMiddlePoint", target = "Hallway", mode = SceneDoor.LockMode.Manual },
         // Kitchen -> FreezerRoom (the door in the Map prefab), once a night
         new DoorRule { scene = "Kitchen", door = "ToiletDoor", target = "FreezerRoom", mode = SceneDoor.LockMode.ByObjective, openFrom = ObjectiveStage.GetFood, lockAfterLeft = true },
         // FreezerRoom exit: opens when the bag is full (GetFood done -> Cook)
         new DoorRule { scene = "FreezerRoom", door = "DoorMiddlePoint", target = "Kitchen", mode = SceneDoor.LockMode.ByObjective, openFrom = ObjectiveStage.Cook },
+    };
+
+    // Where the player appears when coming back into a scene through a door (PlayerSpawnPoint).
+    // The point is turned to face away from that door, into the room.
+    private struct SpawnRule { public string scene, point, cameFrom, door; }
+
+    private static readonly SpawnRule[] SpawnRules =
+    {
+        new SpawnRule { scene = "Hallway", point = "ComeOutStoreRoomSpawnPoint", cameFrom = "StoreRoom", door = "StoreRoomDoor" },
+        new SpawnRule { scene = "Hallway", point = "ComeOutKitchenSpawnPoint", cameFrom = "Kitchen", door = "KitchenDoor" },
     };
 
     public static void SetupNightFlowScenes()
@@ -385,13 +400,25 @@ public static class GameLoopSetup
                 so.FindProperty("lockAfterLeft").boolValue = rule.lockAfterLeft;
                 changed |= so.ApplyModifiedPropertiesWithoutUndo();
 
-                if (rule.clockOut && door.GetComponent<ClockOutDoor>() == null)
+                ClockOutDoor clockOut = door.GetComponent<ClockOutDoor>();
+                if (rule.clockOut && clockOut == null)
                 {
                     door.gameObject.AddComponent<ClockOutDoor>();
                     changed = true;
                 }
+                else if (!rule.clockOut && clockOut != null)
+                {
+                    Object.DestroyImmediate(clockOut, true);
+                    changed = true;
+                }
                 Debug.Log("[GameLoopSetup] " + sceneName + "/" + rule.door + " -> " + rule.target + " (" + rule.mode
                           + (rule.mode == SceneDoor.LockMode.ByObjective ? " from " + rule.openFrom : rule.startLocked ? ", locked" : "") + ")");
+            }
+
+            foreach (SpawnRule rule in SpawnRules)
+            {
+                if (rule.scene != sceneName) continue;
+                changed |= SetupSpawnPoint(scene, rule);
             }
 
             if (changed)
@@ -402,6 +429,42 @@ public static class GameLoopSetup
             if (!wasLoaded) EditorSceneManager.CloseScene(scene, true);
         }
         Debug.Log("[GameLoopSetup] night flow doors ready (Kitchen -> Hallway exit is missing in the Kitchen scene)");
+    }
+
+    private static bool SetupSpawnPoint(Scene scene, SpawnRule rule)
+    {
+        Transform point = FindByName(scene, rule.point);
+        if (point == null)
+        {
+            Debug.LogWarning("[GameLoopSetup] " + scene.name + ": no object named '" + rule.point + "'");
+            return false;
+        }
+
+        PlayerSpawnPoint spawn = point.GetComponent<PlayerSpawnPoint>();
+        if (spawn == null) spawn = point.gameObject.AddComponent<PlayerSpawnPoint>();
+        SerializedObject so = new SerializedObject(spawn);
+        so.FindProperty("cameFromScene").stringValue = rule.cameFrom;
+        so.ApplyModifiedPropertiesWithoutUndo();
+
+        // face away from the door the player just came through
+        Transform door = FindByName(scene, rule.door);
+        if (door != null)
+        {
+            Vector3 away = point.position - door.position;
+            away.y = 0f;
+            if (away.sqrMagnitude > 0.01f) point.rotation = Quaternion.LookRotation(away.normalized, Vector3.up);
+        }
+        Debug.Log("[GameLoopSetup] " + scene.name + "/" + rule.point + ": spawn when coming from " + rule.cameFrom
+                  + ", facing " + point.eulerAngles.y.ToString("F0") + " deg");
+        return true;
+    }
+
+    private static Transform FindByName(Scene scene, string objectName)
+    {
+        foreach (GameObject go in scene.GetRootGameObjects())
+            foreach (Transform t in go.GetComponentsInChildren<Transform>(true))
+                if (t.name == objectName) return t;
+        return null;
     }
 
     // the SceneDoor on the object with this name (or on its children)

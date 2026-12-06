@@ -2440,7 +2440,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4322407379532214093, guid: 65ef91411d99daf4cad4c7bfa35f180d, type: 3}
       propertyPath: targetScene
-      value: FreezerRoom
+      value: Hallway
+      objectReference: {fileID: 0}
+    - target: {fileID: 4322407379532214093, guid: 65ef91411d99daf4cad4c7bfa35f180d, type: 3}
+      propertyPath: openFromStage
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4431254089148895829, guid: 65ef91411d99daf4cad4c7bfa35f180d, type: 3}
       propertyPath: startLocked
@@ -3958,6 +3962,7 @@ PrefabInstance:
     - {fileID: 9097659025980625031, guid: c39cec64f7918ae4893b1d7d135df6b9, type: 3}
     - {fileID: 4253173753448130511, guid: c39cec64f7918ae4893b1d7d135df6b9, type: 3}
     - {fileID: -2761545355268089552, guid: c39cec64f7918ae4893b1d7d135df6b9, type: 3}
+    - {fileID: -969468748510804784, guid: c39cec64f7918ae4893b1d7d135df6b9, type: 3}
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: c39cec64f7918ae4893b1d7d135df6b9, type: 3}
