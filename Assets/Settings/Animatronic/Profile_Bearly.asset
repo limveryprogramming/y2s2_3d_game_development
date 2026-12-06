@@ -15,6 +15,7 @@ MonoBehaviour:
   id: 1
   displayName: Bearly
   portrait: {fileID: 0}
+  jumpscareCamera: {fileID: 11400000, guid: e50f2088b4672914c91bd8c3d40d9934, type: 2}
   defaultLevel: 10
   rollInterval: 5
   guaranteeSeconds: 20

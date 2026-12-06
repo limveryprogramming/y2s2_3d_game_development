@@ -6801,6 +6801,18 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 4322407379532214093, guid: 65ef91411d99daf4cad4c7bfa35f180d, type: 3}
+      propertyPath: startLocked
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4322407379532214093, guid: 65ef91411d99daf4cad4c7bfa35f180d, type: 3}
+      propertyPath: targetScene
+      value: Hallway
+      objectReference: {fileID: 0}
+    - target: {fileID: 4322407379532214093, guid: 65ef91411d99daf4cad4c7bfa35f180d, type: 3}
+      propertyPath: openFromStage
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 6769462930964193024, guid: 65ef91411d99daf4cad4c7bfa35f180d, type: 3}
       propertyPath: m_LocalScale.x
       value: 0.91430485
@@ -7288,7 +7300,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1890832681436922120, guid: 4c475ca1ebba5d047b8f317528d7d082, type: 3}
       propertyPath: testNight
-      value: 4
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1890832681436922120, guid: 4c475ca1ebba5d047b8f317528d7d082, type: 3}
       propertyPath: animatronics.Array.size
@@ -8517,10 +8529,11 @@ MonoBehaviour:
   nightManager: {fileID: 1438646357}
   completeGoToStoreRoomOnEnter: 1
   attackStage: 6
+  attackWhileTurningOn: 1
   sendAnimatronicsHome: 1
   exitDoors:
   - {fileID: 66941703}
-  editorTestTurnOff: 1
+  editorTestTurnOff: 0
   showDebugLog: 1
 --- !u!114 &7100000004
 MonoBehaviour:

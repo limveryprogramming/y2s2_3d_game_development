@@ -101,6 +101,7 @@ public class SceneDoor : MonoBehaviour
     private float flashTimer;
     private Color promptBaseColor = Color.white;
     private ISceneDoorRequirement[] requirements; // extra conditions on this object (e.g. FullBagDoorRequirement)
+    private ISceneDoorOpenOverride openOverride;  // replaces loading the scene (e.g. ClockOutDoor)
     private string blockReason;                   // reason from the first unmet requirement, null = all met
     private AnimatronicDoor animatronicDoor;      // same door can also be an AnimatronicDoor (Bearly pushes it)
     private bool waitForRelease;                  // after an animatronic push, the player must let go before entering
@@ -119,6 +120,7 @@ public class SceneDoor : MonoBehaviour
         IsLocked = lockMode == LockMode.ByObjective ? !ShouldBeOpen(NightObjective.Stage) : startLocked;
         if (LockedBecauseLeft) IsLocked = true;
         requirements = GetComponents<ISceneDoorRequirement>();
+        openOverride = GetComponent<ISceneDoorOpenOverride>();
         animatronicDoor = GetComponentInParent<AnimatronicDoor>();
         if (animatronicDoor == null) animatronicDoor = GetComponentInChildren<AnimatronicDoor>();
 
@@ -277,6 +279,17 @@ public class SceneDoor : MonoBehaviour
         if (isOpening || IsLocked || FindBlockReason() != null) return;
 
         ResetHold();
+
+        // e.g. ClockOutDoor at the Exit step: clock out instead of walking through
+        if (openOverride != null && openOverride.TryOpen())
+        {
+            isOpening = true;
+            SetPromptVisible(false);
+            if (showDebugLog) Debug.Log("[" + name + "] open handled by " + openOverride.GetType().Name);
+            Opened?.Invoke();
+            return;
+        }
+
         if (!SceneTravel.Go(targetScene)) return;
 
         isOpening = true;
@@ -308,7 +321,8 @@ public class SceneDoor : MonoBehaviour
         if (promptText == null || !promptShown) return;
         if (!IsLocked && blockReason == null)
         {
-            promptText.text = openPrompt;
+            string overridePrompt = openOverride != null ? openOverride.OpenPrompt : null;
+            promptText.text = string.IsNullOrEmpty(overridePrompt) ? openPrompt : overridePrompt;
             return;
         }
 

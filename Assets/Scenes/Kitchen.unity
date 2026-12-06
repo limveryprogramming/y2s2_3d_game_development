@@ -1891,6 +1891,22 @@ PrefabInstance:
       propertyPath: m_Name
       value: Map
       objectReference: {fileID: 0}
+    - target: {fileID: 8283268307626667037, guid: c48d855b483fe234e9ba3cb1f6caf7a6, type: 3}
+      propertyPath: lockMode
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8283268307626667037, guid: c48d855b483fe234e9ba3cb1f6caf7a6, type: 3}
+      propertyPath: startLocked
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8283268307626667037, guid: c48d855b483fe234e9ba3cb1f6caf7a6, type: 3}
+      propertyPath: lockAfterLeft
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8283268307626667037, guid: c48d855b483fe234e9ba3cb1f6caf7a6, type: 3}
+      propertyPath: openFromStage
+      value: 2
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

@@ -8,10 +8,11 @@ using UnityEngine;
 //
 // The StoreRoom is visited twice a night:
 //
-// A. Start of the night - Turn ON the power (safe, no attacks)
+// A. Start of the night - Turn ON the power (Bearly attacks while it charges, if Attack While Turning On)
 //    1. Walking in finishes "Go to the store room"   (GoToStoreRoom -> TurnOnPower).
-//    2. The exit door stays locked; holding it only closes it.
-//    3. The device reaches 100%                        (TurnOnPower -> GetFood) -> exit door unlocks.
+//    2. The exit door stays locked; holding it only closes it. Bearly may attack (clock still 11 PM).
+//    3. The device reaches 100%                        (TurnOnPower -> GetFood) -> the room is safe:
+//       every animatronic stops and goes home, the exit door unlocks.
 //
 // B. After 6 AM - Turn OFF the power (Attack Stage, Bearly attacks here)
 //    1. The Kitchen moves the mission to TurnOffPower at 6 AM. Entering the StoreRoom then:
@@ -38,6 +39,10 @@ public class StoreRoomManager : MonoBehaviour
     [Header("Attacks")]
     [Tooltip("The only step in which the animatronics in the StoreRoom may attack. Every other step the room is safe.")]
     [SerializeField] private ObjectiveStage attackStage = ObjectiveStage.TurnOffPower;
+
+    [Tooltip("Also let the animatronics attack while the power is being turned ON (0% -> 100%). " +
+             "The room becomes safe when it reaches 100%.")]
+    [SerializeField] private bool attackWhileTurningOn = true;
 
     [Tooltip("When the room becomes safe, also put every animatronic back at its rest point (cancels an attack in progress).")]
     [SerializeField] private bool sendAnimatronicsHome = true;
@@ -156,7 +161,7 @@ public class StoreRoomManager : MonoBehaviour
 
     private void ApplyStage(ObjectiveStage stage)
     {
-        bool danger = stage == attackStage;
+        bool danger = stage == attackStage || (attackWhileTurningOn && stage == ObjectiveStage.TurnOnPower);
         bool powerStep = stage == ObjectiveStage.TurnOnPower || stage == ObjectiveStage.TurnOffPower;
         bool wasDanger = applied && !IsSafe;
         applied = true;

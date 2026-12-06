@@ -3708,6 +3708,22 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 693333086}
     m_Modifications:
+    - target: {fileID: 4322407379532214093, guid: 65ef91411d99daf4cad4c7bfa35f180d, type: 3}
+      propertyPath: lockMode
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4322407379532214093, guid: 65ef91411d99daf4cad4c7bfa35f180d, type: 3}
+      propertyPath: startLocked
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4322407379532214093, guid: 65ef91411d99daf4cad4c7bfa35f180d, type: 3}
+      propertyPath: targetScene
+      value: Kitchen
+      objectReference: {fileID: 0}
+    - target: {fileID: 4322407379532214093, guid: 65ef91411d99daf4cad4c7bfa35f180d, type: 3}
+      propertyPath: openFromStage
+      value: 3
+      objectReference: {fileID: 0}
     - target: {fileID: 4431254089148895829, guid: 65ef91411d99daf4cad4c7bfa35f180d, type: 3}
       propertyPath: startLocked
       value: 0
@@ -4281,7 +4297,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1890832681436922120, guid: 4c475ca1ebba5d047b8f317528d7d082, type: 3}
       propertyPath: testNight
-      value: 5
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1890832681436922120, guid: 4c475ca1ebba5d047b8f317528d7d082, type: 3}
       propertyPath: animatronics.Array.size
