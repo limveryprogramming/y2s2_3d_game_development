@@ -15,6 +15,10 @@ public class BearlySettings : ScriptableObject
     [Min(0f)]
     [SerializeField] private float lightsOffSeconds = 1.5f;
 
+    [Tooltip("After he shows up in the room facing the player, he stares this long before the jumpscare. 0 = jumpscare right away.")]
+    [Min(0f)]
+    [SerializeField] private float revealToJumpscareSeconds = 1f;
+
     [Tooltip("Turn to face the player when he shows up at the door.")]
     [SerializeField] private bool facePlayer = true;
     [Tooltip("Keep turning toward the player while he stands at the door.")]
@@ -24,6 +28,7 @@ public class BearlySettings : ScriptableObject
 
     public float HoldToDefendSeconds { get { return holdToDefendSeconds; } }
     public float LightsOffSeconds { get { return lightsOffSeconds; } }
+    public float RevealToJumpscareSeconds { get { return revealToJumpscareSeconds; } }
     public bool FacePlayer { get { return facePlayer; } }
     public bool KeepFacingPlayer { get { return keepFacingPlayer; } }
     public float FaceYawOffset { get { return faceYawOffset; } }

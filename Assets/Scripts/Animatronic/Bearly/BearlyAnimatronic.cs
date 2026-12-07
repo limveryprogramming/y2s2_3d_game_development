@@ -13,7 +13,8 @@ using UnityEngine;
 //    - The player keeps the door FULLY closed for Hold To Defend Seconds (2) without letting go
 //      -> defended right away: Bearly goes back to the spawn point, cooldown, rolls again.
 //    - Time is up -> the room lights go OFF (Lights Off Seconds), in the dark he moves to the ATTACK POINT,
-//      the lights come back on: he is there facing the player -> jumpscare.
+//      the lights come back on: he is in the room facing the player, stares for Reveal To Jumpscare Seconds (1)
+//      -> jumpscare.
 //    No check point assigned -> he checks at the attack point instead.
 //
 // Setup on the Bearly object:
@@ -98,8 +99,25 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
         yield return new WaitForSeconds(settings.LightsOffSeconds);
 
         RoomBlackout.Set(false);
-        revealRoutine = null;
+        yield return RevealThenJumpscare();
+    }
+
+    // in the room facing the player: stand and stare for Reveal To Jumpscare Seconds, then jumpscare
+    private IEnumerator RevealThenJumpscare()
+    {
         ShowAtAttackPoint();
+        SetRunning(false);
+
+        float wait = settings.RevealToJumpscareSeconds;
+        if (wait > 0f) Dice.Log("in the room, staring at the player for " + wait + "s");
+        for (float t = 0f; t < wait && !HasJumpscared; t += Time.deltaTime)
+        {
+            if (settings.FacePlayer) FacePlayer();
+            yield return null;
+        }
+
+        revealRoutine = null;
+        if (HasJumpscared) yield break;   // the player walked into him while he was staring
         Dice.Log("JUMPSCARE! The door was not held closed in time.");
         TriggerJumpscare();
     }
@@ -154,15 +172,7 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
     protected override void OnDefenseFailed()
     {
         StopReveal();
-        if (settings.LightsOffSeconds > 0f)
-        {
-            revealRoutine = StartCoroutine(AttackInTheDark());
-            return;
-        }
-
-        ShowAtAttackPoint();
-        Dice.Log("JUMPSCARE! The door was not held closed in time.");
-        TriggerJumpscare();
+        revealRoutine = StartCoroutine(settings.LightsOffSeconds > 0f ? AttackInTheDark() : RevealThenJumpscare());
     }
 
     // Bearly switched off or hidden (e.g. level 0 for this night -> AnimatronicLevelManager hides it, or the

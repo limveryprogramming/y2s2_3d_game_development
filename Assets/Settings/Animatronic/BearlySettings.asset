@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BearlySettings
   holdToDefendSeconds: 2
   lightsOffSeconds: 1.5
+  revealToJumpscareSeconds: 1
   facePlayer: 1
   keepFacingPlayer: 1
   faceYawOffset: 0
