@@ -21,10 +21,14 @@ public class CursorManager : MonoBehaviour
         go.AddComponent<CursorManager>();
     }
 
+    // Set by the 3D main menu (MenuInteractor) while the player walks around the menu room:
+    // the cursor is then hidden and locked like in gameplay. Only used in the MainMenu scene.
+    public static bool MenuCursorLocked { get; set; }
+
     // true = cursor should be visible in the active scene
     public static bool ShowCursor
     {
-        get { return SceneManager.GetActiveScene().name == MenuScene; }
+        get { return SceneManager.GetActiveScene().name == MenuScene && !MenuCursorLocked; }
     }
 
     private void LateUpdate()

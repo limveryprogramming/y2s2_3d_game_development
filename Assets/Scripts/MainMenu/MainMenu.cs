@@ -21,6 +21,12 @@ public class MainMenu : MonoBehaviour
     [SerializeField] GameObject quitConfirmPanel;   // "Quit the game?"
     [SerializeField] NightTransition nightTransition;
 
+    [Header("3D Menu Room (optional)")]
+    [Tooltip("Set by Tools > Main Menu > Build 3D Menu Room. When set, the menu starts in the 3D room: " +
+             "the player walks around and picks New Game / Load Game / Continue on the objects. " +
+             "Main Panel is then the Esc pause menu (Settings / Quit).")]
+    [SerializeField] GameObject explorePanel;       // crosshair + prompt shown while walking
+
     [Header("Buttons")]
     [SerializeField] Button continueButton;         // hidden when there is nothing to continue
     [SerializeField] Button loadButton;             // greyed out when there are no saves
@@ -70,11 +76,21 @@ public class MainMenu : MonoBehaviour
         }
     }
 
+    // true while the player walks around the 3D menu room (MenuInteractor reads this)
+    public bool IsExploring => explorePanel != null && explorePanel.activeSelf;
+
     void Update()
     {
         // Esc: close the confirm dialog first, then go back to the main panel
         if (Keyboard.current == null || !Keyboard.current.escapeKey.wasPressedThisFrame) return;
         if (nightTransition != null && nightTransition.IsPlaying) return;
+
+        // 3D room: Esc while walking opens the pause menu (Main Panel)
+        if (IsExploring)
+        {
+            ShowPause();
+            return;
+        }
 
         if (saveSlotMenu != null && saveSlotMenu.gameObject.activeSelf)
         {
@@ -136,8 +152,23 @@ public class MainMenu : MonoBehaviour
         else Debug.LogError(name + ": Night Transition is not assigned, cannot start the night.", this);
     }
 
+    // "Main" = the 3D room when there is one, otherwise the 2D button panel
     void ShowMain()
     {
+        if (explorePanel != null) ShowOnly(explorePanel);
+        else ShowPause();
+    }
+
+    // the 2D button panel (in the 3D room it works as the Esc pause menu)
+    void ShowPause()
+    {
+        // 2D button panel deleted (3D room only): there is no pause menu, stay in the room
+        if (mainPanel == null && explorePanel != null)
+        {
+            ShowOnly(explorePanel);
+            return;
+        }
+
         bool hasSave = SaveSystem.HasAnySave();
         if (continueButton != null) continueButton.gameObject.SetActive(hasSave);
         if (loadButton != null) loadButton.interactable = hasSave;
@@ -148,6 +179,7 @@ public class MainMenu : MonoBehaviour
     void ShowOnly(GameObject target)
     {
         SetActive(mainPanel, target);
+        SetActive(explorePanel, target);
         SetActive(saveSlotMenu != null ? saveSlotMenu.gameObject : null, target);
         SetActive(settingsPanel, target);
         SetActive(quitConfirmPanel, target);
