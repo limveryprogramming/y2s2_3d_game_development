@@ -4,14 +4,16 @@ using UnityEngine.AI;
 // Sheepy (Freezer Room animatronic) - "red light, green light" style
 //
 // Resting:   Sheepy waits at its rest point. Every few seconds the dice is rolled.
-//            When the dice passes, an attack begins.
-// Attacking: Sheepy goes to the attack start point. From there it plays "red light, green light":
+//            When the dice passes (and the player is not looking), an attack begins.
+// Attacking: Sheepy goes to the attack start point, then runs straight at the player.
 //            - player NOT looking: Sheepy runs toward the player, facing the player.
-//            - player looking:     Sheepy freezes for a moment (like a statue), then retreats in small steps
-//                                  (walk a bit, pause, walk a bit, pause...) back to the attack start point,
-//                                  still facing the player (it backs away, the run animation plays backwards).
-//            - back at the attack start point and still watched: the attack ends
-//                                  and Sheepy goes back to its rest point.
+//            - player starts looking: Sheepy keeps running for a short random delay (0.5 - 1s by default)
+//                                     so the player actually sees it run, freezes for a moment, then slowly backs away in steps
+//                                     (back away a bit, pause, back away a bit, pause...), still facing the player,
+//                                     run animation played backwards, slower than running.
+//            - player looks away again: Sheepy starts running at the player again.
+//            - backed all the way to the attack start point while still watched: the attack ends
+//                                     and Sheepy goes back to its rest point.
 // Touches the player: jumpscare (handled in AnimatronicBase).
 //
 // The rest point and attack start point come from the optional AnimatronicPoints component.
@@ -20,15 +22,15 @@ using UnityEngine.AI;
 // Data: Profile (AnimatronicProfile_Sheepy) + Settings (SheepySettings). Scene things (camera, look point) stay here.
 //
 // Animator (Assets/Animation/Sheepy/SheepyAnimController, built by Tools > Animatronic > Setup Sheepy Model):
-// - Move state  = "sheep run", its speed is the PlaybackSpeed parameter:
-//                 1 = running at the player, -1 = run played backwards while retreating, 0 = frozen (statue pose).
-// - Jumpscare   = "sheep jumpscare", from Any State on the Jumpscare trigger.
+// - Move state  = "sheep run criticed" (looping), its speed is the PlaybackSpeed parameter:
+//                 1 = running at the player, -RetreatAnimSpeed = backing away (run played backwards), 0 = resting.
+// - Jumpscare   = "js sheep", from Any State on the Jumpscare trigger.
 // - Active (bool) is set by AnimatronicBase.
 [RequireComponent(typeof(NavMeshAgent))]
 [RequireComponent(typeof(AnimatronicDice))]
 public class SheepyAnimatronic : AnimatronicBase
 {
-    private enum Mode { Resting, Chasing, Frozen, Retreating }
+    private enum Mode { Resting, Chasing, Retreating }
 
     [Header("Sheepy")]
     [Tooltip("Sheepy's numbers (Create > Game > Animatronic > Sheepy Settings).")]
@@ -48,12 +50,12 @@ public class SheepyAnimatronic : AnimatronicBase
     private bool attackStarted;     // true once Sheepy has reached the attack start point
     private bool attackReady;       // the dice passed, waiting for the player to look away before starting
     private bool wasWatched;        // only used to print a log when this changes
-    private bool retreatToRest;     // true = retreat all the way to the rest point, false = back to the attack start point
     private float restTimer;
-    private float freezeTimer;
 
-    // retreat step state
-    private bool retreatPaused;
+    private bool reacting;          // the player is looking, Sheepy still runs until reactionTimer runs out
+    private float reactionTimer;
+    private bool retreatingToRest;  // false = back to the attack start point, true = all the way to the rest point
+    private bool retreatPaused;     // standing still between two back-away steps
     private float retreatPauseTimer;
     private Vector3 retreatStepStart;
 
@@ -66,8 +68,7 @@ public class SheepyAnimatronic : AnimatronicBase
         if (playerCamera == null) playerCamera = Camera.main;
         RequireSettings(settings, "Sheepy Settings");
 
-        // Sheepy turns itself (UpdateFacing). If the agent turned it toward where it walks, every
-        // chase <-> retreat switch would be a slow 180 degree turn while moving = running in circles.
+        // Sheepy turns itself (UpdateFacing) so it always faces the player while running.
         if (Agent != null) Agent.updateRotation = false;
     }
 
@@ -83,7 +84,7 @@ public class SheepyAnimatronic : AnimatronicBase
         mode = Mode.Resting;
         attackStarted = false;
         attackReady = false;
-        retreatPaused = false;
+        reacting = false;
         SetPlaybackSpeed(0f);
     }
 
@@ -104,39 +105,25 @@ public class SheepyAnimatronic : AnimatronicBase
                 break;
 
             case Mode.Chasing:
-                if (watched) StartFreeze();
-                else UpdateChasing();
-                break;
-
-            case Mode.Frozen:
-                UpdateFrozen(watched);
+                UpdateChasing(watched);
                 break;
 
             case Mode.Retreating:
-                if (!watched) SetMode(Mode.Chasing);    // player looked away, keep going
-                else UpdateRetreating();
+                UpdateRetreating(watched);
                 break;
         }
 
-        UpdateFacing();
-        UpdateMoveAnimation();
-    }
+        // running: face where it runs; backing away: keep looking at the player
+        if (mode == Mode.Chasing)
+            TurnTowards(attackStarted ? Player.position : AttackStartPosition, settings.TurnSpeed);
+        else if (mode == Mode.Retreating)
+            TurnTowards(Player.position, settings.TurnSpeed);
 
-    // Running: always face the player's position (or the attack start point while still walking there).
-    // Retreating: keep looking at the player and back away (the run plays backwards).
-    // Frozen / resting: do not turn at all, like a statue.
-    private void UpdateFacing()
-    {
-        switch (mode)
-        {
-            case Mode.Chasing:
-                TurnTowards(attackStarted ? Player.position : AttackStartPosition, settings.TurnSpeed);
-                break;
-
-            case Mode.Retreating:
-                TurnTowards(Player.position, settings.TurnSpeed);
-                break;
-        }
+        // 1 = run, negative = run played backwards (backing away), 0 = resting
+        float speed = 0f;
+        if (mode == Mode.Chasing) speed = 1f;
+        else if (mode == Mode.Retreating && !retreatPaused) speed = -settings.RetreatAnimSpeed;
+        SetPlaybackSpeed(speed);
     }
 
     // ---------- resting: wait and roll the dice ----------
@@ -187,8 +174,29 @@ public class SheepyAnimatronic : AnimatronicBase
 
     // ---------- chasing: "green light", run toward the player ----------
 
-    private void UpdateChasing()
+    private void UpdateChasing(bool watched)
     {
+        if (watched)
+        {
+            // just got seen: keep running a little so the player sees it run, then freeze
+            if (!reacting)
+            {
+                reacting = true;
+                reactionTimer = settings.RandomLookReactionDelay();
+            }
+
+            reactionTimer -= Time.deltaTime;
+            if (reactionTimer <= 0f)
+            {
+                StartRetreat();
+                return;
+            }
+        }
+        else
+        {
+            reacting = false;
+        }
+
         Vector3 target = Player.position;
 
         if (!attackStarted)
@@ -201,49 +209,27 @@ public class SheepyAnimatronic : AnimatronicBase
         Mover.MoveTowards(target, settings.RepathInterval);
     }
 
-    // ---------- watched: "red light", freeze, then retreat ----------
+    // ---------- watched: "red light", slowly back away ----------
 
-    private void StartFreeze()
+    private void StartRetreat()
     {
-        // already at the attack start point (or never reached it): the attack ends, go back to rest
-        // further away: retreat back to the attack start point
-        retreatToRest = !attackStarted || IsNear(AttackStartPosition);
+        // never reached the attack start point (was still walking there): back off to the rest point
+        retreatingToRest = !attackStarted;
+        dice.Log("seen, freezing then backing away");
+        SetMode(Mode.Retreating);
 
-        SetMode(Mode.Frozen);
+        // stand still like a statue first, then start backing away
+        retreatPaused = true;
+        retreatPauseTimer = settings.FreezeBeforeRetreat;
+        Mover.Halt();
     }
 
-    private void UpdateFrozen(bool watched)
+    private void UpdateRetreating(bool watched)
     {
         if (!watched)
         {
-            // player looked away, keep chasing
+            // player looked away, run at them again
             SetMode(Mode.Chasing);
-            return;
-        }
-
-        freezeTimer -= Time.deltaTime;
-        if (freezeTimer > 0f) return;
-
-        // going back to rest and teleporting is on: instant
-        if (retreatToRest && settings.TeleportBetweenRestAndAttack)
-        {
-            EndAttack();
-            return;
-        }
-
-        SetMode(Mode.Retreating);
-    }
-
-    // walk a few steps, pause, then walk again
-    private void UpdateRetreating()
-    {
-        Vector3 target = retreatToRest ? RestPosition : AttackStartPosition;
-
-        // reached the point it was retreating to
-        if (IsNear(target))
-        {
-            if (retreatToRest) EndAttack();
-            else SetMode(Mode.Chasing);     // back at the attack start point, keep playing
             return;
         }
 
@@ -252,7 +238,7 @@ public class SheepyAnimatronic : AnimatronicBase
             retreatPauseTimer -= Time.deltaTime;
             if (retreatPauseTimer <= 0f)
             {
-                // pause is over, start the next step
+                // pause / freeze is over, back away a step
                 retreatPaused = false;
                 retreatStepStart = transform.position;
                 Mover.Go(settings.RetreatSpeed);
@@ -260,11 +246,21 @@ public class SheepyAnimatronic : AnimatronicBase
             return;
         }
 
+        Vector3 target = retreatingToRest ? RestPosition : AttackStartPosition;
+
+        if (IsNear(target))
+        {
+            // back at the attack start point and still watched: the attack ends
+            if (retreatingToRest || settings.TeleportBetweenRestAndAttack) EndAttack();
+            else retreatingToRest = true;   // keep backing away to the rest point
+            return;
+        }
+
         Mover.MoveTowards(target, settings.RepathInterval);
 
         if (Vector3.Distance(transform.position, retreatStepStart) >= settings.RetreatStepDistance)
         {
-            // walked far enough, pause here
+            // backed away far enough, pause here
             retreatPaused = true;
             retreatPauseTimer = settings.RetreatPauseDuration;
             Mover.Halt();
@@ -286,6 +282,7 @@ public class SheepyAnimatronic : AnimatronicBase
     private void SetMode(Mode newMode)
     {
         mode = newMode;
+        reacting = false;
         retreatPaused = false;
 
         switch (newMode)
@@ -300,11 +297,6 @@ public class SheepyAnimatronic : AnimatronicBase
                 Mover.Go(settings.ApproachSpeed);
                 break;
 
-            case Mode.Frozen:
-                freezeTimer = settings.FreezeDuration;
-                Mover.Halt();
-                break;
-
             case Mode.Retreating:
                 Mover.Go(settings.RetreatSpeed);
                 retreatStepStart = transform.position;
@@ -315,16 +307,6 @@ public class SheepyAnimatronic : AnimatronicBase
     private bool IsNear(Vector3 position)
     {
         return Mover.IsNear(position, settings.ArriveDistance);
-    }
-
-    private void UpdateMoveAnimation()
-    {
-        // 1 = run, -1 = run in reverse (retreating), 0 = frozen
-        float speed = 0f;
-        if (mode == Mode.Chasing) speed = 1f;
-        else if (mode == Mode.Retreating && !retreatPaused) speed = -1f;
-
-        SetPlaybackSpeed(speed);
     }
 
     private void SetPlaybackSpeed(float speed)

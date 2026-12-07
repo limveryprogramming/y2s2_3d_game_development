@@ -7,24 +7,31 @@ public class SheepySettings : ScriptableObject
 {
     [Header("Points")]
     [Tooltip("Ticked = appears at the attack start point and goes back to the rest point instantly.\n" +
-             "Not ticked = walks between the rest point and the attack start point.")]
+             "Not ticked = walks from the rest point to the attack start point.")]
     [SerializeField] private bool teleportBetweenRestAndAttack = true;
 
     [Header("Movement")]
     [Min(0f)] [SerializeField] private float approachSpeed = 3.5f;
-    [Min(0f)] [SerializeField] private float retreatSpeed = 2f;
     [Tooltip("How close counts as \"reached the point\".")]
     [Min(0f)] [SerializeField] private float arriveDistance = 0.5f;
     [Min(0.02f)] [SerializeField] private float repathInterval = 0.1f;
-    [Tooltip("How fast Sheepy turns to face the player (degrees per second). 0 = instantly.\n" +
-             "Sheepy runs facing the player, and backs away facing the player (run played backwards) when retreating.")]
+    [Tooltip("How fast Sheepy turns to face the player (degrees per second). 0 = instantly.")]
     [Min(0f)] [SerializeField] private float turnSpeed = 720f;
 
     [Header("When Watched")]
-    [Tooltip("How long it freezes when first seen.")]
-    [Min(0f)] [SerializeField] private float freezeDuration = 1f;
-    [Tooltip("How far it walks back before each pause.")]
+    [Tooltip("When the player looks at Sheepy it keeps running for a random time between Min and Max\n" +
+             "(so the player sees it run), then slowly backs away.")]
+    [Min(0f)] [SerializeField] private float lookReactionDelayMin = 0.5f;
+    [Min(0f)] [SerializeField] private float lookReactionDelayMax = 1f;
+    [Tooltip("How long it stands still (like a statue) before it starts backing away.")]
+    [Min(0f)] [SerializeField] private float freezeBeforeRetreat = 1f;
+    [Tooltip("How fast Sheepy backs away while watched (should be slower than Approach Speed).")]
+    [Min(0f)] [SerializeField] private float retreatSpeed = 1.2f;
+    [Tooltip("Run animation speed while backing away (played backwards). 0.5 = half speed.")]
+    [Min(0f)] [SerializeField] private float retreatAnimSpeed = 0.4f;
+    [Tooltip("How far it backs away before each pause.")]
     [Min(0.1f)] [SerializeField] private float retreatStepDistance = 2f;
+    [Tooltip("How long it stands still between back-away steps.")]
     [Min(0f)] [SerializeField] private float retreatPauseDuration = 1f;
 
     [Header("Vision")]
@@ -35,13 +42,21 @@ public class SheepySettings : ScriptableObject
 
     public bool TeleportBetweenRestAndAttack { get { return teleportBetweenRestAndAttack; } }
     public float ApproachSpeed { get { return approachSpeed; } }
-    public float RetreatSpeed { get { return retreatSpeed; } }
     public float ArriveDistance { get { return arriveDistance; } }
     public float RepathInterval { get { return repathInterval; } }
     public float TurnSpeed { get { return turnSpeed; } }
-    public float FreezeDuration { get { return freezeDuration; } }
+    public float FreezeBeforeRetreat { get { return freezeBeforeRetreat; } }
+    public float RetreatSpeed { get { return retreatSpeed; } }
+    public float RetreatAnimSpeed { get { return retreatAnimSpeed; } }
     public float RetreatStepDistance { get { return retreatStepDistance; } }
     public float RetreatPauseDuration { get { return retreatPauseDuration; } }
     public LayerMask SightBlockMask { get { return sightBlockMask; } }
     public float LookCheckSpread { get { return lookCheckSpread; } }
+
+    // random delay before freezing, picked each time the player starts looking
+    public float RandomLookReactionDelay()
+    {
+        float max = Mathf.Max(lookReactionDelayMin, lookReactionDelayMax);
+        return Random.Range(lookReactionDelayMin, max);
+    }
 }

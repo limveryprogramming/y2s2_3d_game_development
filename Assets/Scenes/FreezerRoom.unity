@@ -4363,7 +4363,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1890832681436922120, guid: 4c475ca1ebba5d047b8f317528d7d082, type: 3}
       propertyPath: testNight
-      value: 0
+      value: 4
       objectReference: {fileID: 0}
     - target: {fileID: 1890832681436922120, guid: 4c475ca1ebba5d047b8f317528d7d082, type: 3}
       propertyPath: animatronics.Array.size
@@ -4379,7 +4379,7 @@ PrefabInstance:
       objectReference: {fileID: 2132274658}
     - target: {fileID: 1890832681436922120, guid: 4c475ca1ebba5d047b8f317528d7d082, type: 3}
       propertyPath: animatronics.Array.data[0].defaultLevel
-      value: 11
+      value: 21
       objectReference: {fileID: 0}
     - target: {fileID: 7539040591971497609, guid: 4c475ca1ebba5d047b8f317528d7d082, type: 3}
       propertyPath: schedule.Array.data[0].dice

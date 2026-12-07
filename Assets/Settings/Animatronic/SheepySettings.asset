@@ -14,10 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SheepySettings
   teleportBetweenRestAndAttack: 1
   approachSpeed: 3.5
-  retreatSpeed: 2
   arriveDistance: 0.5
   repathInterval: 0.1
-  freezeDuration: 1
+  turnSpeed: 720
+  lookReactionDelayMin: 0.5
+  lookReactionDelayMax: 1
+  freezeBeforeRetreat: 1
+  retreatSpeed: 1.2
+  retreatAnimSpeed: 0.4
   retreatStepDistance: 2
   retreatPauseDuration: 1
   sightBlockMask:
