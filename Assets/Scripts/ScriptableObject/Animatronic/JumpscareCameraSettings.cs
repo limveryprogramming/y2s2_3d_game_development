@@ -37,6 +37,11 @@ public class JumpscareCameraSettings : ScriptableObject
     [Range(10f, 120f)]
     [SerializeField] private float animatedFieldOfView = 32.3f;
 
+    [Tooltip("Moves the Maya camera straight back (metres, along where it looks) if the shot from Maya is too close.\n" +
+             "0 = exactly the Maya shot. Read at every jumpscare, so it can be tuned in Play mode.")]
+    [Min(0f)]
+    [SerializeField] private float animatedPullBack = 0f;
+
     [Header("Face")]
     [Tooltip("Name of the bone the camera looks at (it follows the jumpscare animation). " +
              "Empty or not found = the animatronic's pivot.")]
@@ -83,6 +88,7 @@ public class JumpscareCameraSettings : ScriptableObject
     public bool LookAtFace { get { return lookAtFace; } }
     public bool SnapToPlayerView { get { return snapToPlayerView; } }
     public float AnimatedFieldOfView { get { return animatedFieldOfView; } }
+    public float AnimatedPullBack { get { return animatedPullBack; } }
     public string FaceBoneName { get { return faceBoneName; } }
     public Vector3 FaceOffset { get { return faceOffset; } }
     public float Distance { get { return distance; } }

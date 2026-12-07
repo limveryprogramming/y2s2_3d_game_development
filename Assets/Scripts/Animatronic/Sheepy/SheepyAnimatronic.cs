@@ -10,7 +10,7 @@ using UnityEngine.AI;
 //            - player starts looking: Sheepy keeps running for a short delay (0.2s by default)
 //                                     so the player actually sees it run, freezes for a moment, then slowly backs away in steps
 //                                     (back away a bit, pause, back away a bit, pause...), still facing the player,
-//                                     run animation played backwards, slower than running.
+//                                     walk back animation, slower than running.
 //            - player looks away again: Sheepy starts running at the player again.
 //            - backed all the way to the attack start point while still watched: the attack ends
 //                                     and Sheepy goes back to its rest point.
@@ -22,8 +22,11 @@ using UnityEngine.AI;
 // Data: Profile (AnimatronicProfile_Sheepy) + Settings (SheepySettings). Scene things (camera, look point) stay here.
 //
 // Animator (Assets/Animation/Sheepy/SheepyAnimController, built by Tools > Animatronic > Setup Sheepy Model):
-// - Move state  = "sheep run criticed" (looping), its speed is the PlaybackSpeed parameter:
-//                 1 = running at the player, -RetreatAnimSpeed = backing away (run played backwards), 0 = resting.
+// - Idle state     = "idle anim sheep" (default state): only while Sheepy rests at its rest point.
+// - Move state     = "sheep run criticed" (looping): running at the player.
+//                    Also the statue pose of the freeze before backing away (PlaybackSpeed 0).
+// - WalkBack state = "walk back sheep" (looping): backing away while watched (paused between steps).
+//   Move and WalkBack use the PlaybackSpeed parameter as their speed (0 = frozen in place).
 // - Jumpscare   = "js sheep", from Any State on the Jumpscare trigger.
 // - Active (bool) is set by AnimatronicBase.
 [RequireComponent(typeof(NavMeshAgent))]
@@ -43,6 +46,12 @@ public class SheepyAnimatronic : AnimatronicBase
     [SerializeField] private Transform lookPoint;
 
     private static readonly int PlaybackSpeedHash = Animator.StringToHash("PlaybackSpeed");
+    private static readonly int IdleStateHash = Animator.StringToHash("Idle");
+    private static readonly int MoveStateHash = Animator.StringToHash("Move");
+    private static readonly int WalkBackStateHash = Animator.StringToHash("WalkBack");
+    private const float AnimFadeSeconds = 0.15f;
+
+    private int currentAnimState;   // the state we last asked the Animator for (0 = none yet)
 
     private AnimatronicDice dice;
     private Mode mode = Mode.Resting;
@@ -55,7 +64,8 @@ public class SheepyAnimatronic : AnimatronicBase
     private bool reacting;          // the player is looking, Sheepy still runs until reactionTimer runs out
     private float reactionTimer;
     private bool retreatingToRest;  // false = back to the attack start point, true = all the way to the rest point
-    private bool retreatPaused;     // standing still between two back-away steps
+    private bool retreatPaused;     // standing still between two back-away steps (or the freeze before the first one)
+    private bool retreatStepped;    // false during the freeze before the first back-away step
     private float retreatPauseTimer;
     private Vector3 retreatStepStart;
 
@@ -77,6 +87,8 @@ public class SheepyAnimatronic : AnimatronicBase
         attackStarted = false;
         dice.ResetGuarantee();
         SetMode(Mode.Resting);
+        currentAnimState = 0;
+        PlayAnimState(IdleStateHash);
     }
 
     protected override void OnReset()
@@ -86,6 +98,8 @@ public class SheepyAnimatronic : AnimatronicBase
         attackReady = false;
         reacting = false;
         SetPlaybackSpeed(0f);
+        currentAnimState = 0;           // the jumpscare took over the Animator, pick the state again
+        PlayAnimState(IdleStateHash);
     }
 
     protected override void Tick()
@@ -119,11 +133,29 @@ public class SheepyAnimatronic : AnimatronicBase
         else if (mode == Mode.Retreating)
             TurnTowards(Player.position, settings.TurnSpeed);
 
-        // 1 = run, negative = run played backwards (backing away), 0 = resting
-        float speed = 0f;
-        if (mode == Mode.Chasing) speed = 1f;
-        else if (mode == Mode.Retreating && !retreatPaused) speed = -settings.RetreatAnimSpeed;
-        SetPlaybackSpeed(speed);
+        UpdateAnimation();
+    }
+
+    // Resting = idle, chasing = run, retreating = walk back.
+    // The freeze before backing away keeps the run pose (statue), the pauses between steps keep the walk back pose.
+    private void UpdateAnimation()
+    {
+        switch (mode)
+        {
+            case Mode.Resting:
+                PlayAnimState(IdleStateHash);
+                break;
+
+            case Mode.Chasing:
+                PlayAnimState(MoveStateHash);
+                SetPlaybackSpeed(1f);
+                break;
+
+            case Mode.Retreating:
+                PlayAnimState(retreatStepped ? WalkBackStateHash : MoveStateHash);
+                SetPlaybackSpeed(retreatPaused ? 0f : settings.RetreatAnimSpeed);
+                break;
+        }
     }
 
     // ---------- resting: wait and roll the dice ----------
@@ -220,6 +252,7 @@ public class SheepyAnimatronic : AnimatronicBase
 
         // stand still like a statue first, then start backing away
         retreatPaused = true;
+        retreatStepped = false;
         retreatPauseTimer = settings.FreezeBeforeRetreat;
         Mover.Halt();
     }
@@ -240,6 +273,7 @@ public class SheepyAnimatronic : AnimatronicBase
             {
                 // pause / freeze is over, back away a step
                 retreatPaused = false;
+                retreatStepped = true;
                 retreatStepStart = transform.position;
                 Mover.Go(settings.RetreatSpeed);
             }
@@ -284,6 +318,7 @@ public class SheepyAnimatronic : AnimatronicBase
         mode = newMode;
         reacting = false;
         retreatPaused = false;
+        retreatStepped = true;
 
         switch (newMode)
         {
@@ -307,6 +342,17 @@ public class SheepyAnimatronic : AnimatronicBase
     private bool IsNear(Vector3 position)
     {
         return Mover.IsNear(position, settings.ArriveDistance);
+    }
+
+    // cross-fade to an Animator state, only when it changes
+    private void PlayAnimState(int stateHash)
+    {
+        if (currentAnimState == stateHash) return;
+        if (animator == null || animator.runtimeAnimatorController == null) return;
+        if (!animator.HasState(0, stateHash)) return;
+
+        currentAnimState = stateHash;
+        animator.CrossFadeInFixedTime(stateHash, AnimFadeSeconds);
     }
 
     private void SetPlaybackSpeed(float speed)

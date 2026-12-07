@@ -27,8 +27,8 @@ public class SheepySettings : ScriptableObject
     [Min(0f)] [SerializeField] private float freezeBeforeRetreat = 1f;
     [Tooltip("How fast Sheepy backs away while watched (should be slower than Approach Speed).")]
     [Min(0f)] [SerializeField] private float retreatSpeed = 1.2f;
-    [Tooltip("Run animation speed while backing away (played backwards). 0.5 = half speed.")]
-    [Min(0f)] [SerializeField] private float retreatAnimSpeed = 0.4f;
+    [Tooltip("Speed of the walk back animation while backing away. 1 = as animated, 0.5 = half speed.")]
+    [Min(0f)] [SerializeField] private float retreatAnimSpeed = 1f;
     [Tooltip("How far it backs away before each pause.")]
     [Min(0.1f)] [SerializeField] private float retreatStepDistance = 2f;
     [Tooltip("How long it stands still between back-away steps.")]

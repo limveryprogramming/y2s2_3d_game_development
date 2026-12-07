@@ -10,7 +10,7 @@ using UnityEngine.SceneManagement;
 // Editor tools for the night flow and Bearly's model. Safe to run again.
 //
 // Tools > Game Loop > Setup Bearly Model
-//   1. Imports bear still / bear jumpscare / bear camera FBX as Generic (clips BearlyIdle, BearlyJumpscare, BearlyJumpscareCamera).
+//   1. Imports bear still / bear jumpscare / bear jumpscare cam FBX as Generic (clips BearlyIdle, BearlyJumpscare, BearlyJumpscareCamera).
 //   2. Builds Assets/Animation/Bearly/BearlyAnimController.controller:
 //      Idle (default) + Jumpscare (Any State, Jumpscare trigger), Active bool.
 //   3. JumpscareCamera_Bearly.asset (copy of Sheepy's, with Bearly's camera clip) -> Profile_Bearly.
@@ -32,7 +32,7 @@ public static class GameLoopSetup
 {
     private const string BearlyModelPath = "Assets/3DModels/Animatronic/Bearly/bear still.fbx";
     private const string BearlyJumpscarePath = "Assets/Animation/Bearly/bear jumpscare.fbx";
-    private const string BearlyCameraPath = "Assets/Animation/Bearly/bear camera.fbx";
+    private const string BearlyCameraPath = "Assets/Animation/Bearly/bear jumpscare cam.fbx";
     private const string BearlyControllerPath = "Assets/Animation/Bearly/BearlyAnimController.controller";
     private const string BearlyPrefabPath = "Assets/Prefeb/animatronic/BearlySetup.prefab";
 

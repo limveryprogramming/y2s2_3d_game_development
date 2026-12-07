@@ -15,7 +15,9 @@ using UnityEngine;
 // Tools > Animatronic > Setup Sheepy Model
 //   1. Imports the Sheepy FBX files as Generic, "sheep run" looping.
 //   2. Builds Assets/Animation/Sheepy/SheepyAnimController.controller:
-//      Move (sheep run, speed = PlaybackSpeed) <- default, Jumpscare (Any State, Jumpscare trigger), Active bool.
+//      Idle (idle anim sheep) <- default, Move (sheep run, speed = PlaybackSpeed),
+//      WalkBack (walk back sheep, speed = PlaybackSpeed), Jumpscare (Any State, Jumpscare trigger), Active bool.
+//      (Idle / WalkBack keep the frame ranges set in their FBX import settings, they are not re-imported here.)
 //   3. Sheepy.prefab: removes the placeholder capsule, puts sheepy.fbx in as the "Model" child
 //      (sized to the old capsule: 2 units tall, feet at the bottom), adds the Animator and links it.
 //      The model is turned ModelYaw degrees so its face points along the prefab's blue Z axis.
@@ -28,6 +30,8 @@ public static class AnimatronicSetup
     private const string SheepyModelPath = "Assets/3DModels/Animatronic/sheepy.fbx";
     private const string SheepyRunPath = AnimFolder + "/sheep run criticed.fbx";
     private const string SheepyJumpscarePath = AnimFolder + "/sheep jumpscare solo.fbx";
+    private const string SheepyIdlePath = AnimFolder + "/idle anim sheep.fbx";
+    private const string SheepyWalkBackPath = AnimFolder + "/walk back sheep.fbx";
     private const string RunClipName = "SheepyRun";
     private const string JumpscareClipName = "SheepyJumpscare";
 
@@ -242,7 +246,7 @@ public static class AnimatronicSetup
             return;
         }
 
-        AnimatorController controller = BuildController(run, jumpscare);
+        AnimatorController controller = BuildController(run, jumpscare, LoadClip(SheepyIdlePath), LoadClip(SheepyWalkBackPath));
         PutModelInPrefab(controller);
         AssetDatabase.SaveAssets();
         Debug.Log("[AnimatronicSetup] Sheepy model + Animator ready");
@@ -287,7 +291,7 @@ public static class AnimatronicSetup
         return null;
     }
 
-    private static AnimatorController BuildController(AnimationClip run, AnimationClip jumpscare)
+    private static AnimatorController BuildController(AnimationClip run, AnimationClip jumpscare, AnimationClip idle, AnimationClip walkBack)
     {
         if (AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath) != null)
             AssetDatabase.DeleteAsset(ControllerPath);
@@ -304,6 +308,21 @@ public static class AnimatronicSetup
         move.speedParameterActive = true;
         move.speedParameter = "PlaybackSpeed";
         sm.defaultState = move;
+
+        if (idle != null)
+        {
+            AnimatorState idleState = sm.AddState("Idle", new Vector3(300f, 190f, 0f));
+            idleState.motion = idle;
+            sm.defaultState = idleState;
+        }
+
+        if (walkBack != null)
+        {
+            AnimatorState back = sm.AddState("WalkBack", new Vector3(300f, 280f, 0f));
+            back.motion = walkBack;
+            back.speedParameterActive = true;
+            back.speedParameter = "PlaybackSpeed";
+        }
 
         AnimatorState scare = sm.AddState("Jumpscare", new Vector3(300f, 250f, 0f));
         scare.motion = jumpscare;

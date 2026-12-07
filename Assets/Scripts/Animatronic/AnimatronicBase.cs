@@ -255,7 +255,7 @@ public abstract class AnimatronicBase : MonoBehaviour
         Vector3 eye = view.transform.position;
         TurnTowards(eye, 0f);
 
-        Vector3 slide = eye - cam.position;
+        Vector3 slide = eye - jumpscareCamera.AnimatedViewPosition;   // the pulled-back view, not the Maya node
         slide.y = 0f;
 
         // the agent would pull it back onto its NavMesh path; ResetAnimatronic turns it back on

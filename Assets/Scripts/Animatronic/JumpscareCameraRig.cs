@@ -16,7 +16,8 @@ using UnityEngine;
 //   then the clip moves it exactly like the camera in Maya. If the camera came in its own FBX
 //   (settings.AnimatedCameraClip), that clip is played on the node here, in step with the jumpscare.
 //   Cinemachine does the rest:
-//   Hard Lock To Target (position) + Rotate With Follow Target (Maya's rotation) or Hard Look At (the face).
+//   Hard Lock To Target (position) + Rotate With Follow Target (Maya's rotation) or Hard Look At (the face),
+//   then Camera Offset moves it straight back by settings.AnimatedPullBack if the Maya shot is too close.
 // Without one: every frame it stands in front of the face bone, looks straight at it, zooms and shakes.
 // Stop(): back to the player's camera and body (used when the animatronic is reset).
 public class JumpscareCameraRig : MonoBehaviour
@@ -28,6 +29,7 @@ public class JumpscareCameraRig : MonoBehaviour
     private Transform faceBone;
     private Transform animatedCamera;     // Maya's camera node, moved by the jumpscare clip (null = placed in code)
     private CinemachineCamera vcam;
+    private CinemachineCameraOffset pullBack;     // moves the animated camera back along its view (settings.AnimatedPullBack)
 
     private CinemachineBrain brain;
     private CinemachineBlendDefinition savedBlend;
@@ -41,6 +43,22 @@ public class JumpscareCameraRig : MonoBehaviour
 
     // Maya's camera node (moved by the jumpscare clip); null when the camera is placed in code
     public Transform AnimatedCamera { get { return animatedCamera; } }
+
+    // Where the view really is: the animated camera moved back by Animated Pull Back
+    public Vector3 AnimatedViewPosition
+    {
+        get
+        {
+            if (animatedCamera == null) return transform.position;
+            Vector3 back = -animatedCamera.forward;
+            if (settings.LookAtFace)
+            {
+                Vector3 fromFace = animatedCamera.position - settings.GetFacePoint(animatronic, faceBone);
+                if (fromFace.sqrMagnitude > 0.0001f) back = fromFace.normalized;
+            }
+            return animatedCamera.position + back * settings.AnimatedPullBack;
+        }
+    }
 
     // Called once by AnimatronicBase (animator can be null)
     public void Init(JumpscareCameraSettings newSettings, Transform owner, Animator animator)
@@ -107,6 +125,10 @@ public class JumpscareCameraRig : MonoBehaviour
         {
             gameObject.AddComponent<CinemachineRotateWithFollowTarget>();
         }
+
+        // after the camera is aimed, so "back" is along the direction it looks
+        pullBack = gameObject.AddComponent<CinemachineCameraOffset>();
+        pullBack.ApplyAfter = CinemachineCore.Stage.Aim;
     }
 
     public void Play()
@@ -127,6 +149,7 @@ public class JumpscareCameraRig : MonoBehaviour
         }
 
         HidePlayerBody();
+        if (pullBack != null) pullBack.Offset = new Vector3(0f, 0f, -settings.AnimatedPullBack);
         if (animatedCamera == null) UpdateShot();   // in place before the brain sees it, so it does not blend from an old spot
         vcam.enabled = true;
 

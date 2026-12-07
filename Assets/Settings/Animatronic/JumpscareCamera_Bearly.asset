@@ -13,10 +13,11 @@ MonoBehaviour:
   m_Name: JumpscareCamera_Bearly
   m_EditorClassIdentifier: Assembly-CSharp::JumpscareCameraSettings
   animatedCameraName: camera1
-  animatedCameraClip: {fileID: 1827226128182048838, guid: b9b7eb7c5718c0b4bb45ee13f44ccd42, type: 3}
+  animatedCameraClip: {fileID: 1827226128182048838, guid: b9f8099d9be13e84d9e94f8f5cfbbbd7, type: 3}
   lookAtFace: 0
   snapToPlayerView: 1
   animatedFieldOfView: 32.3
+  animatedPullBack: 1
   faceBoneName: Character1_Head
   faceOffset: {x: 0, y: 0, z: 0}
   distance: 1

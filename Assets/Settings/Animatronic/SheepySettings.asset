@@ -21,7 +21,7 @@ MonoBehaviour:
   lookReactionDelayMax: 0.2
   freezeBeforeRetreat: 1
   retreatSpeed: 1.2
-  retreatAnimSpeed: 0.4
+  retreatAnimSpeed: 1
   retreatStepDistance: 2
   retreatPauseDuration: 1
   sightBlockMask:
