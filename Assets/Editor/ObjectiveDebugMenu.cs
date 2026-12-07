@@ -21,6 +21,20 @@ public static class ObjectiveDebugMenu
     [MenuItem(Root + "Exit", true)]
     static bool InPlayMode() { return EditorApplication.isPlaying; }
 
+    // gives the player a new Paper Bag Prefab straight into the bag slot (to check how it looks in the hand)
+    [MenuItem("Tools/Game Loop/Debug Stage/Give Paper Bag To Player")]
+    static void GiveBag()
+    {
+        PlayerCameraPointerScript pointer = Object.FindAnyObjectByType<PlayerCameraPointerScript>();
+        PaperBag prefab = AssetDatabase.LoadAssetAtPath<PaperBag>("Assets/Prefeb/Food Prefab/Paper Bag Prefab.prefab");
+        if (pointer == null || prefab == null) { Debug.LogWarning("[Debug] no player or no Paper Bag Prefab"); return; }
+        if (pointer.HeldBag != null) { Debug.Log("[Debug] the player already has a bag"); return; }
+        pointer.GiveFood(Object.Instantiate(prefab).gameObject);
+    }
+
+    [MenuItem("Tools/Game Loop/Debug Stage/Give Paper Bag To Player", true)]
+    static bool InPlayMode2() { return EditorApplication.isPlaying; }
+
     static void Force(ObjectiveStage stage)
     {
         NightObjective.ForceStage(stage);

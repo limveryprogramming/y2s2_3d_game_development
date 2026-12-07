@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
 using UnityEngine.UI;
 
 public class PlayerCameraPointerScript : MonoBehaviour
@@ -11,13 +12,13 @@ public class PlayerCameraPointerScript : MonoBehaviour
     public float holdDuration = 0.35f;
 
     [Header("Paper bag")]
-    [Tooltip("Where the paper bag is held once it is taken. Empty = Hold Point (Main Camera > HoldPoint).")]
-    public Transform bagPoint;
-    [Tooltip("Turns the bag model in the hand (degrees), in case the model is lying on its side.")]
+    [Tooltip("Where the bag is held, in metres from the camera: x = right, y = up, z = forward. " +
+             "Not under the Player, so the Player's scale (2, 3, 2) does not stretch or move it.")]
+    public Vector3 bagOffset = new Vector3(0.28f, -0.25f, 0.6f);
+    [Tooltip("Extra turn of the bag in the hand (degrees). The bag is already turned so its big side faces the camera.")]
     public Vector3 bagRotation = Vector3.zero;
-    [Tooltip("Size of the bag in the hand: its longest side in metres. The Kitchen bag and the one carried into " +
-             "the FreezerRoom are both scaled to it, so they always look the same. 0 = keep the model's own size.")]
-    public float bagSize = 0.5f;
+    [Tooltip("Size of the bag in the hand: its longest side in metres.")]
+    public float bagSize = 0.35f;
 
     RaycastHit hit;
     LayerMask layerMask;
@@ -80,45 +81,100 @@ public class PlayerCameraPointerScript : MonoBehaviour
         PickUpFood(food, false);
     }
 
-    // Puts the bag on the Hold Point for good: no collider, no physics, not hit by rays, never dropped.
+    // Takes the bag for good: no collider, no physics, not hit by rays, never dropped.
+    // It is NOT parented to the Player (its scale is 2, 3, 2 and would stretch the bag); PlaceBag moves it
+    // in front of the camera every frame instead.
     bool AttachBag(PaperBag bag)
     {
         if (carriedBag != null || bag == null) return false;
 
-        if (bagPoint == null) bagPoint = holdPoint;
-
         GameObject go = bag.gameObject;
         foreach (Collider c in go.GetComponentsInChildren<Collider>()) c.enabled = false;
-        if (go.TryGetComponent(out Rigidbody rb)) rb.isKinematic = true;
+        // no physics on a held bag (a Rigidbody with Interpolate would keep moving it back). It is never dropped.
+        if (go.TryGetComponent(out Rigidbody rb)) { rb.isKinematic = true; rb.interpolation = RigidbodyInterpolation.None; Destroy(rb); }
         foreach (Transform t in go.GetComponentsInChildren<Transform>()) t.gameObject.layer = ignoreRayLayer;
         Outline outline = go.GetComponentInChildren<Outline>();
         if (outline != null) outline.enabled = false;
         if (currentTarget == go) currentTarget = null;
 
-        go.transform.SetParent(bagPoint);
-        go.transform.localPosition = Vector3.zero;
-        go.transform.localRotation = Quaternion.Euler(bagRotation);
-        ScaleBag(go);
+        go.transform.SetParent(null);
+        bagFaceRotation = FaceCameraRotation(go);
+        go.transform.localScale = Vector3.one * BagScale(go);
 
         carriedBag = bag;
         go.SetActive(!handFull);
+        PlaceBag();
+        Debug.Log("[Bag] " + go.name + " is now held (" + bag.Count + "/" + bag.Capacity + ")", go);
         return true;
     }
 
-    // scales the bag so its longest side is bagSize metres
-    void ScaleBag(GameObject go)
-    {
-        if (bagSize <= 0f) return;
-        Renderer[] renderers = go.GetComponentsInChildren<Renderer>(true);
-        if (renderers.Length == 0) return;
+    private Quaternion bagFaceRotation = Quaternion.identity;
 
-        Bounds b = renderers[0].bounds;
-        foreach (Renderer r in renderers) b.Encapsulate(r.bounds);
-        float longest = Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z));
-        if (longest > 0.0001f) go.transform.localScale *= bagSize / longest;
+    // puts the bag at bagOffset in front of the camera (called every frame, right before the camera draws)
+    void PlaceBag()
+    {
+        if (carriedBag == null || playerCam == null) return;
+        Transform cam = playerCam.transform;
+        Transform bag = carriedBag.transform;
+        bag.SetPositionAndRotation(cam.position + cam.rotation * bagOffset,
+                                   cam.rotation * Quaternion.Euler(bagRotation) * bagFaceRotation);
     }
 
-    // the bag and the food in the hand share the Hold Point: while food is in the hand the bag is hidden
+    void LateUpdate()
+    {
+        PlaceBag();
+    }
+
+    // Cinemachine may move the camera after our LateUpdate: place the bag again just before rendering
+    void OnEnable()
+    {
+        RenderPipelineManager.beginCameraRendering += OnBeginCameraRendering;
+    }
+
+    void OnDisable()
+    {
+        RenderPipelineManager.beginCameraRendering -= OnBeginCameraRendering;
+    }
+
+    void OnBeginCameraRendering(ScriptableRenderContext context, Camera cam)
+    {
+        if (cam == playerCam) PlaceBag();
+    }
+
+    // The bag mesh is flat. Turn it so its thinnest side points at the camera (the big side is seen)
+    // and its longest side points up.
+    Quaternion FaceCameraRotation(GameObject go)
+    {
+        MeshFilter mf = go.GetComponentInChildren<MeshFilter>();
+        if (mf == null || mf.sharedMesh == null) return Quaternion.identity;
+
+        Vector3 size = mf.sharedMesh.bounds.size;
+        Vector3[] axes = { Vector3.right, Vector3.up, Vector3.forward };
+        float[] len = { Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z) };
+
+        int thin = 0, longest = 0;
+        for (int i = 1; i < 3; i++)
+        {
+            if (len[i] < len[thin]) thin = i;
+            if (len[i] > len[longest]) longest = i;
+        }
+        if (thin == longest) return Quaternion.identity;
+
+        // rotation that turns the bag's thin axis to forward and its long axis to up
+        return Quaternion.Inverse(Quaternion.LookRotation(axes[thin], axes[longest]));
+    }
+
+    // uniform scale that makes the mesh's longest side bagSize metres
+    float BagScale(GameObject go)
+    {
+        MeshFilter mf = go.GetComponentInChildren<MeshFilter>();
+        if (bagSize <= 0f || mf == null || mf.sharedMesh == null) return 1f;
+        Vector3 size = mf.sharedMesh.bounds.size;
+        float longest = Mathf.Max(size.x, Mathf.Max(size.y, size.z));
+        return longest > 0.0001f ? bagSize / longest : 1f;
+    }
+
+    // the bag and the food in the hand: while food is in the hand the bag is hidden
     void UpdateBagVisible()
     {
         if (carriedBag == null) return;

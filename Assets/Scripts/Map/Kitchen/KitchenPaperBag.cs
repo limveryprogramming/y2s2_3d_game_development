@@ -16,6 +16,10 @@ public class KitchenPaperBag : MonoBehaviour
         bool carryingBag = SceneTravel.CarriedBag != null;
         bool notNeeded = NightObjective.HasCompleted(ObjectiveStage.GetFood);
 
-        if (carryingBag || notNeeded) Destroy(gameObject);
+        if (carryingBag || notNeeded)
+        {
+            Debug.Log("[Bag] Kitchen bag removed: " + (carryingBag ? "the player brought a bag in" : "GetFood is already done tonight"), this);
+            Destroy(gameObject);
+        }
     }
 }
