@@ -12,7 +12,7 @@ using UnityEngine.UI;
 //     └── Black (full screen black Image)
 // - You do NOT put it in any scene. The first time it is needed it is spawned from Resources and kept
 //   alive across scenes (DontDestroyOnLoad). Edit the prefab to change the colour, add a logo, etc.
-// - SceneTravel (every door, Retry, night start) and SceneLoader (main menu) load scenes through it.
+// - SceneTravel (every door, Retry, night start) loads scenes through it.
 // - The fade itself is played by the Animator (states FadeOut / FadeIn, alpha of the CanvasGroup).
 //   Fade Out / Fade In Seconds set how long they take. No Animator -> the alpha is faded by code.
 // - Runs on unscaled time, so it still works while the game is paused (Time.timeScale = 0).
@@ -62,13 +62,6 @@ public class ScreenFader : MonoBehaviour
         Instance.StartCoroutine(Instance.LoadRoutine(scene, onArrived));
     }
 
-    // For a load that was started somewhere else with allowSceneActivation = false (SceneLoader's loading bar):
-    // fade to black, let the scene switch, fade back in. The caller can be destroyed with the old scene, this keeps going.
-    public static void ActivateWithFade(AsyncOperation op, Action onArrived = null)
-    {
-        Instance.StartCoroutine(Instance.ActivateRoutine(op, onArrived));
-    }
-
     public IEnumerator FadeOut()
     {
         FadeOutStarted?.Invoke();
@@ -101,17 +94,6 @@ public class ScreenFader : MonoBehaviour
         {
             Debug.LogError("[Fade] could not load scene \"" + scene + "\".");
         }
-
-        yield return ArriveRoutine(onArrived);
-    }
-
-    private IEnumerator ActivateRoutine(AsyncOperation op, Action onArrived)
-    {
-        IsBusy = true;
-        yield return FadeOut();
-
-        op.allowSceneActivation = true;
-        while (!op.isDone) yield return null;
 
         yield return ArriveRoutine(onArrived);
     }

@@ -24,6 +24,8 @@ using UnityEngine;
 // - Settings (BearlySettings): hold time, blackout, facing.
 //   Face Yaw Offset: if the model looks sideways when it faces the player, turn it here (90 / -90 / 180).
 // - Door can stay empty: it finds the AnimatronicDoor in the scene.
+// - Animator (BearlyAnimController): Idle at the spawn point, Run (the "Run" bool) once he has left it
+//   (approach point, check point, attack point). Back at the spawn point -> Idle again.
 public class BearlyAnimatronic : AnimatronicPhaseLogic
 {
     [Header("Bearly")]
@@ -39,6 +41,8 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
     private Renderer[] renderers;
     private Coroutine revealRoutine;
     private bool standingAtDoor;        // revealed at the attack point, pushing
+
+    private static readonly int RunHash = Animator.StringToHash("Run");
 
     protected override void Awake()
     {
@@ -58,6 +62,12 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
         base.OnActivated();
     }
 
+    // dice passed, he left the spawn point and stands at the approach point
+    protected override void OnApproachStarted()
+    {
+        SetRunning(true);
+    }
+
     // the door check happens at the check point (falls back to the attack point)
     protected override Vector3 AttackPosition
     {
@@ -70,6 +80,7 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
         SetVisible(true);
         if (settings.FacePlayer) FacePlayer();
         standingAtDoor = true;
+        SetRunning(true);
 
         if (door != null) door.BeginPush(settings.HoldToDefendSeconds);
         Dice.Log("at the check point, checking the door. Hold it closed for " + settings.HoldToDefendSeconds + "s!");
@@ -136,6 +147,7 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
         // EndAttack (called right after this) teleports Bearly back to the spawn point
         SetVisible(true);
         transform.rotation = SpawnRotation;
+        SetRunning(false);
         Debug.Log("[" + name + "] DEFENSE SUCCESS! The door was held closed -> back to the spawn point");
     }
 
@@ -169,6 +181,7 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
         standingAtDoor = false;
         if (door != null) door.EndPush();
         SetVisible(true);
+        SetRunning(false);
     }
 
     // cancel a blackout in progress and make sure the lights are on again
@@ -196,6 +209,12 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
     private bool HasHeldLongEnough()
     {
         return door != null && door.HeldClosedTime >= settings.HoldToDefendSeconds;
+    }
+
+    // Idle <-> Run in BearlyAnimController
+    private void SetRunning(bool running)
+    {
+        if (animator != null && animator.runtimeAnimatorController != null) animator.SetBool(RunHash, running);
     }
 
     private void SetVisible(bool visible)

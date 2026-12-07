@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: fa5d68d20c5564a4da204b457bedecb3
+guid: 2fced75339de498eb063e6ab6fd67cd6
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
@@ -32,18 +32,18 @@ ModelImporter:
     extraUserProperties: []
     clipAnimations:
     - serializedVersion: 16
-      name: SheepyJumpscareCamera
+      name: BearlyIdle
       takeName: Take 001
       internalID: 1827226128182048838
       firstFrame: -1
-      lastFrame: 32
+      lastFrame: 50
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
       cycleOffset: 0
       loop: 0
       hasAdditiveReferencePose: 0
-      loopTime: 0
+      loopTime: 1
       loopBlend: 0
       loopBlendOrientation: 0
       loopBlendPositionY: 0

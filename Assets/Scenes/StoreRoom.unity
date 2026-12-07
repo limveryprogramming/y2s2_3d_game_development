@@ -7304,7 +7304,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1890832681436922120, guid: 4c475ca1ebba5d047b8f317528d7d082, type: 3}
       propertyPath: testNight
-      value: 0
+      value: 5
       objectReference: {fileID: 0}
     - target: {fileID: 1890832681436922120, guid: 4c475ca1ebba5d047b8f317528d7d082, type: 3}
       propertyPath: animatronics.Array.size
@@ -7438,6 +7438,22 @@ PrefabInstance:
     - target: {fileID: 4662425056603420712, guid: a7276086ba6a4b74eadf8ae7b4f0c164, type: 3}
       propertyPath: m_Name
       value: BearlySetup
+      objectReference: {fileID: 0}
+    - target: {fileID: 4742607841984333550, guid: a7276086ba6a4b74eadf8ae7b4f0c164, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4742607841984333550, guid: a7276086ba6a4b74eadf8ae7b4f0c164, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4742607841984333550, guid: a7276086ba6a4b74eadf8ae7b4f0c164, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4742607841984333550, guid: a7276086ba6a4b74eadf8ae7b4f0c164, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 7.82
       objectReference: {fileID: 0}
     - target: {fileID: 5340966611498292009, guid: a7276086ba6a4b74eadf8ae7b4f0c164, type: 3}
       propertyPath: attackDuration
@@ -8537,7 +8553,7 @@ MonoBehaviour:
   sendAnimatronicsHome: 1
   exitDoors:
   - {fileID: 66941703}
-  editorTestTurnOff: 0
+  editorTestTurnOff: 1
   showDebugLog: 1
 --- !u!114 &7100000004
 MonoBehaviour:

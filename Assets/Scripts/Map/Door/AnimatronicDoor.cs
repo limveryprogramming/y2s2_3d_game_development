@@ -26,7 +26,6 @@ using UnityEngine.UI;
 // - This script picks the moment of the clip every frame (OpenAmount), so the Animator never plays on its own.
 // - The clip only turns the Hinge (local rotation), so the whole door can be placed at any angle in the scene.
 // - No Animator found: the hinge is turned from code by Open Angle instead.
-// Sound is not handled here: DoorSfx listens to the OpeningChanged event.
 public class AnimatronicDoor : MonoBehaviour
 {
     // names used in the Animator Controller (the setup tool uses these too)

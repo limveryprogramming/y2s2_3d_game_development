@@ -433,7 +433,7 @@ public static class FreezerRoomSetup
             doorObj.transform.SetParent(model.transform, false);
         }
 
-        // fit a box collider over the door model (same idea as HallwayDoorSetup)
+        // fit a box collider over the door model
         Bounds local = LocalBounds(model.transform, doorObj.transform);
         Undo.RecordObject(doorObj.transform, "Fit Exit Door");
         doorObj.transform.localPosition = local.center;

@@ -17,8 +17,8 @@ MonoBehaviour:
   arriveDistance: 0.5
   repathInterval: 0.1
   turnSpeed: 720
-  lookReactionDelayMin: 0.5
-  lookReactionDelayMax: 1
+  lookReactionDelayMin: 0.2
+  lookReactionDelayMax: 0.2
   freezeBeforeRetreat: 1
   retreatSpeed: 1.2
   retreatAnimSpeed: 0.4

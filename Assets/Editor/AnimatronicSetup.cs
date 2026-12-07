@@ -27,7 +27,7 @@ public static class AnimatronicSetup
 
     private const string SheepyModelPath = "Assets/3DModels/Animatronic/sheepy.fbx";
     private const string SheepyRunPath = AnimFolder + "/sheep run criticed.fbx";
-    private const string SheepyJumpscarePath = AnimFolder + "/js sheep.fbx";
+    private const string SheepyJumpscarePath = AnimFolder + "/sheep jumpscare solo.fbx";
     private const string RunClipName = "SheepyRun";
     private const string JumpscareClipName = "SheepyJumpscare";
 

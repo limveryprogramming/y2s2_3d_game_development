@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: JumpscareCamera_Sheepy
   m_EditorClassIdentifier: Assembly-CSharp::JumpscareCameraSettings
   animatedCameraName: camera1
-  animatedCameraClip: {fileID: 1827226128182048838, guid: fa5d68d20c5564a4da204b457bedecb3, type: 3}
+  animatedCameraClip: {fileID: 1827226128182048838, guid: 5d8a4f805d65b9640bf07ebb6b5f89eb, type: 3}
   lookAtFace: 0
   snapToPlayerView: 1
   animatedFieldOfView: 32.3

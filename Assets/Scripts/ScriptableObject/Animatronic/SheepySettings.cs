@@ -21,8 +21,8 @@ public class SheepySettings : ScriptableObject
     [Header("When Watched")]
     [Tooltip("When the player looks at Sheepy it keeps running for a random time between Min and Max\n" +
              "(so the player sees it run), then slowly backs away.")]
-    [Min(0f)] [SerializeField] private float lookReactionDelayMin = 0.5f;
-    [Min(0f)] [SerializeField] private float lookReactionDelayMax = 1f;
+    [Min(0f)] [SerializeField] private float lookReactionDelayMin = 0.2f;
+    [Min(0f)] [SerializeField] private float lookReactionDelayMax = 0.2f;
     [Tooltip("How long it stands still (like a statue) before it starts backing away.")]
     [Min(0f)] [SerializeField] private float freezeBeforeRetreat = 1f;
     [Tooltip("How fast Sheepy backs away while watched (should be slower than Approach Speed).")]

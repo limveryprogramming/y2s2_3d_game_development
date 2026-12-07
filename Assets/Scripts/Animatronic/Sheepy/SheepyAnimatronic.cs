@@ -7,7 +7,7 @@ using UnityEngine.AI;
 //            When the dice passes (and the player is not looking), an attack begins.
 // Attacking: Sheepy goes to the attack start point, then runs straight at the player.
 //            - player NOT looking: Sheepy runs toward the player, facing the player.
-//            - player starts looking: Sheepy keeps running for a short random delay (0.5 - 1s by default)
+//            - player starts looking: Sheepy keeps running for a short delay (0.2s by default)
 //                                     so the player actually sees it run, freezes for a moment, then slowly backs away in steps
 //                                     (back away a bit, pause, back away a bit, pause...), still facing the player,
 //                                     run animation played backwards, slower than running.
