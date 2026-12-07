@@ -43,6 +43,15 @@ public class FoodInteractablesScript : MonoBehaviour
     // (wrong ingredient, or the seasoning is missing / wrong). KeyKey listens to it.
     public event Action<FoodData> Rejected;
 
+    // fires when a seasoning is put in the bowl (argument = the seasoning). KeyKey checks it is in the recipe.
+    public event Action<FoodInteractablesScript, FoodData> SeasoningAdded;
+
+    // the seasonings in the bowl right now
+    public IReadOnlyList<FoodData> Seasonings
+    {
+        get { return currentSeasoning; }
+    }
+
     void Start()
     {
         Transform foundVisual = transform.Find("FlourCube");
@@ -93,6 +102,8 @@ public class FoodInteractablesScript : MonoBehaviour
             {
                 flourCube.SetActive(true);
             }
+
+            SeasoningAdded?.Invoke(this, foodItem.foodData);
 
             // Future option: check for a batter mix recipe here later
 

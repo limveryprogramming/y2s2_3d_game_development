@@ -14,7 +14,9 @@ using UnityEngine;
 // 2. KeyKey gets ANGRY (+1) when the player does not follow the recipe:
 //    - a cooking station rejects the food (wrong ingredient, missing / wrong seasoning),
 //    - a station cooks a recipe that is not the next step,
-//    - the fryer BURNS the food (a recipe with Is Burnt, e.g. Overcook Chicken).
+//    - a seasoning goes in the bowl that the recipe does not need (or too much of it),
+//    - the knife cuts a later step too early (cuts not in the order are ignored),
+//    - the fryer or a station BURNS the food (a recipe with Is Burnt, e.g. Overcook Chicken).
 //    Every time, KeyKey repeats the tip for the current step.
 //    Turning the fryer on WITHOUT OIL -> anger goes straight to max.
 //    The fryer only checks oil and burning: frying the wrong food there does not make KeyKey angry.
@@ -130,7 +132,10 @@ public class KeyKeyAnimatronic : AnimatronicBase
         {
             station.Cooked += HandleCooked;
             station.Rejected += HandleRejected;
+            station.Burnt += HandleBurnt;
+            station.SeasoningAdded += HandleSeasoningAdded;
         }
+        KnifeScript.AnyCut += HandleCut;
         foreach (FryerScript fryer in fryers)
         {
             fryer.Cooked += HandleFryerCooked;
@@ -147,7 +152,10 @@ public class KeyKeyAnimatronic : AnimatronicBase
             if (station == null) continue;
             station.Cooked -= HandleCooked;
             station.Rejected -= HandleRejected;
+            station.Burnt -= HandleBurnt;
+            station.SeasoningAdded -= HandleSeasoningAdded;
         }
+        KnifeScript.AnyCut -= HandleCut;
         foreach (FryerScript fryer in fryers)
         {
             if (fryer == null) continue;
@@ -322,6 +330,54 @@ public class KeyKeyAnimatronic : AnimatronicBase
     {
         if (!CanReact()) return;
         if (recipe == settings.OrderSteps[CurrentStep]) HandleCooked(recipe);
+    }
+
+    // knife cut: the next step moves the order on, a later step done too early makes KeyKey angry,
+    // cuts that are not in the order at all are ignored (they may belong to another task)
+    private void HandleCut(RecipeData recipe)
+    {
+        if (!CanReact() || recipe == null) return;
+
+        if (recipe == settings.OrderSteps[CurrentStep])
+        {
+            HandleCooked(recipe);
+            return;
+        }
+
+        if (Array.IndexOf(settings.OrderSteps, recipe) > CurrentStep)
+            AddAnger("Not yet! First do " + settings.OrderSteps[CurrentStep].name + ".");
+    }
+
+    // a seasoning went into a station: it must be needed by the current step (or a later step on that station),
+    // and not more of it than the recipe asks for
+    private void HandleSeasoningAdded(FoodInteractablesScript station, FoodData seasoning)
+    {
+        if (!CanReact() || station == null || seasoning == null) return;
+
+        int inBowl = CountOf(station.Seasonings, seasoning);
+        for (int i = CurrentStep; i < settings.OrderSteps.Length; i++)
+        {
+            RecipeData step = settings.OrderSteps[i];
+            if (step == null || !station.CanCook(step)) continue;
+            if (inBowl <= CountOf(step.requiredSeasonings, seasoning)) return;   // this seasoning is in the recipe
+        }
+
+        string seasoningName = FoodName(seasoning);
+        if (inBowl > 1 && Array.Exists(settings.OrderSteps, s => s != null && CountOf(s.requiredSeasonings, seasoning) > 0))
+            AddAnger("Too much " + seasoningName + "! Dump the " + station.DisplayName + " and start again.");
+        else
+            AddAnger(seasoningName + " is not in the recipe! Dump the " + station.DisplayName + ".");
+    }
+
+    private static int CountOf(System.Collections.Generic.IReadOnlyList<FoodData> list, FoodData food)
+    {
+        if (list == null) return 0;
+        int count = 0;
+        for (int i = 0; i < list.Count; i++)
+        {
+            if (list[i] == food) count++;
+        }
+        return count;
     }
 
     private void HandleBurnt(RecipeData recipe)

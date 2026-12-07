@@ -1,9 +1,14 @@
+using System;
 using UnityEngine;
 
 public class KnifeScript : MonoBehaviour
 {
     public RecipeData[] cutRecipes;
     public float sliceSpacing = 0.25f;
+
+    // fires when any knife finishes a cut (argument = the cut recipe). KeyKey listens to it to check the recipe order.
+    // static, so knives spawned / picked up later are heard too.
+    public static event Action<RecipeData> AnyCut;
 
     public bool CanCut(GameObject targetFood)
     {
@@ -37,6 +42,7 @@ public class KnifeScript : MonoBehaviour
             Instantiate(matchedRecipe.outputFood.prefab, piecePos, spawnRot, parentTransform);
         }
 
+        AnyCut?.Invoke(matchedRecipe);
         return true;
     }
 

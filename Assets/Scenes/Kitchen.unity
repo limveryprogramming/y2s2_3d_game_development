@@ -1318,6 +1318,43 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1669011586}
   m_CullTransparentMesh: 1
+--- !u!1 &1773674993 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 5530030895023202794, guid: c48d855b483fe234e9ba3cb1f6caf7a6, type: 3}
+  m_PrefabInstance: {fileID: 2667150973450483278}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1773674998
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1773674993}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a5ac11cc976e418e8d13136b07e1f52, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshSurface
+  m_SerializedVersion: 0
+  m_AgentTypeID: 0
+  m_CollectObjects: 0
+  m_Size: {x: 10, y: 10, z: 10}
+  m_Center: {x: 0, y: 2, z: 0}
+  m_LayerMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_UseGeometry: 0
+  m_DefaultArea: 0
+  m_GenerateLinks: 0
+  m_IgnoreNavMeshAgent: 1
+  m_IgnoreNavMeshObstacle: 1
+  m_OverrideTileSize: 0
+  m_TileSize: 256
+  m_OverrideVoxelSize: 0
+  m_VoxelSize: 0.16666667
+  m_MinRegionArea: 2
+  m_NavMeshData: {fileID: 23800000, guid: 6b0dea9ff9e474e44a9f3a2d650dfcfb, type: 2}
+  m_BuildHeightMesh: 0
 --- !u!1001 &2074935650
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2364,7 +2401,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4010756095393898502, guid: dfc658c3ab12ddc46863a552321dd444, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 5.19
+      value: 5.07
       objectReference: {fileID: 0}
     - target: {fileID: 4010756095393898502, guid: dfc658c3ab12ddc46863a552321dd444, type: 3}
       propertyPath: m_LocalPosition.z
@@ -2725,7 +2762,10 @@ PrefabInstance:
     - {fileID: 8723106646041859584, guid: c48d855b483fe234e9ba3cb1f6caf7a6, type: 3}
     - {fileID: 2065801661561078251, guid: c48d855b483fe234e9ba3cb1f6caf7a6, type: 3}
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 5530030895023202794, guid: c48d855b483fe234e9ba3cb1f6caf7a6, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1773674998}
   m_SourcePrefab: {fileID: 100100000, guid: c48d855b483fe234e9ba3cb1f6caf7a6, type: 3}
 --- !u!1 &2766657944061301907
 GameObject:
