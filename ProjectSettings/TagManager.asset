@@ -9,6 +9,8 @@ TagManager:
   - Appliances
   - Machineries
   - Tool
+  - SkyboxCamera
+  - Floor
   layers:
   - Default
   - TransparentFX

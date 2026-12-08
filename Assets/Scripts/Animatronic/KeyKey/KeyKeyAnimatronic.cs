@@ -102,6 +102,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
     private AnimatronicDice dice;
     private FoodInteractablesScript[] stations;
     private FryerScript[] fryers;
+    private KnifeScript[] knives;
     private Renderer[] renderers;
     private MaterialPropertyBlock colorBlock;
     private float angerCooldownTimer;
@@ -119,6 +120,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
         colorBlock = new MaterialPropertyBlock();
         stations = FindObjectsByType<FoodInteractablesScript>();
         fryers = FindObjectsByType<FryerScript>();
+        knives = FindObjectsByType<KnifeScript>();  
 
         if (settings.OrderSteps == null || settings.OrderSteps.Length == 0)
             Debug.LogError(name + ": Order Steps in " + settings.name + " is empty, KeyKey has nothing to order.", this);
@@ -136,6 +138,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
             station.SeasoningAdded += HandleSeasoningAdded;
         }
         KnifeScript.AnyCut += HandleCut;
+        FoodScript.DroppedOnFloor += HandleDroppedOnFloor;
         foreach (FryerScript fryer in fryers)
         {
             fryer.Cooked += HandleFryerCooked;
@@ -156,6 +159,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
             station.SeasoningAdded -= HandleSeasoningAdded;
         }
         KnifeScript.AnyCut -= HandleCut;
+        FoodScript.DroppedOnFloor -= HandleDroppedOnFloor;
         foreach (FryerScript fryer in fryers)
         {
             if (fryer == null) continue;
@@ -406,6 +410,13 @@ public class KeyKeyAnimatronic : AnimatronicBase
         AddAnger(foodName + " does not go there!");
     }
 
+    private void HandleDroppedOnFloor(FoodData food)
+    {
+        if (!CanReact()) return;
+
+        AddAnger("You dropped the " + FoodName(food) + " on the floor! That is ruined!");
+    }
+
     private void CompleteOrder()
     {
         HasOrder = false;
@@ -450,6 +461,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
         FryerScript fryer = FryerFor(recipe);
         if (fryer != null)
         {
+            if (IsKnifeRecipe(recipe)) return "Cut " + input + " with the Knife.";
             string fryerName = "the " + fryer.DisplayName;
             if (!fryer.HasOil) return "Pour the oil into " + fryerName + " FIRST, then turn it on and put " + input + " in.";
             if (!fryer.IsOn) return "Turn on " + fryerName + " and put " + input + " in. Do not burn it!";
@@ -488,6 +500,18 @@ public class KeyKeyAnimatronic : AnimatronicBase
         }
         return null;
     }
+
+    private bool IsKnifeRecipe(RecipeData recipe)
+    {
+        if (knives == null) return false;
+        foreach (KnifeScript k in knives)
+        {
+            if (k != null && k.cutRecipes != null && Array.IndexOf(k.cutRecipes, recipe) >= 0)
+                return true;
+        }
+        return false;
+    }
+
 
     private static string FoodName(FoodData food)
     {
