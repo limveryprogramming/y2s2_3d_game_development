@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e29ec2a0d39b369428f45dfde0019cf8, type: 3}
   m_Name: Battered Chicken
   m_EditorClassIdentifier: Assembly-CSharp::FoodData
-  foodName: Battered Chicken
-  prefab: {fileID: 1069792726515943565, guid: 56ef0c6ef5b1bf845b74ffed3b881506, type: 3}
+  foodName: Battered Chicken Drumstick
+  prefab: {fileID: 7248563009240673573, guid: 2072532fc55b387479f1c25d7699a78b, type: 3}
   category: 0
