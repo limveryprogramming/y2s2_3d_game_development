@@ -127,6 +127,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 342083847520234756, guid: 78aa35fb8a9a2a947b3df6786834b0bb, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: edfff6c1d1158af43a2eded3f4b3eafd, type: 2}
     - target: {fileID: 1601927816342743792, guid: 78aa35fb8a9a2a947b3df6786834b0bb, type: 3}
       propertyPath: m_Name
       value: Banana Prefab
@@ -439,10 +443,22 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -8046609199714198064, guid: 3e9581ec6cc86fe479a274d4e458be29, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: af2537dd073ffd047942e27c4b4950f0, type: 2}
     - target: {fileID: 919132149155446097, guid: 3e9581ec6cc86fe479a274d4e458be29, type: 3}
       propertyPath: m_Name
       value: seasoned onion
       objectReference: {fileID: 0}
+    - target: {fileID: 8468245863905477345, guid: 3e9581ec6cc86fe479a274d4e458be29, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: af2537dd073ffd047942e27c4b4950f0, type: 2}
+    - target: {fileID: 9181082515561556171, guid: 3e9581ec6cc86fe479a274d4e458be29, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: af2537dd073ffd047942e27c4b4950f0, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -611,6 +627,67 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 3f547bbaa7aeb0c43adca053f78773b3, type: 3}
+--- !u!1001 &807695919
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 3a734fb66f254014ba866b5444102344, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 505.15857
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 3a734fb66f254014ba866b5444102344, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.63
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 3a734fb66f254014ba866b5444102344, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 499.92203
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 3a734fb66f254014ba866b5444102344, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 3a734fb66f254014ba866b5444102344, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 3a734fb66f254014ba866b5444102344, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 3a734fb66f254014ba866b5444102344, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 3a734fb66f254014ba866b5444102344, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 3a734fb66f254014ba866b5444102344, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 3a734fb66f254014ba866b5444102344, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 3a734fb66f254014ba866b5444102344, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: edfff6c1d1158af43a2eded3f4b3eafd, type: 2}
+    - target: {fileID: 919132149155446097, guid: 3a734fb66f254014ba866b5444102344, type: 3}
+      propertyPath: m_Name
+      value: banana (1)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 3a734fb66f254014ba866b5444102344, type: 3}
 --- !u!1001 &952894516
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -888,10 +965,18 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -8492219079209124859, guid: 4bb49d61a39c87e4d83dac05bc60ffe0, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: af2537dd073ffd047942e27c4b4950f0, type: 2}
     - target: {fileID: 919132149155446097, guid: 4bb49d61a39c87e4d83dac05bc60ffe0, type: 3}
       propertyPath: m_Name
       value: onion ring2
       objectReference: {fileID: 0}
+    - target: {fileID: 8113555809984357311, guid: 4bb49d61a39c87e4d83dac05bc60ffe0, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: af2537dd073ffd047942e27c4b4950f0, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -1029,7 +1114,7 @@ PrefabInstance:
     - target: {fileID: -7511558181221131132, guid: 8e43a39e71240c14f8ef689a36b0664a, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 30ae989aaa2ff3745b91cfe2906b4f58, type: 2}
+      objectReference: {fileID: 2100000, guid: edfff6c1d1158af43a2eded3f4b3eafd, type: 2}
     - target: {fileID: 919132149155446097, guid: 8e43a39e71240c14f8ef689a36b0664a, type: 3}
       propertyPath: m_Name
       value: banana
@@ -2069,3 +2154,4 @@ SceneRoots:
   - {fileID: 1492158515}
   - {fileID: 1322505783}
   - {fileID: 952894516}
+  - {fileID: 807695919}
