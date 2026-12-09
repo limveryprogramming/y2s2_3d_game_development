@@ -4,7 +4,7 @@ using TMPro;
 using UnityEngine;
 
 // summary
-// The fade to black shown when a night is started from the main menu, then loads the first scene (Hallway).
+// The fade to black shown when a night is started from the main menu, then loads the first scene (Kitchen).
 // The "NIGHT 1 / 11:00 PM" card itself is in the Hallway (HallwayShiftScreen); tick Show Night Text to show it here too.
 //
 // The fade is an Animator clip (Tools > Main Menu > Build Menu UI creates it):
@@ -25,7 +25,7 @@ public class NightTransition : MonoBehaviour
     [SerializeField] private Animator animator;
 
     [Tooltip("The scene each night starts in.")]
-    [SerializeField] private string firstScene = "Hallway";
+    [SerializeField] private string firstScene = "Kitchen";
 
     [Header("Fallback fade (no Animator)")]
     [SerializeField] private float fadeSeconds = 0.8f;
@@ -42,14 +42,15 @@ public class NightTransition : MonoBehaviour
         group = GetComponent<CanvasGroup>();
     }
 
-    public void Play(int night)
+    // scene = null -> First Scene (Kitchen). Continue passes "Hallway".
+    public void Play(int night, string scene = null)
     {
         if (IsPlaying) return;
         gameObject.SetActive(true);
-        StartCoroutine(PlayRoutine(night));
+        StartCoroutine(PlayRoutine(night, string.IsNullOrEmpty(scene) ? firstScene : scene));
     }
 
-    private IEnumerator PlayRoutine(int night)
+    private IEnumerator PlayRoutine(int night, string scene)
     {
         IsPlaying = true;
         if (nightText != null)
@@ -81,7 +82,7 @@ public class NightTransition : MonoBehaviour
         }
 
         Finished?.Invoke();
-        if (!SceneTravel.Go(firstScene))
+        if (!SceneTravel.Go(scene))
         {
             // scene missing from Scenes In Build: hide again so the menu is usable
             group.alpha = 0f;

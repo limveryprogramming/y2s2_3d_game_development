@@ -11,7 +11,11 @@ using UnityEngine.UI;
 // Run it with the MainMenu scene open. It turns the 2D main menu into a small 3D room
 // (placeholder cubes, swap them for real models later):
 //
-//   - "MenuRoom3D": a big closed cube (floor / ceiling / 4 walls), dim cold ceiling light.
+//   - "MenuRoom3D": floor + 4 dark walls, open on top so a plain dark grey sky shows above them
+//     (camera background colour, no stars), and a dim cold fill light.
+//     Set OpenRoof = false to get the closed box with a ceiling back.
+//     Tools > Main Menu > Apply Grey Sky (keep room) does only the sky part on an existing room
+//     (lights, car, cabinet, door and lamp are not touched).
 //   - Left of the player: "Car (placeholder)" - a long box standing in for the car.
 //     Walk close and "SETTINGS" / "QUIT" appear on its side (same as the 2D Settings / Quit buttons).
 //   - Right of the player: "Cabinet" - a tall box. Walk close and "NEW GAME" / "LOAD GAME" appear on it.
@@ -19,8 +23,8 @@ using UnityEngine.UI;
 //     and a shop-house lamp above the door shining down on the floor (Spot Light).
 //   - "MenuPlayer3D": capsule + CharacterController + PlayerController, Main Camera on its head,
 //     MenuInteractor (look at a word + E / left click).
-//   - "ExplorePanel" on MainMenuCanvas: crosshair, prompt and controls hint. It is set as
-//     MainMenu.explorePanel, so the old MainPanel becomes the Esc pause menu (Settings / Quit).
+//   - "ExplorePanel" on MainMenuCanvas: crosshair and prompt (no controls hint). It is set as
+//     MainMenu.explorePanel. Esc does nothing in the menu.
 //
 // Safe to run again: it deletes what it built before and builds it again.
 // Undo: Ctrl+Z right after running it, or just don't save the scene.
@@ -38,6 +42,10 @@ public static class MainMenu3DBuilder
     private const float HalfSize = 8f;
     private const float Height = 6f;
     private const float WallThickness = 0.5f;
+
+    // grey sky above the room: the camera clears to this colour, no skybox material
+    private static readonly bool OpenRoof = true;   // false = closed box with a ceiling like before
+    private static readonly Color SkyColor = new Color(0.16f, 0.16f, 0.18f);
 
     // the cabinet and the door stand against the right wall (x = +HalfSize)
     private static readonly Vector3 CabinetSize = new Vector3(1f, 3.5f, 1.4f);
@@ -93,7 +101,7 @@ public static class MainMenu3DBuilder
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
         Selection.activeGameObject = player.gameObject;
 
-        Debug.Log("3D Menu Room built. Press Play: WASD to walk, mouse to look, E / left click on a word, Esc for the pause menu. Save the scene to keep it.");
+        Debug.Log("3D Menu Room built. Press Play: WASD to walk, mouse to look, E / left click on a word. Save the scene to keep it.");
     }
 
     // ---------- clean up a previous build ----------
@@ -128,7 +136,9 @@ public static class MainMenu3DBuilder
         float full = HalfSize * 2f + WallThickness * 2f;
         float h = WallThickness * 0.5f;
         Box("Floor", root, new Vector3(0f, -h, 0f), new Vector3(full, WallThickness, full), mats.floor);
-        Box("Ceiling", root, new Vector3(0f, Height + h, 0f), new Vector3(full, WallThickness, full), mats.ceiling);
+        // no ceiling: the room is open on top so the grey sky shows above the walls
+        if (!OpenRoof)
+            Box("Ceiling", root, new Vector3(0f, Height + h, 0f), new Vector3(full, WallThickness, full), mats.ceiling);
         Box("Wall Left", root, new Vector3(-HalfSize - h, Height / 2f, 0f), new Vector3(WallThickness, Height, full), mats.wall);
         Box("Wall Right", root, new Vector3(HalfSize + h, Height / 2f, 0f), new Vector3(WallThickness, Height, full), mats.wall);
         Box("Wall Front", root, new Vector3(0f, Height / 2f, HalfSize + h), new Vector3(full, Height, WallThickness), mats.wall);
@@ -292,8 +302,7 @@ public static class MainMenu3DBuilder
         cam.transform.localPosition = Vector3.zero;
         cam.transform.localRotation = Quaternion.identity;
         cam.nearClipPlane = 0.05f;
-        cam.clearFlags = CameraClearFlags.SolidColor;
-        cam.backgroundColor = Color.black;
+        ApplyGreySky(cam);
 
         var player = root.AddComponent<PlayerController>();
         SetRefs(player, ("inputActions", inputActions), ("cameraTarget", head.transform));
@@ -346,10 +355,6 @@ public static class MainMenu3DBuilder
         prompt = Label("Prompt", rt, "", 30f, new Vector2(0.5f, 0.5f), new Vector2(0f, -60f), new Vector2(800f, 50f), TextAlignmentOptions.Center);
         prompt.color = new Color(1f, 0.85f, 0.45f);
 
-        Label("Controls Hint", rt, "WASD  Move     Mouse  Look     E / Click  Select     Esc  Menu",
-            20f, new Vector2(0.5f, 0f), new Vector2(0f, 40f), new Vector2(1200f, 40f), TextAlignmentOptions.Center)
-            .color = new Color(1f, 1f, 1f, 0.45f);
-
         return panel;
     }
 
@@ -393,6 +398,45 @@ public static class MainMenu3DBuilder
         RenderSettings.ambientMode = AmbientMode.Flat;
         RenderSettings.ambientLight = new Color(0.05f, 0.05f, 0.06f);
         RenderSettings.reflectionIntensity = 0.2f;
+    }
+
+    // Tools > Main Menu > Apply Grey Sky (keep room)
+    // Only changes the sky: removes the ceiling and makes the camera clear to a dark grey colour.
+    // Lights, the car, cabinet, door, lamp and everything else in the room are left as they are.
+    [MenuItem("Tools/Main Menu/Apply Grey Sky (keep room)")]
+    private static void ApplyGreySkyMenu()
+    {
+        if (EditorApplication.isPlaying)
+        {
+            EditorUtility.DisplayDialog("Grey Sky", "Stop Play mode first.", "OK");
+            return;
+        }
+        if (EditorSceneManager.GetActiveScene().name != SceneName)
+        {
+            EditorUtility.DisplayDialog("Grey Sky", "Open the MainMenu scene first.", "OK");
+            return;
+        }
+
+        Undo.SetCurrentGroupName("Apply Grey Sky");
+        int undoGroup = Undo.GetCurrentGroup();
+
+        GameObject room = GameObject.Find(RoomName);
+        Transform ceiling = room != null ? room.transform.Find("Ceiling") : null;
+        if (ceiling != null && OpenRoof) Undo.DestroyObjectImmediate(ceiling.gameObject);
+
+        Camera cam = FindMainCamera();
+        if (cam != null) ApplyGreySky(cam);
+
+        Undo.CollapseUndoOperations(undoGroup);
+        EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+        Debug.Log("Grey sky applied. Save the scene to keep it.");
+    }
+
+    private static void ApplyGreySky(Camera cam)
+    {
+        Undo.RecordObject(cam, "Grey sky");
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = SkyColor;
     }
 
     // ---------- materials ----------

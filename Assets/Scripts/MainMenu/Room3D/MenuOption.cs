@@ -98,7 +98,7 @@ public class MenuOption : MonoBehaviour
             case MenuAction.LoadGame: menu.OnLoadGame(); break;
             case MenuAction.Continue: menu.OnContinue(); break;
             case MenuAction.Setting: menu.OnSettings(); break;   // same as the 2D "Settings" button
-            case MenuAction.Quit: menu.OnQuit(); break;          // same as the 2D "Quit" button (opens the confirm panel)
+            case MenuAction.Quit: menu.OnQuit(); break;          // opens the "Quit the game?" confirm panel
         }
     }
 }

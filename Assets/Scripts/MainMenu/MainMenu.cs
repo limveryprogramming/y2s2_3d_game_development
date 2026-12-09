@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 // summary
@@ -8,7 +7,8 @@ using UnityEngine.UI;
 // (Tools > Main Menu > Build Menu UI builds the whole menu and connects everything).
 //
 // - Continue:  plays the slot saved most recently (hidden when there are no saves)
-// - New Game:  save slot panel in NewGame mode -> Night 1
+// - New Game:  Night 1 in the first empty slot (all slots used -> save slot panel in NewGame mode)
+// - New Game / Load Game start in NightTransition.firstScene (Kitchen), Continue and the next night start in continueScene (Hallway)
 // - Load Game: save slot panel in Load mode    -> the saved night
 // - After winning a night the game comes back here with GameProgress.HasPendingSave,
 //   so the save slot panel opens in Save mode right away -> then the "NIGHT 2" transition.
@@ -24,12 +24,16 @@ public class MainMenu : MonoBehaviour
     [Header("3D Menu Room (optional)")]
     [Tooltip("Set by Tools > Main Menu > Build 3D Menu Room. When set, the menu starts in the 3D room: " +
              "the player walks around and picks New Game / Load Game / Continue on the objects. " +
-             "Main Panel is then the Esc pause menu (Settings / Quit).")]
+             "Esc does nothing in the menu.")]
     [SerializeField] GameObject explorePanel;       // crosshair + prompt shown while walking
 
     [Header("Buttons")]
     [SerializeField] Button continueButton;         // hidden when there is nothing to continue
     [SerializeField] Button loadButton;             // greyed out when there are no saves
+
+    [Header("Scenes")]
+    [Tooltip("Continue and the next night (after winning one) start here. New Game / Load Game use Night Transition's First Scene (Kitchen).")]
+    [SerializeField] string continueScene = "Hallway";
 
     void Awake()
     {
@@ -43,7 +47,7 @@ public class MainMenu : MonoBehaviour
 
         if (saveSlotMenu != null)
         {
-            saveSlotMenu.PlayRequested += StartNight;
+            saveSlotMenu.PlayRequested += HandleSlotPlay;
             saveSlotMenu.Closed += ShowMain;
         }
     }
@@ -52,7 +56,7 @@ public class MainMenu : MonoBehaviour
     {
         if (saveSlotMenu != null)
         {
-            saveSlotMenu.PlayRequested -= StartNight;
+            saveSlotMenu.PlayRequested -= HandleSlotPlay;
             saveSlotMenu.Closed -= ShowMain;
         }
     }
@@ -79,38 +83,30 @@ public class MainMenu : MonoBehaviour
     // true while the player walks around the 3D menu room (MenuInteractor reads this)
     public bool IsExploring => explorePanel != null && explorePanel.activeSelf;
 
-    void Update()
-    {
-        // Esc: close the confirm dialog first, then go back to the main panel
-        if (Keyboard.current == null || !Keyboard.current.escapeKey.wasPressedThisFrame) return;
-        if (nightTransition != null && nightTransition.IsPlaying) return;
-
-        // 3D room: Esc while walking opens the pause menu (Main Panel)
-        if (IsExploring)
-        {
-            ShowPause();
-            return;
-        }
-
-        if (saveSlotMenu != null && saveSlotMenu.gameObject.activeSelf)
-        {
-            if (saveSlotMenu.IsConfirmOpen) saveSlotMenu.HideConfirm();
-            else if (saveSlotMenu.CurrentMode != SaveSlotMenu.Mode.Save) ShowMain();   // must save or skip after a win
-            return;
-        }
-
-        Back();
-    }
+    // Esc does nothing in the main menu: every panel has its own Back / Cancel button,
+    // and the 3D room has no pause menu.
 
     // ---------- Button events ----------
 
     public void OnContinue()
     {
         int slot = SaveSystem.GetLatestSlot();
-        if (slot != GameProgress.NoSlot && GameProgress.LoadSlot(slot)) StartNight();
+        if (slot != GameProgress.NoSlot && GameProgress.LoadSlot(slot)) StartNight(continueScene);
     }
 
-    public void OnNewGame() => OpenSlots(SaveSlotMenu.Mode.NewGame);
+    // New Game: starts right away in the first empty slot.
+    // All slots used: the slot panel opens so the player picks which save to overwrite (nothing is lost silently).
+    public void OnNewGame()
+    {
+        for (int slot = 0; slot < SaveSystem.SlotCount; slot++)
+        {
+            if (SaveSystem.HasSave(slot)) continue;
+            GameProgress.StartNewGame(slot);
+            StartNight();
+            return;
+        }
+        OpenSlots(SaveSlotMenu.Mode.NewGame);
+    }
 
     public void OnLoadGame() => OpenSlots(SaveSlotMenu.Mode.Load);
 
@@ -145,10 +141,21 @@ public class MainMenu : MonoBehaviour
         saveSlotMenu.Open(mode);
     }
 
-    void StartNight()
+    // scene = null -> NightTransition's First Scene (Kitchen)
+    void StartNight() => StartNight(null);
+
+    // the slot panel wants to play: after winning a night (Save mode) the next night starts in the Hallway,
+    // New Game / Load Game start in the Kitchen
+    void HandleSlotPlay()
+    {
+        bool nextNight = saveSlotMenu != null && saveSlotMenu.CurrentMode == SaveSlotMenu.Mode.Save;
+        StartNight(nextNight ? continueScene : null);
+    }
+
+    void StartNight(string scene)
     {
         ShowOnly(null);
-        if (nightTransition != null) nightTransition.Play(GameProgress.CurrentNight);
+        if (nightTransition != null) nightTransition.Play(GameProgress.CurrentNight, scene);
         else Debug.LogError(name + ": Night Transition is not assigned, cannot start the night.", this);
     }
 
@@ -159,7 +166,7 @@ public class MainMenu : MonoBehaviour
         else ShowPause();
     }
 
-    // the 2D button panel (in the 3D room it works as the Esc pause menu)
+    // the 2D button panel (only used when there is no 3D room)
     void ShowPause()
     {
         // 2D button panel deleted (3D room only): there is no pause menu, stay in the room
