@@ -35,7 +35,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 8592207830795765181}
+  - {fileID: 7820212422407787906}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &4668468803595317555
@@ -114,8 +114,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1.2, y: 0.2, z: 0.04}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 1.2041626, y: 0.20464134, z: 0.04}
+  m_Center: {x: -0.13961792, y: 0.1859194, z: 0}
 --- !u!54 &5533385700216992929
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -176,7 +176,7 @@ MonoBehaviour:
   precomputeOutline: 0
   bakeKeys: []
   bakeValues: []
---- !u!1001 &6197694687250201306
+--- !u!1001 &7713611449503576681
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -186,15 +186,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 90322ece19eb0bb4d8595d8c0e8e6e5a, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0.1411
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 90322ece19eb0bb4d8595d8c0e8e6e5a, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -0.1857
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 90322ece19eb0bb4d8595d8c0e8e6e5a, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -0.0006
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 90322ece19eb0bb4d8595d8c0e8e6e5a, type: 3}
       propertyPath: m_LocalRotation.w
@@ -202,15 +202,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 90322ece19eb0bb4d8595d8c0e8e6e5a, type: 3}
       propertyPath: m_LocalRotation.x
-      value: 0
+      value: -0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 90322ece19eb0bb4d8595d8c0e8e6e5a, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0
+      value: -0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 90322ece19eb0bb4d8595d8c0e8e6e5a, type: 3}
       propertyPath: m_LocalRotation.z
-      value: 0
+      value: -0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 90322ece19eb0bb4d8595d8c0e8e6e5a, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -226,15 +226,23 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 90322ece19eb0bb4d8595d8c0e8e6e5a, type: 3}
       propertyPath: m_Name
-      value: Knife Model
+      value: knife (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 3336182266008515235, guid: 90322ece19eb0bb4d8595d8c0e8e6e5a, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 08dd9283a85082b43ba1a434fa1f5456, type: 2}
+    - target: {fileID: 7531686595803625041, guid: 90322ece19eb0bb4d8595d8c0e8e6e5a, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 08dd9283a85082b43ba1a434fa1f5456, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 90322ece19eb0bb4d8595d8c0e8e6e5a, type: 3}
---- !u!4 &8592207830795765181 stripped
+--- !u!4 &7820212422407787906 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 90322ece19eb0bb4d8595d8c0e8e6e5a, type: 3}
-  m_PrefabInstance: {fileID: 6197694687250201306}
+  m_PrefabInstance: {fileID: 7713611449503576681}
   m_PrefabAsset: {fileID: 0}

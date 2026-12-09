@@ -138,9 +138,13 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4984845800020131311, guid: 9c0efa56786b2404da9751e2308f4c5a, type: 3}
+      propertyPath: foodData
+      value: 
+      objectReference: {fileID: 11400000, guid: e86838de990711147be72fd0a0dc54ed, type: 2}
     - target: {fileID: 6638806976427874125, guid: 9c0efa56786b2404da9751e2308f4c5a, type: 3}
       propertyPath: m_Name
-      value: Battered Chicken Drumstick Prefab Variant
+      value: Battered Chicken Drumstick Prefab
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects:

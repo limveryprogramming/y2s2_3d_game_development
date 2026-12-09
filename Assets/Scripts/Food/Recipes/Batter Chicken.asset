@@ -12,8 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 48a2a2330678ae34cb65bebbef57e0ea, type: 3}
   m_Name: Batter Chicken
   m_EditorClassIdentifier: Assembly-CSharp::RecipeData
-  inputFood: {fileID: 11400000, guid: bd9cfe49a0ab5d74dadb68e76924403a, type: 2}
+  inputFood: {fileID: 11400000, guid: 6b68cfe87c2b1bc44a23a4c79c90a951, type: 2}
   outputFood: {fileID: 11400000, guid: e86838de990711147be72fd0a0dc54ed, type: 2}
   requiredSeasonings:
   - {fileID: 11400000, guid: 5e3567d111853fd4faee3e25c0fc738a, type: 2}
-  cookTime: 2
+  - {fileID: 11400000, guid: 4265da003895ecc47bad9d98276720b1, type: 2}
+  outputCount: 1
+  cookTime: 0
+  isBurnt: 0
