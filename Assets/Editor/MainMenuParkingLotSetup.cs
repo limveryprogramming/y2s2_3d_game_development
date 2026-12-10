@@ -27,6 +27,10 @@ using UnityEngine.Rendering;
 //
 //   Tools > Main Menu > Shared Player + Parking Lot   (both of the above)
 //
+//   Tools > Main Menu > Bushes On pCubes
+//     Bush2 bushes on the selected pCube objects, or (nothing selected) on every planter / kerb
+//     pCube of the lot, under "pCube Bushes". Keeps clear of the menu words and of existing bushes.
+//
 // Safe to run again: it removes what it built before. Ctrl+Z undoes it.
 public static class MainMenuParkingLotSetup
 {
@@ -77,6 +81,122 @@ public static class MainMenuParkingLotSetup
     {
         if (!CheckScene("Main Menu")) return;
         Run("Shared Player + Parking Lot", () => { if (BuildParkingLot()) SwapPlayer(); });
+    }
+
+    // Bush2 on the pCube parts of the parking lot.
+    // - pCube objects selected in the Hierarchy: bushes go on those (added to what is there).
+    // - nothing selected: every planter / kerb pCube of "Parking Lot" (not the asphalt, paint or metal parts),
+    //   rebuilt each time under "pCube Bushes".
+    // Spots near the menu words (cabinet, door, car) and next to an existing Bush are skipped.
+    [MenuItem("Tools/Main Menu/Bushes On pCubes")]
+    private static void BushesOnPCubesMenu()
+    {
+        if (!CheckScene("Bushes On pCubes")) return;
+        Run("Bushes On pCubes", () => BushesOnPCubes());
+    }
+
+    private const string PCubeBushRootName = "pCube Bushes";
+    private const float BushClearOfMenu = 2.2f;     // metres kept free around each MenuStation / MenuOption
+    private const float BushMinGap = 0.8f;          // metres between two bushes
+
+    private static bool BushesOnPCubes()
+    {
+        var bushModel = AssetDatabase.LoadAssetAtPath<GameObject>(BushModelPath);
+        if (bushModel == null)
+        {
+            EditorUtility.DisplayDialog("Bushes On pCubes", "Missing " + BushModelPath, "OK");
+            return false;
+        }
+
+        var mats = new LotMaterials();
+
+        // targets: the selected pCubes, or every planter / kerb pCube in the lot
+        var targets = new List<Renderer>();
+        foreach (GameObject sel in Selection.gameObjects)
+            foreach (Renderer r in sel.GetComponentsInChildren<Renderer>(true))
+                if (r.name.StartsWith("pCube") && !targets.Contains(r)) targets.Add(r);
+
+        bool fromSelection = targets.Count > 0;
+        if (!fromSelection)
+        {
+            GameObject lot = GameObject.Find(LotRootName);
+            Transform lotModel = lot != null ? lot.transform.Find("Parking Lot") : null;
+            if (lotModel == null)
+            {
+                EditorUtility.DisplayDialog("Bushes On pCubes",
+                    "No pCube selected and no " + LotRootName + "/Parking Lot in the scene.", "OK");
+                return false;
+            }
+            foreach (Renderer r in lotModel.GetComponentsInChildren<Renderer>(true))
+            {
+                if (!r.name.StartsWith("pCube")) continue;
+                Material m = mats.For(r.name);
+                if (m == mats.planter || m == mats.concrete) targets.Add(r);
+            }
+        }
+
+        // the root that holds what this tool placed (cleared when rebuilding everything)
+        GameObject root = GameObject.Find(PCubeBushRootName);
+        if (root != null && !fromSelection)
+        {
+            Undo.DestroyObjectImmediate(root);
+            root = null;
+        }
+        if (root == null)
+        {
+            root = new GameObject(PCubeBushRootName);
+            Undo.RegisterCreatedObjectUndo(root, "Create pCube bushes");
+            GameObject lot = GameObject.Find(LotRootName);
+            if (lot != null) root.transform.SetParent(lot.transform, false);
+        }
+
+        // keep the menu words readable and reachable
+        var keepClear = new List<Vector3>();
+        foreach (MenuStation s in Object.FindObjectsByType<MenuStation>(FindObjectsInactive.Exclude)) keepClear.Add(s.transform.position);
+        foreach (MenuOption o in Object.FindObjectsByType<MenuOption>(FindObjectsInactive.Exclude)) keepClear.Add(o.transform.position);
+
+        // bushes already in the scene (the planter ones and earlier runs)
+        var taken = new List<Vector3>();
+        foreach (Renderer r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Exclude))
+        {
+            Transform t = r.transform;
+            while (t != null && t.name != "Bush") t = t.parent;
+            if (t != null) taken.Add(t.position);
+        }
+
+        var rng = new System.Random(Seed + 17);
+        int placed = 0;
+        foreach (Renderer target in targets)
+        {
+            Bounds pb = target.bounds;
+            int count = Mathf.Clamp(Mathf.RoundToInt(pb.size.x * pb.size.z / 2.5f), 1, 6);
+            float mx = Mathf.Min(0.4f, pb.size.x * 0.25f), mz = Mathf.Min(0.4f, pb.size.z * 0.25f);
+            for (int i = 0; i < count; i++)
+            {
+                var p = new Vector3(Range(rng, pb.min.x + mx, pb.max.x - mx), pb.max.y,
+                                    Range(rng, pb.min.z + mz, pb.max.z - mz));
+                if (Near(p, keepClear, BushClearOfMenu) || Near(p, taken, BushMinGap)) continue;
+                Place(bushModel, root, "Bush", p, BushHeight * Range(rng, 0.8f, 1.2f), rng, mats);
+                taken.Add(p);
+                placed++;
+            }
+        }
+
+        Selection.activeGameObject = root;
+        Debug.Log("Bushes On pCubes: " + placed + " bushes on " + targets.Count + " pCube(s)" +
+                  (fromSelection ? " (selection)." : ".") + " Save the scene to keep them.");
+        return true;
+    }
+
+    // horizontal distance only
+    private static bool Near(Vector3 p, List<Vector3> points, float radius)
+    {
+        foreach (Vector3 q in points)
+        {
+            float dx = p.x - q.x, dz = p.z - q.z;
+            if (dx * dx + dz * dz < radius * radius) return true;
+        }
+        return false;
     }
 
     private static bool CheckScene(string title)
