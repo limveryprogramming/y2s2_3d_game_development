@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: Raw Chicken Drumstick
   m_EditorClassIdentifier: Assembly-CSharp::FoodData
   foodName: Raw Chicken Drumstick
-  prefab: {fileID: 6638806976427874125, guid: 9c0efa56786b2404da9751e2308f4c5a, type: 3}
+  prefab: {fileID: 8131684521452097370, guid: 0477b1ce8756ad7468b2e5fd9ef261f0, type: 3}
   category: 0

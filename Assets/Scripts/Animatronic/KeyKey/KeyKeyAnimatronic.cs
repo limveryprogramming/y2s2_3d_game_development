@@ -19,7 +19,7 @@ using UnityEngine;
 //    - the fryer or a station BURNS the food (a recipe with Is Burnt, e.g. Overcook Chicken).
 //    Every time, KeyKey repeats the tip for the current step.
 //    Turning the fryer on WITHOUT OIL -> anger goes straight to max.
-//    The fryer only checks oil and burning: frying the wrong food there does not make KeyKey angry.
+//    Throwing unbattered / invalid food into the fryer also makes KeyKey angry (+1).
 // 3. Anger reaches Max Anger (3) -> KeyKey starts WALKING to the player (NavMeshAgent).
 //    When it reaches the player -> jumpscare (NightManager fails the night).
 // 4. Every step cooked in order -> KeyKey is happy and the Cook objective is done.
@@ -120,7 +120,8 @@ public class KeyKeyAnimatronic : AnimatronicBase
         colorBlock = new MaterialPropertyBlock();
         stations = FindObjectsByType<FoodInteractablesScript>();
         fryers = FindObjectsByType<FryerScript>();
-        knives = FindObjectsByType<KnifeScript>();  
+        knives = FindObjectsByType<KnifeScript>();
+        EnsurePlayerTriggerCollider();
 
         if (settings.OrderSteps == null || settings.OrderSteps.Length == 0)
             Debug.LogError(name + ": Order Steps in " + settings.name + " is empty, KeyKey has nothing to order.", this);
@@ -144,6 +145,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
             fryer.Cooked += HandleFryerCooked;
             fryer.Burnt += HandleBurnt;
             fryer.DryFired += HandleDryFired;
+            fryer.Rejected += HandleRejected;
         }
         NightObjective.StageChanged += HandleStageChanged;
     }
@@ -166,6 +168,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
             fryer.Cooked -= HandleFryerCooked;
             fryer.Burnt -= HandleBurnt;
             fryer.DryFired -= HandleDryFired;
+            fryer.Rejected -= HandleRejected;
         }
         NightObjective.StageChanged -= HandleStageChanged;
     }
@@ -202,10 +205,42 @@ public class KeyKeyAnimatronic : AnimatronicBase
         AngerChanged?.Invoke(Anger, settings.MaxAnger);
     }
 
-    // touching the player does nothing; only the chase can jumpscare
+    // Collider contact with the player triggers the jumpscare while KeyKey is chasing
     protected override bool CanJumpscare()
     {
-        return false;
+        return IsChasing;
+    }
+
+    protected override void OnPlayerContact()
+    {
+        CatchPlayer();
+    }
+
+    // CharacterController (on Player) reliably fires OnTriggerEnter rather than OnCollisionEnter without a Rigidbody;
+    // mirror KeyKey's solid CapsuleCollider with a slightly larger trigger collider if none is already marked Is Trigger.
+    private void EnsurePlayerTriggerCollider()
+    {
+        Collider[] colliders = GetComponents<Collider>();
+        foreach (Collider c in colliders)
+        {
+            if (c.isTrigger) return;
+        }
+
+        CapsuleCollider solid = GetComponent<CapsuleCollider>();
+        CapsuleCollider trigger = gameObject.AddComponent<CapsuleCollider>();
+        trigger.isTrigger = true;
+        if (solid != null)
+        {
+            trigger.center = solid.center;
+            trigger.direction = solid.direction;
+            trigger.height = solid.height + 0.1f;
+            trigger.radius = solid.radius + 0.15f;
+        }
+        else
+        {
+            trigger.height = 2f;
+            trigger.radius = 0.65f;
+        }
     }
 
     protected override void Tick()

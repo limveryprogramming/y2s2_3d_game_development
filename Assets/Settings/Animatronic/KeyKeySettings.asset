@@ -20,7 +20,7 @@ MonoBehaviour:
   nextOrderDelay: 10
   tipRepeatSeconds: 20
   facePlayerSpeed: 3
-  punishEnabled: 0
+  punishEnabled: 1
   maxAnger: 3
   angerCooldown: 1.5
   maxIdleSeconds: 90

@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: Overcooked Chicken
   m_EditorClassIdentifier: Assembly-CSharp::FoodData
   foodName: Overcooked Chicken
-  prefab: {fileID: 3197371989904694574, guid: e59ac141bb4c24648bffecabc1499bed, type: 3}
+  prefab: {fileID: 8842285414688552809, guid: f5efd25164c21894089263fc8e13a821, type: 3}
   category: 0

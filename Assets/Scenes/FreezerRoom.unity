@@ -1790,7 +1790,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 10c837dd3949e384db4cecdd58a72017, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FoodRack
-  foodPrefab: {fileID: 9195874468820314096, guid: b1e13caf900f09349b22313f0a7233dc, type: 3}
+  foodPrefab: {fileID: 8131684521452097370, guid: 0477b1ce8756ad7468b2e5fd9ef261f0, type: 3}
   slots:
   - {fileID: 880075377}
   - {fileID: 495425067}
@@ -4264,7 +4264,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 10c837dd3949e384db4cecdd58a72017, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FoodRack
-  foodPrefab: {fileID: 9195874468820314096, guid: b1e13caf900f09349b22313f0a7233dc, type: 3}
+  foodPrefab: {fileID: 8131684521452097370, guid: 0477b1ce8756ad7468b2e5fd9ef261f0, type: 3}
   slots:
   - {fileID: 1717725265}
   - {fileID: 1466638861}

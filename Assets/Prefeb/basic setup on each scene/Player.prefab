@@ -47,6 +47,7 @@ GameObject:
   - component: {fileID: 7970532018480080978}
   - component: {fileID: 7045788997931417390}
   - component: {fileID: 1636488066197361979}
+  - component: {fileID: 962396081955011209}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -220,7 +221,12 @@ MonoBehaviour:
   holdPoint: {fileID: 2606427129215836110}
   holdRing: {fileID: 0}
   holdDuration: 0.35
-  bagPoint: {fileID: 0}
+  pickupTweenDuration: 0.18
+  dropTweenDuration: 0.16
+  dropArcHeight: 0.08
+  fryerDropTweenDuration: 0.22
+  fryerDropArcHeight: 0.16
+  bagOffset: {x: 0.28, y: -0.25, z: 0.6}
   bagRotation: {x: 0, y: 0, z: 0}
   bagSize: 0.5
 --- !u!114 &1636488066197361979
@@ -236,6 +242,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HeldFoodCarrier
   paperBagPrefab: {fileID: 3655236447046554471, guid: c28a23dc6ffedcf43b590624fdd392e1, type: 3}
+--- !u!114 &962396081955011209
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4285048593632726171}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d70c42db50fed4242a1811c940b7a771, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerInteractionAudio
+  pointer: {fileID: 7045788997931417390}
+  libraryOverride: {fileID: 11400000, guid: 8b658fa46aa3453428e79b709adfb498, type: 2}
 --- !u!1 &8583784717853392753
 GameObject:
   m_ObjectHideFlags: 0

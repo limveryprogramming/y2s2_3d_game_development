@@ -145,6 +145,12 @@ public abstract class AnimatronicBase : MonoBehaviour
     // Optional: return false if touching the player should not cause a jumpscare right now
     protected virtual bool CanJumpscare() { return true; }
 
+    // Called when a player collider contact passes CanJumpscare()
+    protected virtual void OnPlayerContact()
+    {
+        TriggerJumpscare();
+    }
+
     // Turn the character on (called by the activation zone)
     public void Activate()
     {
@@ -263,14 +269,24 @@ public abstract class AnimatronicBase : MonoBehaviour
         transform.position += slide;
     }
 
-    // Runs when this character touches the player
+    // Runs when this character touches or collides with the player
     private void OnTriggerEnter(Collider other)
     {
-        if (!IsActive || HasJumpscared) return;
+        TryJumpscareOnContact(other);
+    }
+
+    private void OnCollisionEnter(Collision collision)
+    {
+        if (collision != null) TryJumpscareOnContact(collision.collider);
+    }
+
+    private void TryJumpscareOnContact(Collider other)
+    {
+        if (!IsActive || HasJumpscared || other == null) return;
         if (!other.CompareTag("Player")) return;
         if (!CanJumpscare()) return;
 
-        TriggerJumpscare();
+        OnPlayerContact();
     }
 
     // ---------- helpers ----------
