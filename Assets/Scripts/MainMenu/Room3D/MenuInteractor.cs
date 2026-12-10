@@ -25,6 +25,7 @@ public class MenuInteractor : MonoBehaviour
     {
         CursorManager.MenuCursorLocked = false;
         SetHovered(null);
+        UpdatePrompt(null);
     }
 
     private void Update()
@@ -41,11 +42,13 @@ public class MenuInteractor : MonoBehaviour
         if (!exploring || cam == null)
         {
             SetHovered(null);
+            UpdatePrompt(null);
             return;
         }
 
         bool hasHit = LookRay(out RaycastHit hit, out MenuOption option);
         SetHovered(option);
+        UpdatePrompt(option == null && hasHit ? hit.collider.GetComponentInParent<IMenuPrompt>() : null);
 
         bool pressed = (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
                     || (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame);
@@ -95,7 +98,8 @@ public class MenuInteractor : MonoBehaviour
                 if (o.IsVisible && hits[i].distance < bestOption) { bestOption = hits[i].distance; option = o; }
                 continue;
             }
-            if (c.isTrigger) continue;   // trigger volumes (zones) never block the look ray
+            // trigger volumes (zones) never block the look ray, unless they are clickable (the tablet pick-up)
+            if (c.isTrigger && c.GetComponentInParent<IMenuClickable>() == null) continue;
             if (hits[i].distance < best) { best = hits[i].distance; hit = hits[i]; hasHit = true; }
         }
         return hasHit;
@@ -141,12 +145,15 @@ public class MenuInteractor : MonoBehaviour
         if (hovered != null) hovered.Highlighted = false;
         hovered = option;
         if (hovered != null) hovered.Highlighted = true;
+    }
 
-        if (promptText != null)
-        {
-            if (hovered == null) promptText.text = "";
-            else if (!hovered.IsUsable) promptText.text = hovered.DisplayName + "  (no save yet)";
-            else promptText.text = "[E]  " + hovered.DisplayName;
-        }
+    // text under the crosshair: the hovered word, else an IMenuPrompt (e.g. "[E]  Tablet"), else nothing
+    private void UpdatePrompt(IMenuPrompt other)
+    {
+        if (promptText == null) return;
+        string text = hovered != null ? (hovered.IsUsable ? "[E]  " + hovered.DisplayName : hovered.DisplayName + "  (no save yet)")
+                    : other != null ? "[E]  " + other.Prompt
+                    : "";
+        if (promptText.text != text) promptText.text = text;
     }
 }

@@ -26,6 +26,8 @@ public class MainMenu : MonoBehaviour
              "the player walks around and picks New Game / Load Game / Continue on the objects. " +
              "Esc does nothing in the menu.")]
     [SerializeField] GameObject explorePanel;       // crosshair + prompt shown while walking
+    [Tooltip("The tablet panel (TabletMenu), opened from the tablet pick-up next to the car. Set by Tools > Main Menu > Build Tablet.")]
+    [SerializeField] GameObject tabletPanel;
 
     [Header("Buttons")]
     [SerializeField] Button continueButton;         // hidden when there is nothing to continue
@@ -119,6 +121,13 @@ public class MainMenu : MonoBehaviour
 
     public void OnQuit() => ShowOnly(quitConfirmPanel);
 
+    // the tablet pick-up in the 3D room (MenuTabletPickup); TabletMenu's Close comes back with Back()
+    public void OnTablet()
+    {
+        if (tabletPanel == null) return;
+        ShowOnly(tabletPanel);
+    }
+
     // "Quit" button inside the confirmation panel.
     public void OnConfirmQuit()
     {
@@ -190,6 +199,7 @@ public class MainMenu : MonoBehaviour
         SetActive(saveSlotMenu != null ? saveSlotMenu.gameObject : null, target);
         SetActive(settingsPanel, target);
         SetActive(quitConfirmPanel, target);
+        SetActive(tabletPanel, target);
     }
 
     static void SetActive(GameObject panel, GameObject target)
