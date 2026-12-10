@@ -12,8 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 48a2a2330678ae34cb65bebbef57e0ea, type: 3}
   m_Name: Cut Banana
   m_EditorClassIdentifier: Assembly-CSharp::RecipeData
-  inputFood: {fileID: 11400000, guid: 2688fb8c28deaca43937478a18f65452, type: 2}
+  inputFood: {fileID: 11400000, guid: 5e0ab3ae860b2af468c9c20f13656acc, type: 2}
   outputFood: {fileID: 11400000, guid: 6409d7999e80bcb48951fdd7bc0363e9, type: 2}
   requiredSeasonings: []
-  outputCount: 3
+  outputCount: 1
   cookTime: 0
+  isBurnt: 0

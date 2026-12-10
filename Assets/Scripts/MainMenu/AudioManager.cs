@@ -45,6 +45,21 @@ public class AudioManager : MonoBehaviour
     public float BgmVolume { get; private set; }
     public float SfxVolume { get; private set; }
 
+    public AudioMixerGroup SfxMixerGroup => sfxSource != null ? sfxSource.outputAudioMixerGroup : null;
+
+    public static AudioMixerGroup EffectiveSfxGroup => Instance != null ? Instance.SfxMixerGroup : null;
+
+    // When an AudioMixer is active, the mixer group handles attenuation so individual sources stay at 1.0.
+    // Without a mixer, scale by AudioManager.SfxVolume (or saved PlayerPrefs when played directly in a room).
+    public static float EffectiveSfxVolume
+    {
+        get
+        {
+            if (Instance != null) return Instance.mixer != null ? 1f : Instance.SfxVolume;
+            return PlayerPrefs.GetFloat(KeySfxVol, 0.8f);
+        }
+    }
+
     private float lastPreviewTime = -1f;
 
     private void Awake()

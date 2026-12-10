@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: Burnt Banana
   m_EditorClassIdentifier: Assembly-CSharp::FoodData
   foodName: Burnt Banana
-  prefab: {fileID: 0}
+  prefab: {fileID: 2869920148862658996, guid: acbe974c6e852bf43904214cf8fd35b9, type: 3}
   category: 0

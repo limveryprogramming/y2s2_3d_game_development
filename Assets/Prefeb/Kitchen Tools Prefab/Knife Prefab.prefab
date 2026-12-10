@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 5533385700216992929}
   - component: {fileID: 1000453391040684962}
   - component: {fileID: 7153239487372694623}
+  - component: {fileID: 8641686616436207319}
   m_Layer: 3
   m_Name: Knife Prefab
   m_TagString: Tool
@@ -156,6 +157,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KnifeScript
   cutRecipes:
+  - {fileID: 11400000, guid: 87e6c9f8c8476674fba0dcffe0b4ba10, type: 2}
   - {fileID: 11400000, guid: 73f5c5c60601d734a89c0d807116a498, type: 2}
   sliceSpacing: 0.25
 --- !u!114 &7153239487372694623
@@ -176,6 +178,20 @@ MonoBehaviour:
   precomputeOutline: 0
   bakeKeys: []
   bakeValues: []
+--- !u!114 &8641686616436207319
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 73106428943501860}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a13ebd3fe66d4f341af195281103477c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HoldPose
+  localPosition: {x: 0.00059243495, y: -0.25135225, z: 0.5536749}
+  localEulerAngles: {x: -0, y: 270, z: 0}
 --- !u!1001 &7713611449503576681
 PrefabInstance:
   m_ObjectHideFlags: 0

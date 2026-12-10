@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 public class PlayerCameraPointerScript : MonoBehaviour
@@ -10,6 +11,16 @@ public class PlayerCameraPointerScript : MonoBehaviour
     public Transform holdPoint;
     public Image holdRing;
     public float holdDuration = 0.35f;
+
+    [Header("Tweening")]
+    [Tooltip("Seconds to glide a picked-up item into the hand.")]
+    public float pickupTweenDuration = 0.18f;
+    [Tooltip("Seconds to glide a dropped item to its landing spot.")]
+    public float dropTweenDuration = 0.16f;
+    public float dropArcHeight = 0.08f;
+    [Tooltip("Seconds to glide food into the fryer vat.")]
+    public float fryerDropTweenDuration = 0.22f;
+    public float fryerDropArcHeight = 0.16f;
 
     [Header("Paper bag")]
     [Tooltip("Where the bag is held, in metres from the camera: x = right, y = up, z = forward. " +
@@ -39,12 +50,18 @@ public class PlayerCameraPointerScript : MonoBehaviour
 
     // the paper bag on the Hold Point. Once taken it is never dropped; it hides while food is in the hand.
     private PaperBag carriedBag;
+    // Unscaled world-root proxy that follows holdPoint so held items never inherit Player's non-uniform scale (e.g. 2, 3, 2 in Kitchen)
+    private Transform holdAnchor;
 
     private InputAction leftClickAction;
     private InputAction rightClickAction;
 
     // fires when the player picks up a food item (argument = its FoodData). The objective listens to it.
     public event Action<FoodData> FoodPickedUp;
+
+    // fires for ANY item picked up / dropped (food, tools, bowls, bag). Audio listens to these.
+    public event Action<GameObject> ItemPickedUp;
+    public event Action<GameObject> ItemDropped;
 
     // the food in the player's hand, or null
     public FoodData HeldFood
@@ -79,7 +96,7 @@ public class PlayerCameraPointerScript : MonoBehaviour
 
         if (handFull) return;
         handFull = true;
-        PickUpFood(food, false);
+        PickUpFood(food, false, true);
     }
 
     // Takes the bag for good: no collider, no physics, not hit by rays, never dropped.
@@ -106,6 +123,7 @@ public class PlayerCameraPointerScript : MonoBehaviour
         go.SetActive(!handFull);
         PlaceBag();
         Debug.Log("[Bag] " + go.name + " is now held (" + bag.Count + "/" + bag.Capacity + ")", go);
+        if (Time.timeSinceLevelLoad > 0.25f) ItemPickedUp?.Invoke(go);
         return true;
     }
 
@@ -121,12 +139,46 @@ public class PlayerCameraPointerScript : MonoBehaviour
                                    cam.rotation * Quaternion.Euler(bagRotation) * bagFaceRotation);
     }
 
+    Transform EnsureHoldAnchor()
+    {
+        if (holdAnchor == null)
+        {
+            GameObject go = new GameObject("HoldAnchor");
+            if (gameObject.scene.IsValid()) SceneManager.MoveGameObjectToScene(go, gameObject.scene);
+            holdAnchor = go.transform;
+            holdAnchor.localScale = Vector3.one;
+            SyncHoldAnchor();
+        }
+        return holdAnchor;
+    }
+
+    void SyncHoldAnchor()
+    {
+        if (holdAnchor == null || holdPoint == null) return;
+
+        if (playerCam != null && holdPoint.parent == playerCam.transform)
+        {
+            // Use horizontal player scale uniformly so non-uniform Y scale (e.g. 2, 3, 2) never skews hand offset or rotation
+            float handScale = Mathf.Abs(transform.lossyScale.x);
+            if (handScale < 0.001f) handScale = 1f;
+            Transform cam = playerCam.transform;
+            holdAnchor.SetPositionAndRotation(
+                cam.position + cam.rotation * (holdPoint.localPosition * handScale),
+                cam.rotation * holdPoint.localRotation);
+        }
+        else
+        {
+            holdAnchor.SetPositionAndRotation(holdPoint.position, holdPoint.rotation);
+        }
+    }
+
     void LateUpdate()
     {
+        SyncHoldAnchor();
         PlaceBag();
     }
 
-    // Cinemachine may move the camera after our LateUpdate: place the bag again just before rendering
+    // Cinemachine may move the camera after our LateUpdate: place the bag and held anchor again just before rendering
     void OnEnable()
     {
         RenderPipelineManager.beginCameraRendering += OnBeginCameraRendering;
@@ -137,9 +189,18 @@ public class PlayerCameraPointerScript : MonoBehaviour
         RenderPipelineManager.beginCameraRendering -= OnBeginCameraRendering;
     }
 
+    void OnDestroy()
+    {
+        if (holdAnchor != null) Destroy(holdAnchor.gameObject);
+    }
+
     void OnBeginCameraRendering(ScriptableRenderContext context, Camera cam)
     {
-        if (cam == playerCam) PlaceBag();
+        if (cam == playerCam)
+        {
+            SyncHoldAnchor();
+            PlaceBag();
+        }
     }
 
     // The bag mesh is flat. Turn it so its thinnest side points at the camera (the big side is seen)
@@ -204,6 +265,8 @@ public class PlayerCameraPointerScript : MonoBehaviour
         }
 
         if (holdRing != null) holdRing.fillAmount = 0f;
+
+        if (GetComponent<PlayerInteractionAudio>() == null) gameObject.AddComponent<PlayerInteractionAudio>();
     }
 
     void Update()
@@ -215,9 +278,15 @@ public class PlayerCameraPointerScript : MonoBehaviour
         if (Physics.Raycast(ray, out hit, rayDistance, layerMask, QueryTriggerInteraction.Ignore))
         {
             GameObject targetObj = hit.collider.gameObject;
-            // If we hit a child wall collider of a bowl/station, resolve up to the station root
-            if (!targetObj.CompareTag("Food"))
+            // If we hit a child collider of a food item (compound collider), resolve up to the food root
+            FoodScript parentFood = hit.collider.GetComponentInParent<FoodScript>();
+            if (parentFood != null)
             {
+                targetObj = parentFood.gameObject;
+            }
+            else if (!targetObj.CompareTag("Food"))
+            {
+                // If we hit a child wall collider of a bowl/station, resolve up to the station root
                 FoodInteractablesScript parentStation = hit.collider.GetComponentInParent<FoodInteractablesScript>();
                 if (parentStation != null) targetObj = parentStation.gameObject;
             }
@@ -277,6 +346,12 @@ public class PlayerCameraPointerScript : MonoBehaviour
             bool lookingAtFryerWithOil = handFull && fryer != null &&
                                          heldItem.TryGetComponent(out OilBottleScript bottle) && bottle.CanPour(fryer);
 
+            // food in hand on the fryer = drop food into the fryer vat
+            bool lookingAtFryerWithFood = handFull && fryer != null && heldItem.CompareTag("Food") &&
+                                          heldItem.TryGetComponent(out FoodScript heldFoodScript) &&
+                                          heldFoodScript.foodData != null &&
+                                          heldFoodScript.foodData.category == FoodCategory.Food;
+
             // food in hand on a paper bag = put it in the bag
             bool lookingAtBagWithFood = handFull && currentTarget != null && heldItem.CompareTag("Food") &&
                                         currentTarget.TryGetComponent(out PaperBag targetBag) && targetBag.CanStore(heldItem);
@@ -286,7 +361,7 @@ public class PlayerCameraPointerScript : MonoBehaviour
                                         heldItem.TryGetComponent(out PaperBag heldBag) && heldBag.CanStore(currentTarget);
 
             if (lookingAtPickup || lookingAtStation || lookingAtCuttable || lookingAtFryerSwitch || lookingAtFryerWithOil ||
-                lookingAtBagWithFood || lookingAtFoodWithBag)
+                lookingAtFryerWithFood || lookingAtBagWithFood || lookingAtFoodWithBag)
             {
                 isHolding = true;
                 holdTarget = currentTarget;
@@ -337,8 +412,20 @@ public class PlayerCameraPointerScript : MonoBehaviour
                 }
                 else if (handFull && fryer != null && heldItem.TryGetComponent(out OilBottleScript bottle))
                 {
-                    bottle.PourInto(fryer);
+                    if (bottle.PourInto(fryer))
+                    {
+                        PunchHeldItem(heldItem, new Vector3(0f, -0.05f, 0.16f), Quaternion.Euler(55f, 0f, 0f), 0.14f, 0.18f);
+                    }
                     // the bottle stays in your hand
+                }
+                else if (handFull && fryer != null && heldItem.CompareTag("Food") &&
+                         heldItem.TryGetComponent(out FoodScript foodToFry) &&
+                         foodToFry.foodData != null &&
+                         foodToFry.foodData.category == FoodCategory.Food)
+                {
+                    Vector3 vatPos = fryer.GetVatDropPosition(hit.collider != null ? hit.point : fryer.transform.position);
+                    handFull = false;
+                    DropFoodTo(vatPos, fryerDropTweenDuration, fryerDropArcHeight);
                 }
                 else if (handFull && heldItem.CompareTag("Food") && holdTarget.TryGetComponent(out PaperBag targetBag))
                 {
@@ -368,12 +455,21 @@ public class PlayerCameraPointerScript : MonoBehaviour
                 }
                 else if (heldItem.CompareTag("Food") && holdTarget.TryGetComponent(out FoodInteractablesScript station))
                 {
+                    int beforeSeasonings = station.Seasonings.Count;
+                    GameObject usedItem = heldItem;
                     handFull = !station.HandFood(heldItem);
                     if (!handFull) heldItem = null;
+                    else if (station.Seasonings.Count > beforeSeasonings)
+                    {
+                        PunchHeldItem(usedItem, new Vector3(0f, -0.05f, 0.15f), Quaternion.Euler(50f, 0f, 0f), 0.12f, 0.16f);
+                    }
                 }
                 else if (heldItem.CompareTag("Tool") && heldItem.TryGetComponent(out KnifeScript knife))
                 {
-                    knife.CutFood(holdTarget);
+                    if (knife.CutFood(holdTarget))
+                    {
+                        PunchHeldItem(heldItem, new Vector3(0f, -0.10f, 0.12f), Quaternion.Euler(35f, 0f, 0f), 0.08f, 0.12f);
+                    }
                     // Keep handFull = true so the knife stays in your hand
                 }
 
@@ -494,8 +590,19 @@ public class PlayerCameraPointerScript : MonoBehaviour
         }
     }
 
-    void PickUpFood(GameObject target, bool notify)
+    static void SetItemLayer(GameObject item, int layer)
     {
+        if (item == null) return;
+        item.layer = layer;
+        foreach (Collider col in item.GetComponentsInChildren<Collider>())
+        {
+            col.gameObject.layer = layer;
+        }
+    }
+
+    void PickUpFood(GameObject target, bool notify, bool instant = false)
+    {
+        SimpleTween.Cancel(target);
         heldItem = target;
 
         // Parent any food inside the bowl BEFORE moving the bowl to holdPoint
@@ -505,38 +612,74 @@ public class PlayerCameraPointerScript : MonoBehaviour
         }
 
         foreach (Collider col in heldItem.GetComponentsInChildren<Collider>()) col.enabled = false;
-        heldItem.GetComponent<Rigidbody>().isKinematic = true;
-        heldItem.layer = ignoreRayLayer;
-        heldItem.transform.SetParent(holdPoint);
-        heldItem.transform.localPosition = Vector3.zero;
-        heldItem.transform.localRotation = Quaternion.identity;
+        if (heldItem.TryGetComponent(out Rigidbody rb)) rb.isKinematic = true;
+        SetItemLayer(heldItem, ignoreRayLayer);
+        Transform anchor = EnsureHoldAnchor();
+        SyncHoldAnchor();
+        heldItem.transform.SetParent(anchor, !instant);
+
+        HoldPose.GetTargetPose(heldItem, out Vector3 targetLocalPos, out Quaternion targetLocalRot);
+
+        if (instant || pickupTweenDuration <= 0f)
+        {
+            heldItem.transform.SetLocalPositionAndRotation(targetLocalPos, targetLocalRot);
+        }
+        else
+        {
+            SimpleTween.TweenLocal(heldItem, targetLocalPos, targetLocalRot, pickupTweenDuration);
+        }
 
         if (notify && heldItem.TryGetComponent(out FoodScript food)) FoodPickedUp?.Invoke(food.foodData);
+        if (!instant) ItemPickedUp?.Invoke(heldItem);
+    }
+
+    static void PunchHeldItem(GameObject item, Vector3 deltaPos, Quaternion deltaRot, float inDuration, float outDuration)
+    {
+        HoldPose.GetTargetPose(item, out Vector3 restPos, out Quaternion restRot);
+        SimpleTween.TweenLocalPunch(item, deltaPos, deltaRot, inDuration, outDuration, restPos, restRot);
     }
 
     void DropFood()
     {
-        heldItem.transform.SetParent(null);
+        Vector3 targetPos = hit.collider != null
+            ? hit.point + (hit.normal * 0.2f)
+            : playerCam.transform.position + (playerCam.transform.forward * (rayDistance - 1.0f));
 
-        if (hit.collider != null)
-        {
-            heldItem.transform.position = hit.point + (hit.normal * 0.2f);
-        }
-        else
-        {
-            heldItem.transform.position = playerCam.transform.position + (playerCam.transform.forward * (rayDistance - 1.0f));
-        }
+        DropFoodTo(targetPos, dropTweenDuration, dropArcHeight);
+    }
 
-        foreach (Collider col in heldItem.GetComponentsInChildren<Collider>()) col.enabled = true;
-        heldItem.GetComponent<Rigidbody>().isKinematic = false;
-        heldItem.layer = interactablesLayer;
-
-        // Release any food inside AFTER the bowl has moved to its drop position
-        if (heldItem.TryGetComponent(out FoodInteractablesScript bowl))
-        {
-            bowl.SetCarried(false, interactablesLayer);
-        }
-
+    void DropFoodTo(Vector3 targetPos, float duration, float arcHeight)
+    {
+        GameObject dropped = heldItem;
         heldItem = null;
+        if (dropped == null) return;
+        ItemDropped?.Invoke(dropped);
+
+        SimpleTween.Cancel(dropped);
+        SyncHoldAnchor();
+        dropped.transform.SetParent(null, true);
+        foreach (Collider col in dropped.GetComponentsInChildren<Collider>()) col.enabled = false;
+        if (dropped.TryGetComponent(out Rigidbody rb)) rb.isKinematic = true;
+        SetItemLayer(dropped, ignoreRayLayer);
+
+        SimpleTween.TweenWorld(dropped, targetPos, dropped.transform.rotation, duration, arcHeight, () =>
+        {
+            if (dropped == null) return;
+
+            foreach (Collider col in dropped.GetComponentsInChildren<Collider>()) col.enabled = true;
+            if (dropped.TryGetComponent(out Rigidbody body))
+            {
+                body.isKinematic = false;
+                body.linearVelocity = Vector3.zero;
+                body.angularVelocity = Vector3.zero;
+            }
+            SetItemLayer(dropped, interactablesLayer);
+
+            // Release any food inside AFTER the bowl has arrived at its drop position
+            if (dropped.TryGetComponent(out FoodInteractablesScript bowl))
+            {
+                bowl.SetCarried(false, interactablesLayer);
+            }
+        });
     }
 }

@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: Cooked Chicken
   m_EditorClassIdentifier: Assembly-CSharp::FoodData
   foodName: Fried Chicken Drumstick
-  prefab: {fileID: 8131684521452097370, guid: 043449fb85a289c43aea48f7cc214dee, type: 3}
+  prefab: {fileID: 4275900605401010682, guid: ed4386e676849464db0dd299a65c6400, type: 3}
   category: 0

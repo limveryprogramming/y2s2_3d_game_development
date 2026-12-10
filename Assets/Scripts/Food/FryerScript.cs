@@ -34,34 +34,48 @@ public class FryerScript : MonoBehaviour
     private class CookingSlot
     {
         public GameObject foodObj;
-        public Collider foodCol;
         public RecipeData recipe;
         public float timer;
     }
 
     private List<CookingSlot> cookingItems = new List<CookingSlot>();
-    private List<Collider> foodInOil = new List<Collider>();
+    private List<GameObject> foodInOil = new List<GameObject>();
+    private readonly Dictionary<GameObject, HashSet<Collider>> oilCollidersByFood = new Dictionary<GameObject, HashSet<Collider>>();
+    private readonly HashSet<GameObject> freshlyFriedItems = new HashSet<GameObject>();
+    private Collider oilTrigger;
     private int foodLayerMask;
+    private float lastRejectTime = -10f;
 
     public bool HasOil { get; private set; }
     public bool IsOn { get; private set; }
+    public bool HasCookingFood { get { return cookingItems.Count > 0; } }
 
     public string DisplayName
     {
         get { return string.IsNullOrEmpty(displayName) ? "Fryer" : displayName; }
     }
 
-    // ---------- events (KeyKey listens to them) ----------
+    // ---------- events (KeyKey & VFX listen to them) ----------
     public event Action<RecipeData> Cooked;     // a normal recipe finished frying
     public event Action<RecipeData> Burnt;      // a recipe with Is Burnt finished (the food got burnt)
     public event Action DryFired;               // turned on with no oil
     public event Action OilPoured;
     public event Action<bool> PowerChanged;     // true = on
+    public event Action<Vector3, float> OilSplashed;        // (world surface position, impact speed)
+    public event Action<GameObject> FriedFoodRemoved;       // freshly fried item taken out of the oil
+    public event Action<FoodData> Rejected;                 // unbattered / invalid food dropped into the fryer
 
     void Awake()
     {
         foodLayerMask = 1 << LayerMask.NameToLayer("Interactables");
+        oilTrigger = GetComponent<Collider>();
         if (oilVisual == null) oilVisual = GetComponent<Renderer>();
+
+        Transform root = transform.parent != null ? transform.parent : transform;
+        if (root.GetComponentInChildren<FryerAudio>(true) == null)
+        {
+            gameObject.AddComponent<FryerAudio>();
+        }
     }
 
     void Start()
@@ -145,6 +159,17 @@ public class FryerScript : MonoBehaviour
         PowerChanged?.Invoke(IsOn);
     }
 
+    /// <summary>
+    /// Computes a clean drop point just above either the left or right oil vat based on where the player is aiming.
+    /// </summary>
+    public Vector3 GetVatDropPosition(Vector3 aimWorldPoint)
+    {
+        Vector3 localAim = transform.InverseTransformPoint(aimWorldPoint);
+        float targetLocalX = Mathf.Clamp(localAim.x, -0.32f, 0.32f);
+        float targetLocalZ = localAim.z < 0f ? -0.26f : 0.26f;
+        return transform.TransformPoint(new Vector3(targetLocalX, 0.62f, targetLocalZ));
+    }
+
     private void RefreshVisuals()
     {
         if (oilVisual != null) oilVisual.enabled = HasOil;
@@ -153,23 +178,47 @@ public class FryerScript : MonoBehaviour
 
     // ---------- cooking ----------
 
+    private void SetFoodExcludeMask(GameObject foodRoot, bool exclude)
+    {
+        if (foodRoot == null) return;
+        foreach (Collider col in foodRoot.GetComponentsInChildren<Collider>())
+        {
+            if (exclude) col.excludeLayers |= foodLayerMask;
+            else col.excludeLayers &= ~foodLayerMask;
+        }
+    }
+
+    private static bool HasAnyColliderEnabled(GameObject foodRoot)
+    {
+        if (foodRoot == null) return false;
+        Collider[] cols = foodRoot.GetComponentsInChildren<Collider>();
+        for (int i = 0; i < cols.Length; i++)
+        {
+            if (cols[i].enabled) return true;
+        }
+        return false;
+    }
+
     void Update()
     {
-        // Restore food-vs-food collision if a piece is picked up (collider disabled)
+        // Restore food-vs-food collision if a piece is picked up (all colliders disabled)
         for (int i = foodInOil.Count - 1; i >= 0; i--)
         {
-            Collider col = foodInOil[i];
+            GameObject foodObj = foodInOil[i];
 
-            if (col == null)
+            if (foodObj == null)
             {
+                if (!ReferenceEquals(foodObj, null)) oilCollidersByFood.Remove(foodObj);
                 foodInOil.RemoveAt(i);
                 continue;
             }
 
-            if (!col.enabled)
+            if (!HasAnyColliderEnabled(foodObj))
             {
-                col.excludeLayers &= ~foodLayerMask;
+                SetFoodExcludeMask(foodObj, false);
+                oilCollidersByFood.Remove(foodObj);
                 foodInOil.RemoveAt(i);
+                NotifyIfFreshlyFried(foodObj);
             }
         }
 
@@ -180,7 +229,7 @@ public class FryerScript : MonoBehaviour
         {
             CookingSlot slot = cookingItems[i];
 
-            if (slot.foodObj == null || slot.foodCol == null || !slot.foodCol.enabled)
+            if (slot.foodObj == null || !HasAnyColliderEnabled(slot.foodObj))
             {
                 cookingItems.RemoveAt(i);
                 continue;
@@ -199,24 +248,60 @@ public class FryerScript : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        if (!other.TryGetComponent(out FoodScript foodItem)) return;
+        FoodScript foodItem = other.GetComponentInParent<FoodScript>();
+        if (foodItem == null) return;
+
+        GameObject foodRoot = foodItem.gameObject;
+        if (!oilCollidersByFood.TryGetValue(foodRoot, out HashSet<Collider> cols))
+        {
+            cols = new HashSet<Collider>();
+            oilCollidersByFood[foodRoot] = cols;
+        }
+        cols.Add(other);
 
         // Ignore other Interactables while inside the oil (including already-cooked/overcooked food)
-        if (!foodInOil.Contains(other))
+        bool isNewEntry = !foodInOil.Contains(foodRoot);
+        if (isNewEntry)
         {
-            other.excludeLayers |= foodLayerMask;
-            foodInOil.Add(other);
+            SetFoodExcludeMask(foodRoot, true);
+            foodInOil.Add(foodRoot);
+
+            FriedOilDripVfx existingDrip = foodRoot.GetComponentInChildren<FriedOilDripVfx>();
+            if (existingDrip != null) existingDrip.StopDripping();
+
+            if (HasOil)
+            {
+                Vector3 splashPos = other.bounds.center;
+                if (oilTrigger != null)
+                {
+                    Bounds ob = oilTrigger.bounds;
+                    splashPos = new Vector3(
+                        Mathf.Clamp(splashPos.x, ob.min.x, ob.max.x),
+                        ob.max.y,
+                        Mathf.Clamp(splashPos.z, ob.min.z, ob.max.z));
+                }
+                float impactSpeed = other.attachedRigidbody != null ? other.attachedRigidbody.linearVelocity.magnitude : 1f;
+                OilSplashed?.Invoke(splashPos, impactSpeed);
+            }
         }
 
-        if (IsAlreadyTracking(other.gameObject)) return;
+        if (IsAlreadyTracking(foodRoot)) return;
 
         RecipeData matchedRecipe = FindMatchingRecipe(foodItem.foodData);
-        if (matchedRecipe == null) return;
+        if (matchedRecipe == null)
+        {
+            // Only reject newly entered items (never freshly spawned outputs from FinishCooking, which are pre-added to foodInOil)
+            if (isNewEntry && foodItem.foodData != null && Time.time - lastRejectTime >= 0.5f)
+            {
+                lastRejectTime = Time.time;
+                Rejected?.Invoke(foodItem.foodData);
+            }
+            return;
+        }
 
         cookingItems.Add(new CookingSlot
         {
-            foodObj = other.gameObject,
-            foodCol = other,
+            foodObj = foodRoot,
             recipe = matchedRecipe,
             timer = 0f
         });
@@ -224,14 +309,26 @@ public class FryerScript : MonoBehaviour
 
     private void OnTriggerExit(Collider other)
     {
-        if (foodInOil.Remove(other))
+        FoodScript foodItem = other.GetComponentInParent<FoodScript>();
+        GameObject foodRoot = foodItem != null ? foodItem.gameObject : other.gameObject;
+
+        if (oilCollidersByFood.TryGetValue(foodRoot, out HashSet<Collider> cols))
         {
-            other.excludeLayers &= ~foodLayerMask;
+            cols.Remove(other);
+            cols.RemoveWhere(c => c == null || !c.enabled);
+            if (cols.Count > 0) return;
+            oilCollidersByFood.Remove(foodRoot);
+        }
+
+        if (foodInOil.Remove(foodRoot))
+        {
+            SetFoodExcludeMask(foodRoot, false);
+            NotifyIfFreshlyFried(foodRoot);
         }
 
         for (int i = cookingItems.Count - 1; i >= 0; i--)
         {
-            if (cookingItems[i].foodObj == other.gameObject)
+            if (cookingItems[i].foodObj == foodRoot)
             {
                 cookingItems.RemoveAt(i);
                 break;
@@ -242,24 +339,45 @@ public class FryerScript : MonoBehaviour
     private void FinishCooking(int index)
     {
         CookingSlot slot = cookingItems[index];
+        if (slot.recipe == null || slot.recipe.outputFood == null || slot.recipe.outputFood.prefab == null)
+        {
+            string recipeName = slot.recipe != null ? slot.recipe.name : "(null)";
+            Debug.LogError($"[{DisplayName}] Cannot finish recipe '{recipeName}': outputFood or its prefab is missing!", this);
+            cookingItems.RemoveAt(index);
+            return;
+        }
+
         Vector3 spawnPos = slot.foodObj.transform.position;
         Quaternion spawnRot = slot.foodObj.transform.rotation;
 
-        foodInOil.Remove(slot.foodCol);
+        freshlyFriedItems.Remove(slot.foodObj);
+        foodInOil.Remove(slot.foodObj);
+        oilCollidersByFood.Remove(slot.foodObj);
         cookingItems.RemoveAt(index);
         Destroy(slot.foodObj);
 
         GameObject cookedFood = Instantiate(slot.recipe.outputFood.prefab, spawnPos, spawnRot);
 
         // Apply immediately so the newly spawned piece doesn't bump neighboring food for 1 frame
-        if (cookedFood.TryGetComponent(out Collider newCol))
+        SetFoodExcludeMask(cookedFood, true);
+        foodInOil.Add(cookedFood);
+
+        if (!slot.recipe.isBurnt)
         {
-            newCol.excludeLayers |= foodLayerMask;
-            foodInOil.Add(newCol);
+            freshlyFriedItems.Add(cookedFood);
         }
 
         if (slot.recipe.isBurnt) Burnt?.Invoke(slot.recipe);
         else Cooked?.Invoke(slot.recipe);
+    }
+
+    private void NotifyIfFreshlyFried(GameObject foodObj)
+    {
+        if (foodObj == null) return;
+        if (freshlyFriedItems.Remove(foodObj))
+        {
+            FriedFoodRemoved?.Invoke(foodObj);
+        }
     }
 
     private bool IsAlreadyTracking(GameObject foodObj)
@@ -273,9 +391,13 @@ public class FryerScript : MonoBehaviour
 
     private RecipeData FindMatchingRecipe(FoodData inputData)
     {
+        if (validRecipes == null || inputData == null) return null;
+
         foreach (RecipeData recipe in validRecipes)
         {
-            if (recipe.inputFood == inputData && recipe.requiredSeasonings.Count == 0)
+            if (recipe == null) continue;
+            if (recipe.inputFood == inputData &&
+                (recipe.requiredSeasonings == null || recipe.requiredSeasonings.Count == 0))
             {
                 return recipe;
             }

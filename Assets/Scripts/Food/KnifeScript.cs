@@ -19,6 +19,11 @@ public class KnifeScript : MonoBehaviour
     {
         RecipeData matchedRecipe = FindCutRecipe(targetFood);
         if (matchedRecipe == null) return false;
+        if (matchedRecipe.outputFood == null || matchedRecipe.outputFood.prefab == null)
+        {
+            Debug.LogError($"[{name}] Cannot cut with recipe '{matchedRecipe.name}': outputFood or its prefab is missing!", this);
+            return false;
+        }
 
         Vector3 spawnPos = targetFood.transform.position;
         Quaternion spawnRot = targetFood.transform.rotation;
@@ -48,13 +53,16 @@ public class KnifeScript : MonoBehaviour
 
     private RecipeData FindCutRecipe(GameObject targetFood)
     {
-        if (targetFood == null || !targetFood.TryGetComponent(out FoodScript foodItem))
+        if (targetFood == null || cutRecipes == null ||
+            !targetFood.TryGetComponent(out FoodScript foodItem) ||
+            foodItem.foodData == null)
         {
             return null;
         }
 
         foreach (RecipeData recipe in cutRecipes)
         {
+            if (recipe == null) continue;
             if (recipe.inputFood == foodItem.foodData)
             {
                 return recipe;
