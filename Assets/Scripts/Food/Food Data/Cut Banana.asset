@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: Cut Banana
   m_EditorClassIdentifier: Assembly-CSharp::FoodData
   foodName: Cut Banana
-  prefab: {fileID: 926967960758498936, guid: 76c5cddc639bfbf40affe4e4677a7b74, type: 3}
+  prefab: {fileID: 7253530567927651235, guid: f0b81d7596dba8a478b489abbda55d65, type: 3}
   category: 0

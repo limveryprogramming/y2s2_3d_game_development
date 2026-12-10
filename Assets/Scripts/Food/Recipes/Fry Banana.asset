@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 48a2a2330678ae34cb65bebbef57e0ea, type: 3}
+  m_Name: Fry Banana
+  m_EditorClassIdentifier: Assembly-CSharp::RecipeData
+  inputFood: {fileID: 11400000, guid: 786cf3cca634e8649a99fe74d539221d, type: 2}
+  outputFood: {fileID: 11400000, guid: 1ade6d15588f04045a89ce56e01eee07, type: 2}
+  requiredSeasonings: []
+  outputCount: 1
+  cookTime: 5
+  isBurnt: 0
