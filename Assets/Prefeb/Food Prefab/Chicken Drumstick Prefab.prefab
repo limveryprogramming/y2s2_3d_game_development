@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &5444437498996448928
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 775426369867503639, guid: 0477b1ce8756ad7468b2e5fd9ef261f0, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.4494883
+      objectReference: {fileID: 0}
+    - target: {fileID: 775426369867503639, guid: 0477b1ce8756ad7468b2e5fd9ef261f0, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 775426369867503639, guid: 0477b1ce8756ad7468b2e5fd9ef261f0, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 775426369867503639, guid: 0477b1ce8756ad7468b2e5fd9ef261f0, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 775426369867503639, guid: 0477b1ce8756ad7468b2e5fd9ef261f0, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 775426369867503639, guid: 0477b1ce8756ad7468b2e5fd9ef261f0, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 775426369867503639, guid: 0477b1ce8756ad7468b2e5fd9ef261f0, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 775426369867503639, guid: 0477b1ce8756ad7468b2e5fd9ef261f0, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6981765353959348124, guid: 0477b1ce8756ad7468b2e5fd9ef261f0, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 380f72a2ce651594580bb0b1cda1ffd3, type: 2}
+    - target: {fileID: 7626272987408475640, guid: 0477b1ce8756ad7468b2e5fd9ef261f0, type: 3}
+      propertyPath: foodData
+      value: 
+      objectReference: {fileID: 11400000, guid: d906c29ef6109b64382c3c7743f69b76, type: 2}
+    - target: {fileID: 8131684521452097370, guid: 0477b1ce8756ad7468b2e5fd9ef261f0, type: 3}
+      propertyPath: m_Name
+      value: Chicken Drumstick Prefab Variant
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 0477b1ce8756ad7468b2e5fd9ef261f0, type: 3}

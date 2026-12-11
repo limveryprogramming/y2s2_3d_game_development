@@ -8,6 +8,18 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/MainMenu.unity
     guid: 99c9720ab356a0642a771bea13969a05
+  - enabled: 1
+    path: Assets/Scenes/Hallway.unity
+    guid: d444d04fd3433a64a91d5fdab48ee8e6
+  - enabled: 1
+    path: Assets/Scenes/Kitchen.unity
+    guid: 58765b8397b4dc043a2e715d6cef31e3
+  - enabled: 1
+    path: Assets/Scenes/FreezerRoom.unity
+    guid: 95a0f6a7334d18a4c99199476813c732
+  - enabled: 1
+    path: Assets/Scenes/StoreRoom.unity
+    guid: b3755e2db9dd38c4f9be234ea69335fc
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
-    com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+    com.unity.input.settings.actions: {fileID: -944628639613478452, guid: f8fe7b7e9fb187a49b7c88f2fa9c9b45, type: 3}

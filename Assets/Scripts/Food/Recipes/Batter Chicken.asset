@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 48a2a2330678ae34cb65bebbef57e0ea, type: 3}
+  m_Name: Batter Chicken
+  m_EditorClassIdentifier: Assembly-CSharp::RecipeData
+  inputFood: {fileID: 11400000, guid: 6b68cfe87c2b1bc44a23a4c79c90a951, type: 2}
+  outputFood: {fileID: 11400000, guid: e86838de990711147be72fd0a0dc54ed, type: 2}
+  requiredSeasonings:
+  - {fileID: 11400000, guid: 5e3567d111853fd4faee3e25c0fc738a, type: 2}
+  - {fileID: 11400000, guid: 4265da003895ecc47bad9d98276720b1, type: 2}
+  outputCount: 1
+  cookTime: 0
+  isBurnt: 0

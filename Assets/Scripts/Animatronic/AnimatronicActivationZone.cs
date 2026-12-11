@@ -1,5 +1,11 @@
 using UnityEngine;
 
+// A trigger area that turns an animatronic on when the player walks in (only once).
+// Not needed if the animatronic has "Activate On Start" ticked.
+//
+// Animatronic left empty: it uses the animatronic that shares the same parent
+// (for example the Sheepy inside the SheepySetup prefab).
+// The zone is drawn as an orange box in the Scene view so it is easy to see where the player has to walk.
 [RequireComponent(typeof(Collider))]
 public class AnimatronicActivationZone : MonoBehaviour
 {
@@ -15,17 +21,52 @@ public class AnimatronicActivationZone : MonoBehaviour
     private void Awake()
     {
         zoneCollider = GetComponent<Collider>();
+
+        if (animatronic == null && transform.parent != null)
+            animatronic = transform.parent.GetComponentInChildren<AnimatronicBase>(true);
+
+        if (animatronic == null)
+            Debug.LogError(name + ": no animatronic assigned and none found next to this zone.", this);
+        else if (!zoneCollider.isTrigger)
+            Debug.LogWarning(name + ": the collider is not a trigger, the player will bump into it instead of activating "
+                + animatronic.name + ". Tick Is Trigger.", this);
+    }
+
+    private void Start()
+    {
+        if (animatronic != null && !animatronic.IsActive)
+            Debug.Log("[" + animatronic.name + "] waiting for the player to walk into the activation zone \"" + name + "\"", this);
     }
 
     private void OnTriggerEnter(Collider other)
     {
+        TryActivate(other);
+    }
 
-        Debug.Log("Zone hit by: " + other.name + " / tag: " + other.tag);
+    // also catches a player that was placed (spawned / teleported) inside the zone, where Enter can be missed
+    private void OnTriggerStay(Collider other)
+    {
+        TryActivate(other);
+    }
+
+    private void TryActivate(Collider other)
+    {
+        if (!zoneCollider.enabled || animatronic == null) return;
         if (!other.CompareTag("Player")) return;
-        if (animatronic == null) return;
 
-        
-        animatronic.Activate();
-        zoneCollider.enabled = false; //trigger 1 times
+        Debug.Log("[" + animatronic.name + "] player entered the activation zone");
+        animatronic.Activate();     // does nothing if it is already active (Activate On Start)
+        zoneCollider.enabled = false; // trigger only once
+    }
+
+    private void OnDrawGizmos()
+    {
+        Collider c = GetComponent<Collider>();
+        if (c == null) return;
+
+        Gizmos.color = new Color(1f, 0.5f, 0f, 0.35f);
+        Gizmos.DrawCube(c.bounds.center, c.bounds.size);
+        Gizmos.color = new Color(1f, 0.5f, 0f, 1f);
+        Gizmos.DrawWireCube(c.bounds.center, c.bounds.size);
     }
 }

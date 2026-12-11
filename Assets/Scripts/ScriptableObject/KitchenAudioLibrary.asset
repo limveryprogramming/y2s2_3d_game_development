@@ -1,0 +1,182 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 53dfaf5f67f42924786481a72fef51b9, type: 3}
+  m_Name: KitchenAudioLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::KitchenAudioLibrary
+  sfxMixerGroup: {fileID: 0}
+  pourOil:
+    clips: []
+    volume: 1
+    pitchRange: {x: 0.95, y: 1.05}
+    spatialBlend: 1
+    minDistance: 1.5
+    maxDistance: 12
+  oilSplash:
+    clips: []
+    volume: 1
+    pitchRange: {x: 0.95, y: 1.05}
+    spatialBlend: 1
+    minDistance: 1.5
+    maxDistance: 12
+  takeFoodOutOfOil:
+    clips: []
+    volume: 0.9
+    pitchRange: {x: 0.95, y: 1.05}
+    spatialBlend: 1
+    minDistance: 1.5
+    maxDistance: 12
+  fryerPowerToggle:
+    clips: []
+    volume: 0.85
+    pitchRange: {x: 0.95, y: 1.05}
+    spatialBlend: 1
+    minDistance: 1.5
+    maxDistance: 12
+  fryFinished:
+    clips: []
+    volume: 0.85
+    pitchRange: {x: 0.95, y: 1.05}
+    spatialBlend: 1
+    minDistance: 1.5
+    maxDistance: 12
+  foodBurnt:
+    clips: []
+    volume: 0.9
+    pitchRange: {x: 0.95, y: 1.05}
+    spatialBlend: 1
+    minDistance: 1.5
+    maxDistance: 12
+  fryerDryFire:
+    clips: []
+    volume: 1
+    pitchRange: {x: 0.95, y: 1.05}
+    spatialBlend: 1
+    minDistance: 1.5
+    maxDistance: 12
+  fryerReject:
+    clips: []
+    volume: 0.9
+    pitchRange: {x: 0.95, y: 1.05}
+    spatialBlend: 1
+    minDistance: 1.5
+    maxDistance: 12
+  ambientHotOilLoop:
+    clips: []
+    volume: 0.75
+    pitchRange: {x: 0.95, y: 1.05}
+    spatialBlend: 1
+    minDistance: 1.5
+    maxDistance: 12
+  idleOilVolumeScale: 0.45
+  activeFryingVolumeScale: 1
+  ambientFadeSpeed: 3.5
+  activeFryingLoop:
+    clips: []
+    volume: 0.85
+    pitchRange: {x: 0.95, y: 1.05}
+    spatialBlend: 1
+    minDistance: 1.5
+    maxDistance: 12
+  addFlour:
+    clips: []
+    volume: 0.9
+    pitchRange: {x: 0.95, y: 1.05}
+    spatialBlend: 1
+    minDistance: 1.5
+    maxDistance: 12
+  addSeasoning:
+    clips: []
+    volume: 0.9
+    pitchRange: {x: 0.95, y: 1.05}
+    spatialBlend: 1
+    minDistance: 1.5
+    maxDistance: 12
+  batteringLoop:
+    clips: []
+    volume: 0.85
+    pitchRange: {x: 0.95, y: 1.05}
+    spatialBlend: 1
+    minDistance: 1.5
+    maxDistance: 12
+  batterComplete:
+    clips: []
+    volume: 0.95
+    pitchRange: {x: 0.95, y: 1.05}
+    spatialBlend: 1
+    minDistance: 1.5
+    maxDistance: 12
+  placeInBowl:
+    clips: []
+    volume: 0.8
+    pitchRange: {x: 0.95, y: 1.05}
+    spatialBlend: 1
+    minDistance: 1.5
+    maxDistance: 12
+  clearBowl:
+    clips: []
+    volume: 0.85
+    pitchRange: {x: 0.95, y: 1.05}
+    spatialBlend: 1
+    minDistance: 1.5
+    maxDistance: 12
+  customSeasoningSounds: []
+  pickupFood:
+    clips: []
+    volume: 0.85
+    pitchRange: {x: 0.95, y: 1.05}
+    spatialBlend: 0
+    minDistance: 1.5
+    maxDistance: 12
+  pickupTool:
+    clips: []
+    volume: 0.85
+    pitchRange: {x: 0.95, y: 1.05}
+    spatialBlend: 0
+    minDistance: 1.5
+    maxDistance: 12
+  dropItem:
+    clips: []
+    volume: 0.8
+    pitchRange: {x: 0.95, y: 1.05}
+    spatialBlend: 0
+    minDistance: 1.5
+    maxDistance: 12
+  knifeCut:
+    clips: []
+    volume: 0.95
+    pitchRange: {x: 0.95, y: 1.05}
+    spatialBlend: 0
+    minDistance: 1.5
+    maxDistance: 12
+  bagStore:
+    clips: []
+    volume: 0.85
+    pitchRange: {x: 0.95, y: 1.05}
+    spatialBlend: 0
+    minDistance: 1.5
+    maxDistance: 12
+  bagTakeOut:
+    clips: []
+    volume: 0.85
+    pitchRange: {x: 0.95, y: 1.05}
+    spatialBlend: 0
+    minDistance: 1.5
+    maxDistance: 12
+  foodDroppedOnFloor:
+    clips: []
+    volume: 0.9
+    pitchRange: {x: 0.95, y: 1.05}
+    spatialBlend: 0
+    minDistance: 1.5
+    maxDistance: 12
+  customPickupSounds: []
+  customCues: []

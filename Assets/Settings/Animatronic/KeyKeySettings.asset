@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f2408b81b793f4a45a6f2c22290345e4, type: 3}
+  m_Name: KeyKeySettings
+  m_EditorClassIdentifier: Assembly-CSharp::KeyKeySettings
+  orderSteps:
+  - {fileID: 11400000, guid: 7b3d3425bb0cad6499a9a4193c526291, type: 2}
+  - {fileID: 11400000, guid: 85ce7d5e60e550046ae801c26b256e4f, type: 2}
+  onlyDuringCookObjective: 1
+  repeatOrders: 0
+  nextOrderDelay: 10
+  tipRepeatSeconds: 20
+  facePlayerSpeed: 3
+  punishEnabled: 1
+  maxAnger: 3
+  angerCooldown: 1.5
+  maxIdleSeconds: 90
+  minIdleSeconds: 30
+  deadlineSecondsBefore6AM: 1
+  chaseSpeed: 4.5
+  catchDistance: 1.5
+  repathInterval: 0.2
+  calmColor: {r: 1, g: 1, b: 1, a: 1}
+  angryColor: {r: 1, g: 0, b: 0, a: 1}
+  tipClip: {fileID: 0}
+  angryClip: {fileID: 0}
+  happyClip: {fileID: 0}
+  chaseClip: {fileID: 0}
+  jumpscareClip: {fileID: 0}
+  pitchRange: {x: 0.9, y: 1.1}

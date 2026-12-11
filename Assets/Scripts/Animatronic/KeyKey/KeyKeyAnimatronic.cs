@@ -1,0 +1,707 @@
+using System;
+using System.Text;
+using UnityEngine;
+
+// summary
+// KeyKey (Kitchen animatronic) - the chef who teaches the player the recipe.
+//
+// KeyKey does NOT move while it is calm. It stands in the kitchen, turns to face the player
+// and gives TIPS on how to follow the recipe, step by step
+// ("Put the Flour in the Bowl, then add the Raw Chicken").
+//
+// 1. When the Cook objective starts (or when KeyKey is activated during it), KeyKey gives an ORDER:
+//    a list of recipe steps the player must cook IN THIS ORDER (e.g. Batter Chicken -> Cook Chicken).
+// 2. KeyKey gets ANGRY (+1) when the player does not follow the recipe:
+//    - a cooking station rejects the food (wrong ingredient, missing / wrong seasoning),
+//    - a station cooks a recipe that is not the next step,
+//    - a seasoning goes in the bowl that the recipe does not need (or too much of it),
+//    - the knife cuts a later step too early (cuts not in the order are ignored),
+//    - the fryer or a station BURNS the food (a recipe with Is Burnt, e.g. Overcook Chicken).
+//    Every time, KeyKey repeats the tip for the current step.
+//    Turning the fryer on WITHOUT OIL -> anger goes straight to max.
+//    Throwing unbattered / invalid food into the fryer also makes KeyKey angry (+1).
+// 3. Anger reaches Max Anger (3) -> KeyKey starts WALKING to the player (NavMeshAgent).
+//    When it reaches the player -> jumpscare (NightManager fails the night).
+// 4. Every step cooked in order -> KeyKey is happy and the Cook objective is done.
+// 5. Waiting too long: no step finished for Idle Seconds -> anger +1 (then the wait starts again).
+//    Every finished step resets the wait. The dice level sets the wait:
+//    level 1 = Max Idle Seconds, level 21 = Min Idle Seconds. Level 0 = KeyKey is off and hidden.
+// 0. Before the Cook objective (the chicken is not fetched yet) KeyKey gives NO order:
+//    it keeps reminding the player to go to the FreezerRoom first (Fetch Food Reminder).
+// 6. The whole order must be done BEFORE 6 AM:
+//    still not done Deadline Seconds before 6 AM -> KeyKey walks to the player (like a full-anger chase)
+//    and jumpscares when it reaches them (the night fails). NightManager does not end the night meanwhile.
+//
+// KeyKey only gets angry while NightManager allows it to attack (AttackAllowed).
+//
+// Without a NavMeshAgent KeyKey still chases, it just slides straight to the player.
+//
+// Other scripts (KeyKeyDialogue = voice + subtitles, sounds, particles) listen to the events below; KeyKey does not know about them.
+[RequireComponent(typeof(AnimatronicDice))]
+public class KeyKeyAnimatronic : AnimatronicBase
+{
+    [Header("KeyKey")]
+    [Tooltip("KeyKey's order, anger, deadline, chase numbers and voice clips (Create > Game > Animatronic > KeyKey Settings).")]
+    [SerializeField] private KeyKeySettings settings;
+
+    [Tooltip("Scene object that plays KeyKey's voice clips (optional).")]
+    [SerializeField] private AudioSource voice;
+
+    [Tooltip("Editor only: when pressing Play in this scene, jump the night objective to Cook so KeyKey orders right away.")]
+    [SerializeField] private bool editorTestStartAtCook = false;
+
+    // ---------- events ----------
+    public event Action<RecipeData[]> OrderStarted;
+    public event Action<int> StepCompleted;            // index of the step just cooked
+    public event Action OrderCompleted;
+    public event Action<int, int> AngerChanged;        // (anger, max anger)
+    public event Action<string> Complained;            // why KeyKey got angry
+    public event Action<string> TipGiven;              // how to do the current step
+    public event Action ChaseStarted;                  // anger is full, KeyKey walks to the player
+
+    // ---------- state ----------
+    public bool HasOrder { get; private set; }
+    public bool IsChasing { get; private set; }
+    public int CurrentStep { get; private set; }
+    public int Anger { get; private set; }
+    public string CurrentTip { get; private set; }
+
+    // seconds left before KeyKey gets angry for waiting too long on the current step
+    public float IdleLeft { get; private set; }
+
+    // how long KeyKey waits for the next step, from the dice level (higher level = less time)
+    public float IdleSeconds
+    {
+        get
+        {
+            float t = Mathf.Clamp01((dice.Level - 1) / (float)(AnimatronicDice.DiceMax - 1));
+            return Mathf.Lerp(settings.MaxIdleSeconds, settings.MinIdleSeconds, t);
+        }
+    }
+
+    // real seconds left to finish the order (until the deadline just before 6 AM); before the shift = full night
+    public float TimeLeft
+    {
+        get
+        {
+            float total = NightClock.NightLengthSeconds - settings.DeadlineSecondsBefore6AM;
+            return Mathf.Max(0f, total - (NightClock.IsStarted ? NightClock.ElapsedSeconds : 0f));
+        }
+    }
+
+    public int MaxAnger
+    {
+        get { return settings.MaxAnger; }
+    }
+
+    public RecipeData[] OrderSteps
+    {
+        get { return settings.OrderSteps; }
+    }
+
+    private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+    private static readonly int ColorId = Shader.PropertyToID("_Color");
+
+    private AnimatronicDice dice;
+    private FoodInteractablesScript[] stations;
+    private FryerScript[] fryers;
+    private KnifeScript[] knives;
+    private Renderer[] renderers;
+    private MaterialPropertyBlock colorBlock;
+    private float angerCooldownTimer;
+    private float nextOrderTimer = -1f;   // < 0 = no new order waiting
+    private float tipTimer;
+    private float reminderTimer;
+    private NightManager nightManager;
+
+    // ---------- Unity ----------
+
+    protected override void Awake()
+    {
+        base.Awake();
+        dice = GetComponent<AnimatronicDice>();
+        if (!RequireSettings(settings, "KeyKey Settings")) return;
+        renderers = GetComponentsInChildren<Renderer>();
+        colorBlock = new MaterialPropertyBlock();
+        stations = FindObjectsByType<FoodInteractablesScript>();
+        fryers = FindObjectsByType<FryerScript>();
+        knives = FindObjectsByType<KnifeScript>();
+        nightManager = FindAnyObjectByType<NightManager>();
+        EnsurePlayerTriggerCollider();
+
+        if (settings.OrderSteps == null || settings.OrderSteps.Length == 0)
+            Debug.LogError(name + ": Order Steps in " + settings.name + " is empty, KeyKey has nothing to order.", this);
+        if (stations.Length == 0 && fryers.Length == 0)
+            Debug.LogWarning(name + ": no cooking stations (FoodInteractablesScript / FryerScript) in this scene.", this);
+    }
+
+    private void OnEnable()
+    {
+        foreach (FoodInteractablesScript station in stations)
+        {
+            station.Cooked += HandleCooked;
+            station.Rejected += HandleRejected;
+            station.Burnt += HandleBurnt;
+            station.SeasoningAdded += HandleSeasoningAdded;
+        }
+        KnifeScript.AnyCut += HandleCut;
+        FoodScript.DroppedOnFloor += HandleDroppedOnFloor;
+        foreach (FryerScript fryer in fryers)
+        {
+            fryer.Cooked += HandleFryerCooked;
+            fryer.Burnt += HandleBurnt;
+            fryer.DryFired += HandleDryFired;
+            fryer.Rejected += HandleRejected;
+        }
+        NightObjective.StageChanged += HandleStageChanged;
+    }
+
+    private void OnDisable()
+    {
+        foreach (FoodInteractablesScript station in stations)
+        {
+            if (station == null) continue;
+            station.Cooked -= HandleCooked;
+            station.Rejected -= HandleRejected;
+            station.Burnt -= HandleBurnt;
+            station.SeasoningAdded -= HandleSeasoningAdded;
+        }
+        KnifeScript.AnyCut -= HandleCut;
+        FoodScript.DroppedOnFloor -= HandleDroppedOnFloor;
+        foreach (FryerScript fryer in fryers)
+        {
+            if (fryer == null) continue;
+            fryer.Cooked -= HandleFryerCooked;
+            fryer.Burnt -= HandleBurnt;
+            fryer.DryFired -= HandleDryFired;
+            fryer.Rejected -= HandleRejected;
+        }
+        NightObjective.StageChanged -= HandleStageChanged;
+    }
+
+    protected override void Start()
+    {
+        if (editorTestStartAtCook && Application.isEditor && NightObjective.IsBefore(NightObjective.Stage, ObjectiveStage.Cook))
+            NightObjective.ForceStage(ObjectiveStage.Cook);
+
+        base.Start();
+        ApplyAngerColor();
+    }
+
+    // ---------- AnimatronicBase hooks ----------
+
+    protected override void OnActivated()
+    {
+        StopMovement();     // KeyKey stands still until its anger is full
+        dice.Log("activated, waiting to give the order");
+        reminderTimer = 0f;   // no order yet: remind the player to fetch the food right away
+        TryStartOrder();
+    }
+
+    protected override void OnReset()
+    {
+        HasOrder = false;
+        IsChasing = false;
+        CurrentStep = 0;
+        Anger = 0;
+        CurrentTip = null;
+        IdleLeft = 0f;
+        angerCooldownTimer = 0f;
+        nextOrderTimer = -1f;
+        reminderTimer = 0f;
+        if (nightManager != null) nightManager.HoldNightEnd = false;
+        ApplyAngerColor();
+        AngerChanged?.Invoke(Anger, settings.MaxAnger);
+    }
+
+    // Collider contact with the player triggers the jumpscare while KeyKey is chasing
+    protected override bool CanJumpscare()
+    {
+        return IsChasing;
+    }
+
+    protected override void OnPlayerContact()
+    {
+        CatchPlayer();
+    }
+
+    // CharacterController (on Player) reliably fires OnTriggerEnter rather than OnCollisionEnter without a Rigidbody;
+    // mirror KeyKey's solid CapsuleCollider with a slightly larger trigger collider if none is already marked Is Trigger.
+    private void EnsurePlayerTriggerCollider()
+    {
+        Collider[] colliders = GetComponents<Collider>();
+        foreach (Collider c in colliders)
+        {
+            if (c.isTrigger) return;
+        }
+
+        CapsuleCollider solid = GetComponent<CapsuleCollider>();
+        CapsuleCollider trigger = gameObject.AddComponent<CapsuleCollider>();
+        trigger.isTrigger = true;
+        if (solid != null)
+        {
+            trigger.center = solid.center;
+            trigger.direction = solid.direction;
+            trigger.height = solid.height + 0.1f;
+            trigger.radius = solid.radius + 0.15f;
+        }
+        else
+        {
+            trigger.height = 2f;
+            trigger.radius = 0.65f;
+        }
+    }
+
+    protected override void Tick()
+    {
+        if (IsChasing)
+        {
+            UpdateChase();
+            return;
+        }
+
+        FacePlayer();
+
+        if (angerCooldownTimer > 0f) angerCooldownTimer -= Time.deltaTime;
+
+        // waiting to give the next order
+        if (nextOrderTimer >= 0f)
+        {
+            nextOrderTimer -= Time.deltaTime;
+            if (nextOrderTimer < 0f) TryStartOrder();
+            return;
+        }
+
+        if (!HasOrder)
+        {
+            if (WaitingForFood) RemindToFetchFood();
+            return;
+        }
+
+        // the order must be done before 6 AM (checked even when attacks are paused by the schedule)
+        if (NightClock.IsStarted && TimeLeft <= 0f)
+        {
+            MissDeadline();
+            return;
+        }
+
+        if (!dice.CanAct) return;
+
+        // remind the player what to do
+        if (settings.TipRepeatSeconds > 0f)
+        {
+            tipTimer -= Time.deltaTime;
+            if (tipTimer <= 0f) GiveTip();
+        }
+
+        // waited too long without finishing the next step
+        IdleLeft -= Time.deltaTime;
+        if (IdleLeft <= 0f)
+        {
+            IdleLeft = IdleSeconds;        // the waiting starts again
+            angerCooldownTimer = 0f;       // waiting too long always counts
+            AddAnger("What are you waiting for? Do the next step!");
+        }
+    }
+
+    // 6 AM is almost here and the dish is still not done -> KeyKey walks to the player and jumpscares
+    private void MissDeadline()
+    {
+        HasOrder = false;
+        CurrentTip = null;
+
+        if (!settings.PunishEnabled)
+        {
+            Debug.Log("[KeyKey] (punish off) DEADLINE missed: the order was not done before 6 AM.", this);
+            return;
+        }
+
+        dice.Log("DEADLINE! The order was not done before 6 AM, KeyKey comes for the player.");
+
+        // the night must not end at 6 AM while KeyKey is still walking to the player
+        if (nightManager != null) nightManager.HoldNightEnd = true;
+
+        Anger = settings.MaxAnger;
+        ApplyAngerColor();
+        AngerChanged?.Invoke(Anger, settings.MaxAnger);
+
+        StartChase();
+        Complained?.Invoke("It is 6 AM and there is still no " + DishName + "! YOU RUINED MY KITCHEN!");
+    }
+
+    // ---------- before the order: fetch the food ----------
+
+    // the order only comes with the Cook objective; before that the chicken is still in the FreezerRoom
+    private bool WaitingForFood
+    {
+        get { return settings.OnlyDuringCookObjective && NightObjective.IsBefore(NightObjective.Stage, ObjectiveStage.Cook); }
+    }
+
+    private void RemindToFetchFood()
+    {
+        if (string.IsNullOrEmpty(settings.FetchFoodReminder)) return;
+
+        reminderTimer -= Time.deltaTime;
+        if (reminderTimer > 0f) return;
+
+        // 0 = say it once per visit
+        reminderTimer = settings.TipRepeatSeconds > 0f ? settings.TipRepeatSeconds : float.MaxValue;
+        dice.Log("REMINDER: " + settings.FetchFoodReminder);
+        TipGiven?.Invoke(settings.FetchFoodReminder);
+    }
+
+    // ---------- order ----------
+
+    private void TryStartOrder()
+    {
+        if (!IsActive || HasJumpscared || HasOrder || IsChasing) return;
+        if (settings.OrderSteps == null || settings.OrderSteps.Length == 0) return;
+        if (settings.OnlyDuringCookObjective && NightObjective.Stage != ObjectiveStage.Cook) return;
+
+        HasOrder = true;
+        CurrentStep = 0;
+        IdleLeft = IdleSeconds;
+        nextOrderTimer = -1f;
+
+        dice.Log("ORDER: " + DishName + ", must be done before 6 AM");
+        OrderStarted?.Invoke(settings.OrderSteps);
+        GiveTip();
+    }
+
+    private void HandleStageChanged(ObjectiveStage stage)
+    {
+        if (!settings.OnlyDuringCookObjective) return;
+
+        if (stage == ObjectiveStage.Cook) TryStartOrder();
+        else if (HasOrder) CancelOrder();   // objective moved on (or night reset): no more complaining
+    }
+
+    private void CancelOrder()
+    {
+        HasOrder = false;
+        nextOrderTimer = -1f;
+        dice.Log("order cancelled");
+    }
+
+    private void HandleCooked(RecipeData recipe)
+    {
+        if (!CanReact()) return;
+
+        if (recipe == settings.OrderSteps[CurrentStep])
+        {
+            dice.Log("step " + (CurrentStep + 1) + "/" + settings.OrderSteps.Length + " done: " + recipe.name);
+            StepCompleted?.Invoke(CurrentStep);
+            CurrentStep++;
+            IdleLeft = IdleSeconds;     // progress made: the waiting starts again
+
+            if (CurrentStep >= settings.OrderSteps.Length) CompleteOrder();
+            else GiveTip();     // tell the player the next step
+            return;
+        }
+
+        AddAnger("That is not the recipe! I wanted " + settings.OrderSteps[CurrentStep].name + ", not " + recipe.name + ".");
+    }
+
+    // the fryer only checks oil and burning: frying the next step moves the order on, anything else is ignored
+    private void HandleFryerCooked(RecipeData recipe)
+    {
+        if (!CanReact()) return;
+        if (recipe == settings.OrderSteps[CurrentStep]) HandleCooked(recipe);
+    }
+
+    // knife cut: the next step moves the order on, a later step done too early makes KeyKey angry,
+    // cuts that are not in the order at all are ignored (they may belong to another task)
+    private void HandleCut(RecipeData recipe)
+    {
+        if (!CanReact() || recipe == null) return;
+
+        if (recipe == settings.OrderSteps[CurrentStep])
+        {
+            HandleCooked(recipe);
+            return;
+        }
+
+        if (Array.IndexOf(settings.OrderSteps, recipe) > CurrentStep)
+            AddAnger("Not yet! First do " + settings.OrderSteps[CurrentStep].name + ".");
+    }
+
+    // a seasoning went into a station: it must be needed by the current step (or a later step on that station),
+    // and not more of it than the recipe asks for
+    private void HandleSeasoningAdded(FoodInteractablesScript station, FoodData seasoning)
+    {
+        if (!CanReact() || station == null || seasoning == null) return;
+
+        int inBowl = CountOf(station.Seasonings, seasoning);
+        for (int i = CurrentStep; i < settings.OrderSteps.Length; i++)
+        {
+            RecipeData step = settings.OrderSteps[i];
+            if (step == null || !station.CanCook(step)) continue;
+            if (inBowl <= CountOf(step.requiredSeasonings, seasoning)) return;   // this seasoning is in the recipe
+        }
+
+        string seasoningName = FoodName(seasoning);
+        if (inBowl > 1 && Array.Exists(settings.OrderSteps, s => s != null && CountOf(s.requiredSeasonings, seasoning) > 0))
+            AddAnger("Too much " + seasoningName + "! Dump the " + station.DisplayName + " and start again.");
+        else
+            AddAnger(seasoningName + " is not in the recipe! Dump the " + station.DisplayName + ".");
+    }
+
+    private static int CountOf(System.Collections.Generic.IReadOnlyList<FoodData> list, FoodData food)
+    {
+        if (list == null) return 0;
+        int count = 0;
+        for (int i = 0; i < list.Count; i++)
+        {
+            if (list[i] == food) count++;
+        }
+        return count;
+    }
+
+    private void HandleBurnt(RecipeData recipe)
+    {
+        if (!CanReact()) return;
+
+        string foodName = recipe != null && recipe.inputFood != null ? recipe.inputFood.foodName : "food";
+        AddAnger("You burnt the " + foodName + "!");
+    }
+
+    // fryer turned on with no oil -> anger straight to max (KeyKey chases the player)
+    private void HandleDryFired()
+    {
+        if (!IsActive || HasJumpscared || IsChasing || !dice.CanAct) return;
+
+        angerCooldownTimer = 0f;
+        if (settings.PunishEnabled) Anger = settings.MaxAnger - 1;   // AddAnger adds the last point and starts the chase
+        AddAnger("No oil in the fryer?! You will burn my kitchen down!");
+    }
+
+    private void HandleRejected(FoodData food)
+    {
+        if (!CanReact()) return;
+
+        string foodName = food != null ? food.foodName : "That";
+        AddAnger(foodName + " does not go there!");
+    }
+
+    private void HandleDroppedOnFloor(FoodData food)
+    {
+        if (!CanReact()) return;
+
+        AddAnger("You dropped the " + FoodName(food) + " on the floor! That is ruined!");
+    }
+
+    private void CompleteOrder()
+    {
+        HasOrder = false;
+        CurrentTip = null;
+        dice.Log("order complete, KeyKey is happy");
+        PlayVoice(settings.HappyClip);
+        OrderCompleted?.Invoke();
+
+        // KeyKey's order is the night's Cook mission
+        if (settings.OnlyDuringCookObjective) NightObjective.Complete(ObjectiveStage.Cook);
+
+        if (settings.RepeatOrders) nextOrderTimer = settings.NextOrderDelay;
+    }
+
+    // only react while there is an order and the night lets KeyKey attack
+    private bool CanReact()
+    {
+        return IsActive && !HasJumpscared && !IsChasing && HasOrder && dice.CanAct;
+    }
+
+    // ---------- tips ----------
+
+    private void GiveTip()
+    {
+        tipTimer = settings.TipRepeatSeconds;
+        if (!HasOrder || CurrentStep >= settings.OrderSteps.Length) return;
+
+        CurrentTip = BuildTip(settings.OrderSteps[CurrentStep]);
+        dice.Log("TIP: " + CurrentTip);
+        PlayVoice(settings.TipClip);
+        TipGiven?.Invoke(CurrentTip);
+    }
+
+    // "Put the Flour in the Bowl first, then add the Raw Chicken."
+    // "Put the Battered Chicken on the Grill."
+    private string BuildTip(RecipeData recipe)
+    {
+        if (recipe == null) return "";
+
+        string input = "the " + FoodName(recipe.inputFood);
+
+        FryerScript fryer = FryerFor(recipe);
+        if (fryer != null)
+        {
+            if (IsKnifeRecipe(recipe)) return "Cut " + input + " with the Knife.";
+            string fryerName = "the " + fryer.DisplayName;
+            if (!fryer.HasOil) return "Pour the oil into " + fryerName + " FIRST, then turn it on and put " + input + " in.";
+            if (!fryer.IsOn) return "Turn on " + fryerName + " and put " + input + " in. Do not burn it!";
+            return "Put " + input + " in " + fryerName + ". Take it out before it burns!";
+        }
+
+        string station = "the " + StationNameFor(recipe);
+
+        if (recipe.requiredSeasonings == null || recipe.requiredSeasonings.Count == 0)
+            return "Put " + input + " on " + station + ".";
+
+        StringBuilder sb = new StringBuilder("Put ");
+        for (int i = 0; i < recipe.requiredSeasonings.Count; i++)
+        {
+            if (i > 0) sb.Append(i == recipe.requiredSeasonings.Count - 1 ? " and " : ", ");
+            sb.Append("the ").Append(FoodName(recipe.requiredSeasonings[i]));
+        }
+        sb.Append(" in ").Append(station).Append(" first, then add ").Append(input).Append('.');
+        return sb.ToString();
+    }
+
+    private string StationNameFor(RecipeData recipe)
+    {
+        foreach (FoodInteractablesScript s in stations)
+        {
+            if (s != null && s.CanCook(recipe)) return s.DisplayName;
+        }
+        return "station";
+    }
+
+    private FryerScript FryerFor(RecipeData recipe)
+    {
+        foreach (FryerScript f in fryers)
+        {
+            if (f != null && f.CanCook(recipe)) return f;
+        }
+        return null;
+    }
+
+    private bool IsKnifeRecipe(RecipeData recipe)
+    {
+        if (knives == null) return false;
+        foreach (KnifeScript k in knives)
+        {
+            if (k != null && k.cutRecipes != null && Array.IndexOf(k.cutRecipes, recipe) >= 0)
+                return true;
+        }
+        return false;
+    }
+
+
+    private static string FoodName(FoodData food)
+    {
+        return food != null && !string.IsNullOrEmpty(food.foodName) ? food.foodName : "food";
+    }
+
+    // ---------- anger ----------
+
+    private void AddAnger(string reason)
+    {
+        if (angerCooldownTimer > 0f) return;
+        angerCooldownTimer = settings.AngerCooldown;
+
+        // punish shelved for now: only log the mistake and repeat the tip
+        if (!settings.PunishEnabled)
+        {
+            Debug.Log("[KeyKey] (punish off) MISTAKE: " + reason, this);
+            Complained?.Invoke(reason);
+            GiveTip();
+            return;
+        }
+
+        Anger = Mathf.Min(Anger + 1, settings.MaxAnger);
+        dice.Log("ANGER " + Anger + "/" + settings.MaxAnger + ": " + reason);
+
+        ApplyAngerColor();
+        Complained?.Invoke(reason);
+        AngerChanged?.Invoke(Anger, settings.MaxAnger);
+
+        if (Anger >= settings.MaxAnger)
+        {
+            StartChase();
+            return;
+        }
+
+        PlayVoice(settings.AngryClip);
+        GiveTip();      // tell the player again how to do it properly
+    }
+
+    // ---------- chase ----------
+
+    private void StartChase()
+    {
+        HasOrder = false;
+        IsChasing = true;
+        CurrentTip = null;
+        dice.Log("ANGER FULL! KeyKey is coming for the player.");
+
+        Mover.Go(settings.ChaseSpeed);
+        PlayVoice(settings.ChaseClip);
+        ChaseStarted?.Invoke();
+    }
+
+    // walks with the NavMeshAgent; without one (or off the NavMesh) it slides straight to the player
+    private void UpdateChase()
+    {
+        Vector3 target = Player.position;
+        Mover.MoveTowards(target, settings.RepathInterval);
+        if (!Mover.HasAgent) FacePlayer();
+
+        if (Mover.IsNear(target, settings.CatchDistance)) CatchPlayer();
+    }
+
+    private void CatchPlayer()
+    {
+        IsChasing = false;
+        Mover.Halt();
+
+        FacePlayer(true);
+        dice.Log("JUMPSCARE! KeyKey caught the player.");
+        PlayVoice(settings.JumpscareClip);
+        TriggerJumpscare();
+    }
+
+    // ---------- helpers ----------
+
+    private string DishName
+    {
+        get
+        {
+            RecipeData last = settings.OrderSteps[settings.OrderSteps.Length - 1];
+            return last != null && last.outputFood != null ? last.outputFood.foodName : "food";
+        }
+    }
+
+    // turn (only around Y) to look at the player
+    private void FacePlayer(bool instant = false)
+    {
+        Vector3 look = Player.position - transform.position;
+        look.y = 0f;
+        if (look.sqrMagnitude < 0.001f) return;
+
+        Quaternion target = Quaternion.LookRotation(look);
+        transform.rotation = instant
+            ? target
+            : Quaternion.Slerp(transform.rotation, target, settings.FacePlayerSpeed * Time.deltaTime);
+    }
+
+    private void ApplyAngerColor()
+    {
+        if (renderers == null) return;
+
+        Color color = Color.Lerp(settings.CalmColor, settings.AngryColor, settings.MaxAnger > 0 ? Anger / (float)settings.MaxAnger : 0f);
+        foreach (Renderer r in renderers)
+        {
+            if (r == null) continue;
+            r.GetPropertyBlock(colorBlock);
+            colorBlock.SetColor(BaseColorId, color);   // URP Lit
+            colorBlock.SetColor(ColorId, color);       // Built-in / Unlit
+            r.SetPropertyBlock(colorBlock);
+        }
+    }
+
+    private void PlayVoice(AudioClip clip)
+    {
+        if (voice == null || clip == null) return;
+        voice.pitch = UnityEngine.Random.Range(settings.PitchRange.x, settings.PitchRange.y);
+        voice.PlayOneShot(clip);
+    }
+}

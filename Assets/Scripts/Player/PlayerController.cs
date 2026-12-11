@@ -2,6 +2,9 @@ using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+// CharacterController handles collision for us: Move() slides along walls instead of
+// passing through them, and it walks up steps/slopes without a Rigidbody.
+[RequireComponent(typeof(CharacterController))]
 public class PlayerController : MonoBehaviour
 {
     [Header("References")]
@@ -11,15 +14,19 @@ public class PlayerController : MonoBehaviour
     [Header("Movement")]
     [SerializeField, Min(0f)] private float baseSpeed = 5f;
     [SerializeField] private float maxSpeed = 15f;
+    [SerializeField] private float gravity = -20f;
+    [SerializeField] private float groundedStickForce = -2f;   // small push down so isGrounded stays true on slopes
 
     [Header("Look")]
     [SerializeField, Min(0f)] private float lookSensitivity = 0.1f;
     [SerializeField] private float minPitch = -85f;
     [SerializeField] private float maxPitch = 85f;
 
+    private CharacterController controller;
     private InputAction moveAction;
     private InputAction lookAction;
     private float currentSpeed;
+    private float verticalVelocity;     // Falling speed, only changed by gravity
     private float pitch;                // Current up/down camera angle
 
     // Read-only properties: other scripts can read these but not write them
@@ -31,6 +38,8 @@ public class PlayerController : MonoBehaviour
 
     private void Awake()
     {
+        controller = GetComponent<CharacterController>();
+
         // Fail early with a clear message if Inspector references are missing
         if (inputActions == null || cameraTarget == null)
         {
@@ -51,20 +60,13 @@ public class PlayerController : MonoBehaviour
     {
         moveAction?.Enable();
         lookAction?.Enable();
-
-        // Lock and hide the cursor for first-person mouse look
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
+        // The cursor (hidden in gameplay, shown in MainMenu) is handled by CursorManager
     }
 
     private void OnDisable()
     {
         moveAction?.Disable();
         lookAction?.Disable();
-
-        // Release the cursor so the mouse can be used on UI (pause / game over / menu)
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
     }
 
     private void Update()
@@ -89,7 +91,25 @@ public class PlayerController : MonoBehaviour
         // Move: WASD relative to the direction the body is facing
         Vector2 move = moveAction.ReadValue<Vector2>();
         Vector3 dir = transform.right * move.x + transform.forward * move.y;
-        transform.position += dir * currentSpeed * Time.deltaTime;
+        if (dir.sqrMagnitude > 1f) dir.Normalize();   // diagonal is not faster than straight
+
+        // Gravity: reset when standing on the ground, otherwise keep falling faster
+        if (controller.isGrounded && verticalVelocity < 0f) verticalVelocity = groundedStickForce;
+        else verticalVelocity += gravity * Time.deltaTime;
+
+        Vector3 velocity = dir * currentSpeed + Vector3.up * verticalVelocity;
+        controller.Move(velocity * Time.deltaTime);
+    }
+
+    // Moves the player instantly (spawn points, respawn).
+    // CharacterController keeps its own copy of the position, so it must be turned off
+    // while we move the transform, otherwise it snaps the player back.
+    public void Teleport(Vector3 position, Quaternion rotation)
+    {
+        controller.enabled = false;
+        transform.SetPositionAndRotation(position, rotation);
+        controller.enabled = true;
+        verticalVelocity = 0f;
     }
 
     // ---------- Controlled public interface ----------

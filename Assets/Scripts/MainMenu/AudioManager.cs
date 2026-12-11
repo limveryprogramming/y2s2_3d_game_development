@@ -1,34 +1,70 @@
 using UnityEngine;
+using UnityEngine.Audio;
 
 // summary
-// Global audio manager: handles BGM and SFX. Volume and mute states are saved with PlayerPrefs.
+// Global audio manager: plays BGM and SFX and controls their volume. Volumes are saved with PlayerPrefs.
 // Place it in the first scene (main menu); it persists across scenes.
-
+//
+// Volume goes through an Audio Mixer (rubric: "Audio Mixer with exposed volume parameters"):
+// 1. Create > Audio Mixer, add two groups under Master: BGM and SFX.
+// 2. On each group, right click the Volume in the Inspector > "Expose ... to script",
+//    then rename the exposed parameters (Audio Mixer window, top right) to BGMVolume and SFXVolume.
+// 3. Set the BGM Source's Output to the BGM group and the SFX Source's Output to the SFX group.
+// 4. Drag the mixer into Mixer below.
+// Every other AudioSource in the game (KeyKey's voice, doors...) should also output to the SFX group,
+// then the SFX slider controls them too.
+// Without a mixer it falls back to setting the two AudioSources' volume directly.
 public class AudioManager : MonoBehaviour
 {
     public static AudioManager Instance { get; private set; }
 
+    private const float MinDecibels = -80f;   // the mixer's "silent"
+
+    [Header("Audio Mixer")]
+    [SerializeField] private AudioMixer mixer;
+    [SerializeField] private string bgmVolumeParameter = "BGMVolume";
+    [SerializeField] private string sfxVolumeParameter = "SFXVolume";
+
     [Header("Audio Sources")]
-    [SerializeField] AudioSource bgmSource;   // Enable Loop on this one
-    [SerializeField] AudioSource sfxSource;
+    [SerializeField] private AudioSource bgmSource;   // Enable Loop on this one
+    [SerializeField] private AudioSource sfxSource;
 
     [Header("Default Clips")]
-    [SerializeField] AudioClip defaultBgm;
-    [SerializeField] AudioClip defaultClick;
+    [SerializeField] private AudioClip defaultBgm;
+    [SerializeField] private AudioClip defaultClick;
 
-    const string KeyBgmVol = "BgmVolume";
-    const string KeyBgmMute = "BgmMute";
-    const string KeySfxVol = "SfxVolume";
-    const string KeySfxMute = "SfxMute";
+    [Header("SFX Variation")]
+    [SerializeField] private Vector2 sfxPitchRange = new Vector2(0.95f, 1.05f);
+
+    [Tooltip("Seconds between two volume preview clicks while dragging the SFX slider.")]
+    [SerializeField] private float previewCooldown = 0.15f;
+
+    private const string KeyBgmVol = "BgmVolume";
+    private const string KeySfxVol = "SfxVolume";
 
     public float BgmVolume { get; private set; }
     public float SfxVolume { get; private set; }
-    public bool BgmMuted { get; private set; }
-    public bool SfxMuted { get; private set; }
 
-    void Awake()
+    public AudioMixerGroup SfxMixerGroup => sfxSource != null ? sfxSource.outputAudioMixerGroup : null;
+
+    public static AudioMixerGroup EffectiveSfxGroup => Instance != null ? Instance.SfxMixerGroup : null;
+
+    // When an AudioMixer is active, the mixer group handles attenuation so individual sources stay at 1.0.
+    // Without a mixer, scale by AudioManager.SfxVolume (or saved PlayerPrefs when played directly in a room).
+    public static float EffectiveSfxVolume
     {
-        // Prevent duplicates when returning to the main menu scene
+        get
+        {
+            if (Instance != null) return Instance.mixer != null ? 1f : Instance.SfxVolume;
+            return PlayerPrefs.GetFloat(KeySfxVol, 0.8f);
+        }
+    }
+
+    private float lastPreviewTime = -1f;
+
+    private void Awake()
+    {
+        // prevent duplicates when returning to the main menu scene
         if (Instance != null && Instance != this)
         {
             Destroy(gameObject);
@@ -39,29 +75,44 @@ public class AudioManager : MonoBehaviour
 
         BgmVolume = PlayerPrefs.GetFloat(KeyBgmVol, 0.6f);
         SfxVolume = PlayerPrefs.GetFloat(KeySfxVol, 0.8f);
-        BgmMuted = PlayerPrefs.GetInt(KeyBgmMute, 0) == 1;
-        SfxMuted = PlayerPrefs.GetInt(KeySfxMute, 0) == 1;
-        Apply();
     }
 
-    void Start()
+    private void Start()
     {
+        // the mixer only accepts SetFloat after Awake, so apply here
+        Apply();
         if (defaultBgm != null) PlayBgm(defaultBgm);
     }
 
-    // Push the current volume/mute values to the audio sources
-    void Apply()
+    private void OnDestroy()
     {
-        bgmSource.volume = BgmVolume;
-        bgmSource.mute = BgmMuted;
-        sfxSource.volume = SfxVolume;
-        sfxSource.mute = SfxMuted;
+        if (Instance == this) Instance = null;
+    }
+
+    // push the current volumes to the mixer (or straight to the sources if there is no mixer)
+    private void Apply()
+    {
+        if (mixer != null)
+        {
+            mixer.SetFloat(bgmVolumeParameter, ToDecibels(BgmVolume));
+            mixer.SetFloat(sfxVolumeParameter, ToDecibels(SfxVolume));
+            return;
+        }
+
+        if (bgmSource != null) bgmSource.volume = BgmVolume;
+        if (sfxSource != null) sfxSource.volume = SfxVolume;
+    }
+
+    // slider 0..1 -> mixer decibels (the ear hears volume on a log scale)
+    private static float ToDecibels(float volume)
+    {
+        return volume <= 0.0001f ? MinDecibels : Mathf.Log10(volume) * 20f;
     }
 
     public void PlayBgm(AudioClip clip)
     {
-        // Skip if this clip is already playing
-        if (clip == null || (bgmSource.clip == clip && bgmSource.isPlaying)) return;
+        // skip if this clip is already playing
+        if (clip == null || bgmSource == null || (bgmSource.clip == clip && bgmSource.isPlaying)) return;
         bgmSource.clip = clip;
         bgmSource.loop = true;
         bgmSource.Play();
@@ -69,9 +120,20 @@ public class AudioManager : MonoBehaviour
 
     public void PlaySfx(AudioClip clip)
     {
-        // Fall back to the default click sound if no clip is given
+        // fall back to the default click sound if no clip is given
         if (clip == null) clip = defaultClick;
-        if (clip != null) sfxSource.PlayOneShot(clip);
+        if (clip == null || sfxSource == null) return;
+
+        sfxSource.pitch = Random.Range(sfxPitchRange.x, sfxPitchRange.y);
+        sfxSource.PlayOneShot(clip);
+    }
+
+    // a click so the player hears the new SFX volume (limited, so dragging the slider does not spam it)
+    public void PlaySfxPreview()
+    {
+        if (Time.unscaledTime - lastPreviewTime < previewCooldown) return;
+        lastPreviewTime = Time.unscaledTime;
+        PlaySfx(null);
     }
 
     public void SetBgmVolume(float v)
@@ -85,20 +147,6 @@ public class AudioManager : MonoBehaviour
     {
         SfxVolume = Mathf.Clamp01(v);
         PlayerPrefs.SetFloat(KeySfxVol, SfxVolume);
-        Apply();
-    }
-
-    public void SetBgmMuted(bool muted)
-    {
-        BgmMuted = muted;
-        PlayerPrefs.SetInt(KeyBgmMute, muted ? 1 : 0);
-        Apply();
-    }
-
-    public void SetSfxMuted(bool muted)
-    {
-        SfxMuted = muted;
-        PlayerPrefs.SetInt(KeySfxMute, muted ? 1 : 0);
         Apply();
     }
 }

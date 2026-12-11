@@ -2,52 +2,79 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // summary
-// Settings panel: volume sliders and mute toggles for BGM and SFX.
-// Set each Slider to Min = 0, Max = 1.
+// Settings panel: only two volume sliders, BGM and Sound Effects.
+// Each Slider: Min = 0, Max = 1. The values are saved by AudioManager (PlayerPrefs).
+//
+// Sliders left empty in the Inspector are found by name inside this panel:
+// "BackGroundMusicSlider" and "SoundEffectSlider" (the names in SettingsMenuCanvas.prefab).
 public class SettingsMenu : MonoBehaviour
 {
-    [SerializeField] Slider bgmSlider;
-    [SerializeField] Slider sfxSlider;
-    [SerializeField] Toggle bgmMuteToggle;
-    [SerializeField] Toggle sfxMuteToggle;
+    private const string BgmSliderName = "BackGroundMusicSlider";
+    private const string SfxSliderName = "SoundEffectSlider";
 
-    void OnEnable()
+    [SerializeField] private Slider bgmSlider;
+    [SerializeField] private Slider sfxSlider;
+
+    [Tooltip("Play the click sound when the player lets go of the SFX slider, so they can hear the new volume.")]
+    [SerializeField] private bool previewSfxOnChange = true;
+
+    private void Awake()
     {
-        var am = AudioManager.Instance;
-        if (am == null) return;
+        if (bgmSlider == null) bgmSlider = FindSlider(BgmSliderName);
+        if (sfxSlider == null) sfxSlider = FindSlider(SfxSliderName);
 
-        // Show the saved values first (without firing callbacks), then bind the events
-        bgmSlider.SetValueWithoutNotify(am.BgmVolume);
-        sfxSlider.SetValueWithoutNotify(am.SfxVolume);
-        bgmMuteToggle.SetIsOnWithoutNotify(am.BgmMuted);
-        sfxMuteToggle.SetIsOnWithoutNotify(am.SfxMuted);
-
-        bgmSlider.onValueChanged.AddListener(am.SetBgmVolume);
-        sfxSlider.onValueChanged.AddListener(OnSfxVolumeChanged);
-        bgmMuteToggle.onValueChanged.AddListener(am.SetBgmMuted);
-        sfxMuteToggle.onValueChanged.AddListener(am.SetSfxMuted);
+        if (bgmSlider == null) Debug.LogError(name + ": no BGM slider (" + BgmSliderName + ") found.", this);
+        if (sfxSlider == null) Debug.LogError(name + ": no SFX slider (" + SfxSliderName + ") found.", this);
     }
 
-    void OnDisable()
+    private void OnEnable()
     {
-        var am = AudioManager.Instance;
-        if (am == null) return;
+        AudioManager am = AudioManager.Instance;
+        if (am == null)
+        {
+            Debug.LogWarning(name + ": no AudioManager in the game yet, the volume sliders do nothing. "
+                + "Put the AudioManager in the MainMenu scene.", this);
+            return;
+        }
 
-        // Unbind so listeners don't stack up each time the panel opens
-        bgmSlider.onValueChanged.RemoveListener(am.SetBgmVolume);
-        sfxSlider.onValueChanged.RemoveListener(OnSfxVolumeChanged);
-        bgmMuteToggle.onValueChanged.RemoveListener(am.SetBgmMuted);
-        sfxMuteToggle.onValueChanged.RemoveListener(am.SetSfxMuted);
+        // show the saved values first (without firing callbacks), then listen
+        if (bgmSlider != null)
+        {
+            bgmSlider.SetValueWithoutNotify(am.BgmVolume);
+            bgmSlider.onValueChanged.AddListener(OnBgmChanged);
+        }
+        if (sfxSlider != null)
+        {
+            sfxSlider.SetValueWithoutNotify(am.SfxVolume);
+            sfxSlider.onValueChanged.AddListener(OnSfxChanged);
+        }
     }
 
-    void OnSfxVolumeChanged(float v)
+    private void OnDisable()
     {
-        AudioManager.Instance.SetSfxVolume(v);
+        // unbind so listeners do not stack up every time the panel opens
+        if (bgmSlider != null) bgmSlider.onValueChanged.RemoveListener(OnBgmChanged);
+        if (sfxSlider != null) sfxSlider.onValueChanged.RemoveListener(OnSfxChanged);
     }
 
-    // Optional: hook the SFX slider's PointerUp event to this to preview the sound on release.</summary>
-    public void PreviewSfx()
+    private void OnBgmChanged(float value)
     {
-        AudioManager.Instance.PlaySfx(null);
+        if (AudioManager.Instance != null) AudioManager.Instance.SetBgmVolume(value);
+    }
+
+    private void OnSfxChanged(float value)
+    {
+        if (AudioManager.Instance == null) return;
+        AudioManager.Instance.SetSfxVolume(value);
+        if (previewSfxOnChange) AudioManager.Instance.PlaySfxPreview();
+    }
+
+    private Slider FindSlider(string sliderName)
+    {
+        foreach (Slider s in GetComponentsInChildren<Slider>(true))
+        {
+            if (s.name == sliderName) return s;
+        }
+        return null;
     }
 }

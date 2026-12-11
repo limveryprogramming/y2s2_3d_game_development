@@ -1,0 +1,45 @@
+{
+  "maxLevel": 7,
+  "nights": [
+    {
+      "night": 1,
+      "levels": [
+        { "room": "Kitchen",     "animatronic": "KeyKey", "level": 1 }
+      ]
+    },
+    {
+      "night": 2,
+      "levels": [
+        { "room": "Kitchen",     "animatronic": "KeyKey", "level": 4 },
+        { "room": "FreezerRoom", "animatronic": "Sheepy", "level": 4 }
+      ]
+    },
+    {
+      "night": 3,
+      "levels": [
+        { "room": "Kitchen",     "animatronic": "KeyKey", "level": 5 },
+        { "room": "Kitchen",     "animatronic": "Sheepy", "level": 5 },
+        { "room": "FreezerRoom", "animatronic": "Sheepy", "level": 5 }
+      ]
+    },
+    {
+      "night": 4,
+      "levels": [
+        { "room": "Kitchen",     "animatronic": "KeyKey", "level": 6 },
+        { "room": "Kitchen",     "animatronic": "Sheepy", "level": 6 },
+        { "room": "FreezerRoom", "animatronic": "Sheepy", "level": 6 },
+        { "room": "StoreRoom",   "animatronic": "Bearly", "level": 6 }
+      ]
+    },
+    {
+      "night": 5,
+      "levels": [
+        { "room": "Kitchen",     "animatronic": "KeyKey", "level": 7 },
+        { "room": "Kitchen",     "animatronic": "Sheepy", "level": 7 },
+        { "room": "Kitchen",     "animatronic": "Bearly", "level": 7 },
+        { "room": "FreezerRoom", "animatronic": "Sheepy", "level": 7 },
+        { "room": "StoreRoom",   "animatronic": "Bearly", "level": 7 }
+      ]
+    }
+  ]
+}
