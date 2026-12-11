@@ -33,7 +33,7 @@ using UnityEngine;
 //
 // Without a NavMeshAgent KeyKey still chases, it just slides straight to the player.
 //
-// Other scripts (order UI, sounds, particles) listen to the events below; KeyKey does not know about them.
+// Other scripts (KeyKeyDialogue = voice + subtitles, sounds, particles) listen to the events below; KeyKey does not know about them.
 [RequireComponent(typeof(AnimatronicDice))]
 public class KeyKeyAnimatronic : AnimatronicBase
 {
