@@ -162,9 +162,11 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
 
     protected override void OnDefended()
     {
-        // EndAttack (called right after this) teleports Bearly back to the spawn point
-        SetVisible(true);
+        // always go back to the spawn (rest) point, even if Return To Spawn When Defended is unticked
+        // in the attack settings. EndAttack (called right after this) then starts the cooldown.
+        TeleportTo(RestPosition);
         transform.rotation = SpawnRotation;
+        SetVisible(true);
         SetRunning(false);
         Debug.Log("[" + name + "] DEFENSE SUCCESS! The door was held closed -> back to the spawn point");
     }

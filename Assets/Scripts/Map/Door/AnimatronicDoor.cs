@@ -18,7 +18,7 @@ using UnityEngine.UI;
 //   (only counted while an animatronic is pushing). Animatronics use it to decide if the player defended.
 //   Letting go, or the door not being fully closed, resets it to 0.
 // - The hold ring (the Player's HoldRing) shows while the player holds the door:
-//   normally it fills as the door closes; while an animatronic pushes it shows HeldClosedTime / the goal.
+//   it fills as the door closes. While an animatronic pushes it is hidden (Show Hold Progress While Pushed to show it).
 //
 // Door movement (Animator):
 // - The Animator sits on the "Hinge" child (door leaf + handle), so only the leaf turns and the frame stays still.
@@ -42,6 +42,8 @@ public class AnimatronicDoor : MonoBehaviour
     [Header("Hold Ring")]
     [Tooltip("The same ring Image the Player uses for holding food (PlayerUI > HoldRing). Empty = borrow the Player's.")]
     [SerializeField] private Image holdRing;
+    [Tooltip("Ticked: while an animatronic pushes, the ring shows the hold-to-defend progress. Unticked (default): no ring while pushed.")]
+    [SerializeField] private bool showHoldProgressWhilePushed = false;
 
     [Header("Door")]
     [Tooltip("The part that swings (door leaf + handle). Empty = the child called \"Hinge\".")]
@@ -195,10 +197,9 @@ public class AnimatronicDoor : MonoBehaviour
     {
         if (holdRing == null) return;
 
-        // show the ring whenever the player holds the door
-        // - an animatronic is pushing: how much of the hold goal is done (Bearly leaves when full)
-        // - nobody pushing:            how far the door is closed (full = fully shut)
-        if (IsPlayerHolding)
+        // show the ring while the player holds the door and nobody pushes it (how far the door is closed).
+        // While an animatronic pushes, the ring is hidden: the player must not see how long they still have to hold.
+        if (IsPlayerHolding && (!IsBeingPushed || showHoldProgressWhilePushed))
         {
             ringInUse = true;
             if (IsBeingPushed) holdRing.fillAmount = holdGoal > 0f ? Mathf.Clamp01(HeldClosedTime / holdGoal) : 1f;

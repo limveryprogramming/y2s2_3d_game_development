@@ -9,11 +9,15 @@ using UnityEngine;
 // - The first time the player walks into the Kitchen, NightManager calls Begin(): 12:00 AM.
 // - From then on NightManager (in whatever room the player is) adds time with Advance(),
 //   until 6:00 AM. Leaving the Kitchen does NOT reset or pause the clock.
+// - Once the power is turned off in the StoreRoom (TurnOffPower done) the clock shows 6:20 AM.
 // - A new night (New Game / Load / night complete) calls Reset() through GameProgress.
 public static class NightClock
 {
     public const int HoursPerNight = 6;
     private const int MinutesPerHour = 60;
+
+    // in-game minutes past 6:00 AM shown once the power has been turned off (6:20 AM)
+    public const int PowerOffExtraMinutes = 20;
 
     public static bool IsStarted { get; private set; }
     public static float ElapsedSeconds { get; private set; }
@@ -34,10 +38,21 @@ public static class NightClock
         }
     }
 
-    // "11:00 PM" before the shift, "12:00 AM" ... "6:00 AM" during it
+    // the minutes the clock shows: GameMinutes, plus 20 once the power is off after the shift (6:20 AM)
+    public static int ShownMinutes
+    {
+        get
+        {
+            if (!IsStarted) return 0;
+            bool powerOff = IsOver && NightObjective.HasCompleted(ObjectiveStage.TurnOffPower);
+            return GameMinutes + (powerOff ? PowerOffExtraMinutes : 0);
+        }
+    }
+
+    // "11:00 PM" before the shift, "12:00 AM" ... "6:00 AM" during it, "6:20 AM" after the power is turned off
     public static string ClockText
     {
-        get { return IsStarted ? FormatClock(GameMinutes) : "11:00 PM"; }
+        get { return IsStarted ? FormatClock(ShownMinutes) : "11:00 PM"; }
     }
 
     // Start the shift at 12:00 AM. Does nothing if it already started this night.
