@@ -37,7 +37,6 @@ public class KeyKeyDialogue : MonoBehaviour
     [Tooltip("Base pitch of the babble voice in Hz (KeyKey is a big chef: low).")]
     [SerializeField] private float babblePitch = 150f;
 
-    private const int SampleRate = 22050;
     private AudioClip babble;     // the last generated babble, destroyed when the next one is made
 
     // ---------- Unity ----------
@@ -182,7 +181,7 @@ public class KeyKeyDialogue : MonoBehaviour
         }
     }
 
-    // A robot voice box: one short buzzy "syllable" per few letters, each at a slightly different pitch.
+    // KeyKey's babble: a big chef, low voice; the mood changes the pitch and speed (BabbleVoice makes the sound)
     private AudioClip MakeBabble(string text, Mood mood)
     {
         float basePitch = babblePitch;
@@ -194,48 +193,7 @@ public class KeyKeyDialogue : MonoBehaviour
             case Mood.Happy: basePitch *= 1.3f; syllableSeconds = 0.08f; wobble = 0.3f; break;
             case Mood.Furious: basePitch *= 0.7f; syllableSeconds = 0.065f; wobble = 0.45f; break;
         }
-
-        int syllables = Mathf.Clamp(CountLetters(text) / 3, 3, 40);
-        float gapSeconds = syllableSeconds * 0.35f;
-        int syllableSamples = Mathf.RoundToInt(syllableSeconds * SampleRate);
-        int gapSamples = Mathf.RoundToInt(gapSeconds * SampleRate);
-        float[] data = new float[syllables * (syllableSamples + gapSamples)];
-
-        System.Random rng = new System.Random(text.GetHashCode());
-        int index = 0;
-        double phase = 0;
-        for (int s = 0; s < syllables; s++)
-        {
-            float freq = basePitch * (1f + wobble * ((float)rng.NextDouble() * 2f - 1f));
-            // sentences go down in pitch at the end
-            if (s == syllables - 1) freq *= 0.8f;
-
-            for (int i = 0; i < syllableSamples; i++)
-            {
-                float t = i / (float)syllableSamples;
-                float envelope = Mathf.Min(1f, t * 12f) * Mathf.Min(1f, (1f - t) * 6f);   // quick in, quick out
-                phase += freq / SampleRate;
-                double p = phase - Math.Floor(phase);
-                float square = p < 0.5 ? 1f : -1f;
-                float sine = Mathf.Sin((float)(p * 2.0 * Math.PI));
-                data[index++] = (square * 0.35f + sine * 0.65f) * envelope * 0.5f;
-            }
-            index += gapSamples;   // silence between syllables
-        }
-
-        AudioClip clip = AudioClip.Create("KeyKeyBabble", data.Length, 1, SampleRate, false);
-        clip.SetData(data, 0);
-        return clip;
-    }
-
-    private static int CountLetters(string text)
-    {
-        int n = 0;
-        foreach (char c in text)
-        {
-            if (char.IsLetter(c)) n++;
-        }
-        return n;
+        return BabbleVoice.Make(text, basePitch, syllableSeconds, wobble, "KeyKeyBabble");
     }
 
     private static string DishName(RecipeData[] steps)
