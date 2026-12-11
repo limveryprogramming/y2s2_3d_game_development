@@ -53,6 +53,15 @@ public class NightFailRestart : MonoBehaviour
         yield return new WaitForSecondsRealtime(restartDelay);
 
         Debug.Log("[Night] failed, retrying step " + NightObjective.Stage);
+
+        // failed at 6 AM (KeyKey's order was not done in time): retrying Cook at 6 AM would leave no time,
+        // so the shift starts again at 12 AM when the Kitchen loads
+        if (NightObjective.Stage == ObjectiveStage.Cook && NightClock.IsOver)
+        {
+            Debug.Log("[Night] the order missed 6 AM, the shift restarts at 12 AM");
+            NightClock.Reset();
+        }
+
         SceneTravel.RetryCurrentScene();
     }
 }

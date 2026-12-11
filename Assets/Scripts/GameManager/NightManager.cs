@@ -87,6 +87,10 @@ public class NightManager : MonoBehaviour
 
     public bool IsRunning { get; private set; }
     public bool IsOvertime { get; private set; }     // after 6 AM, animatronics still working (see RequestOvertime)
+
+    // true = reaching 6 AM does NOT end the night yet (e.g. KeyKey is walking to the player because its order
+    // was not done in time). The clock stays at 6:00 AM and the animatronics keep running until it is set back to false.
+    public bool HoldNightEnd { get; set; }
     public int CurrentHour { get; private set; }
 
     // real seconds since 12 AM (0 before the shift starts)
@@ -176,6 +180,7 @@ public class NightManager : MonoBehaviour
 
         if (NightClock.IsOver)
         {
+            if (HoldNightEnd) return;   // something still has to happen before the night can end
             CompleteNight();
             return;
         }
@@ -352,6 +357,7 @@ public class NightManager : MonoBehaviour
 
         IsRunning = false;
         IsOvertime = false;
+        HoldNightEnd = false;
         StopAllAnimatronics(false);   // the one that jumpscared stays where it is
         Log("Night FAILED at " + ClockText + " (jumpscare)");
 

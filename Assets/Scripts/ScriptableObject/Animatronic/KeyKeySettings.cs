@@ -17,6 +17,10 @@ public class KeyKeySettings : ScriptableObject
     [SerializeField] private bool repeatOrders = false;
     [Min(0f)] [SerializeField] private float nextOrderDelay = 10f;
 
+    [Header("Before the order")]
+    [Tooltip("What KeyKey says while the food is not fetched yet (before the Cook objective). Repeated every Tip Repeat Seconds.")]
+    [TextArea] [SerializeField] private string fetchFoodReminder = "Where is my chicken? Go to the Freezer Room and bring it here first!";
+
     [Header("Tips")]
     [Tooltip("Repeat the tip for the current step every X seconds (0 = only when the step changes).")]
     [Min(0f)] [SerializeField] private float tipRepeatSeconds = 20f;
@@ -37,7 +41,7 @@ public class KeyKeySettings : ScriptableObject
     [Min(0f)] [SerializeField] private float minIdleSeconds = 30f;
 
     [Header("Deadline (6 AM)")]
-    [Tooltip("Real seconds before 6 AM at which an unfinished order fails the night. Must be > 0.")]
+    [Tooltip("Real seconds before 6 AM at which an unfinished order makes KeyKey walk to the player and jumpscare. Must be > 0.")]
     [Min(0.1f)] [SerializeField] private float deadlineSecondsBefore6AM = 1f;
 
     [Header("Chase (anger is full)")]
@@ -60,6 +64,7 @@ public class KeyKeySettings : ScriptableObject
     public bool OnlyDuringCookObjective { get { return onlyDuringCookObjective; } }
     public bool RepeatOrders { get { return repeatOrders; } }
     public float NextOrderDelay { get { return nextOrderDelay; } }
+    public string FetchFoodReminder { get { return fetchFoodReminder; } }
     public float TipRepeatSeconds { get { return tipRepeatSeconds; } }
     public float FacePlayerSpeed { get { return facePlayerSpeed; } }
     public bool PunishEnabled { get { return punishEnabled; } }

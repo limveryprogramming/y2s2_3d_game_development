@@ -26,8 +26,11 @@ using UnityEngine;
 // 5. Waiting too long: no step finished for Idle Seconds -> anger +1 (then the wait starts again).
 //    Every finished step resets the wait. The dice level sets the wait:
 //    level 1 = Max Idle Seconds, level 21 = Min Idle Seconds. Level 0 = KeyKey is off and hidden.
+// 0. Before the Cook objective (the chicken is not fetched yet) KeyKey gives NO order:
+//    it keeps reminding the player to go to the FreezerRoom first (Fetch Food Reminder).
 // 6. The whole order must be done BEFORE 6 AM:
-//    still not done Deadline Seconds before 6 AM -> KeyKey jumpscares (the night fails).
+//    still not done Deadline Seconds before 6 AM -> KeyKey walks to the player (like a full-anger chase)
+//    and jumpscares when it reaches them (the night fails). NightManager does not end the night meanwhile.
 //
 // KeyKey only gets angry while NightManager allows it to attack (AttackAllowed).
 //
@@ -108,6 +111,8 @@ public class KeyKeyAnimatronic : AnimatronicBase
     private float angerCooldownTimer;
     private float nextOrderTimer = -1f;   // < 0 = no new order waiting
     private float tipTimer;
+    private float reminderTimer;
+    private NightManager nightManager;
 
     // ---------- Unity ----------
 
@@ -121,6 +126,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
         stations = FindObjectsByType<FoodInteractablesScript>();
         fryers = FindObjectsByType<FryerScript>();
         knives = FindObjectsByType<KnifeScript>();
+        nightManager = FindAnyObjectByType<NightManager>();
         EnsurePlayerTriggerCollider();
 
         if (settings.OrderSteps == null || settings.OrderSteps.Length == 0)
@@ -188,6 +194,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
     {
         StopMovement();     // KeyKey stands still until its anger is full
         dice.Log("activated, waiting to give the order");
+        reminderTimer = 0f;   // no order yet: remind the player to fetch the food right away
         TryStartOrder();
     }
 
@@ -201,6 +208,8 @@ public class KeyKeyAnimatronic : AnimatronicBase
         IdleLeft = 0f;
         angerCooldownTimer = 0f;
         nextOrderTimer = -1f;
+        reminderTimer = 0f;
+        if (nightManager != null) nightManager.HoldNightEnd = false;
         ApplyAngerColor();
         AngerChanged?.Invoke(Anger, settings.MaxAnger);
     }
@@ -263,7 +272,11 @@ public class KeyKeyAnimatronic : AnimatronicBase
             return;
         }
 
-        if (!HasOrder) return;
+        if (!HasOrder)
+        {
+            if (WaitingForFood) RemindToFetchFood();
+            return;
+        }
 
         // the order must be done before 6 AM (checked even when attacks are paused by the schedule)
         if (NightClock.IsStarted && TimeLeft <= 0f)
@@ -291,7 +304,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
         }
     }
 
-    // 6 AM is almost here and the dish is still not done -> the night fails
+    // 6 AM is almost here and the dish is still not done -> KeyKey walks to the player and jumpscares
     private void MissDeadline()
     {
         HasOrder = false;
@@ -303,13 +316,38 @@ public class KeyKeyAnimatronic : AnimatronicBase
             return;
         }
 
-        dice.Log("DEADLINE! The order was not done before 6 AM.");
-        Complained?.Invoke("It is almost 6 AM and there is still no " + DishName + "!");
+        dice.Log("DEADLINE! The order was not done before 6 AM, KeyKey comes for the player.");
 
-        StopMovement();
-        FacePlayer(true);
-        PlayVoice(settings.JumpscareClip);
-        TriggerJumpscare();
+        // the night must not end at 6 AM while KeyKey is still walking to the player
+        if (nightManager != null) nightManager.HoldNightEnd = true;
+
+        Anger = settings.MaxAnger;
+        ApplyAngerColor();
+        AngerChanged?.Invoke(Anger, settings.MaxAnger);
+
+        StartChase();
+        Complained?.Invoke("It is 6 AM and there is still no " + DishName + "! YOU RUINED MY KITCHEN!");
+    }
+
+    // ---------- before the order: fetch the food ----------
+
+    // the order only comes with the Cook objective; before that the chicken is still in the FreezerRoom
+    private bool WaitingForFood
+    {
+        get { return settings.OnlyDuringCookObjective && NightObjective.IsBefore(NightObjective.Stage, ObjectiveStage.Cook); }
+    }
+
+    private void RemindToFetchFood()
+    {
+        if (string.IsNullOrEmpty(settings.FetchFoodReminder)) return;
+
+        reminderTimer -= Time.deltaTime;
+        if (reminderTimer > 0f) return;
+
+        // 0 = say it once per visit
+        reminderTimer = settings.TipRepeatSeconds > 0f ? settings.TipRepeatSeconds : float.MaxValue;
+        dice.Log("REMINDER: " + settings.FetchFoodReminder);
+        TipGiven?.Invoke(settings.FetchFoodReminder);
     }
 
     // ---------- order ----------

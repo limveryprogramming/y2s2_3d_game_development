@@ -4,11 +4,15 @@ using UnityEngine;
 // summary
 // Everything that belongs ONLY to the Kitchen (the shared GameManager prefab stays in the scene too).
 //
-// The Kitchen's task is to survive until 6:00 AM:
-// - The door back to the Hallway stays LOCKED until the night clock reaches 6:00 AM
-//   (the door must use Lock Mode = Manual + Start Locked, so the objective does not open it early,
-//    e.g. when KeyKey's order finishes the Cook step before 6 AM).
-// - At 6:00 AM (NightManager.NightCompleted) the door unlocks and the mission moves to TurnOffPower:
+// The Kitchen's task: finish KeyKey's order AND survive until 6:00 AM.
+// - Food from the FreezerRoom (Freezer Foods, e.g. Raw Chicken Drumstick) placed in the Kitchen is HIDDEN
+//   until GetFood is done, so the player must fetch it from the FreezerRoom first.
+// - The door back to the Hallway stays LOCKED until BOTH are true:
+//   KeyKey's order is done (= the Cook step is finished) and the night clock reaches 6:00 AM
+//   (the door must use Lock Mode = Manual + Start Locked, so the objective does not open it early).
+// - If the order is still not done at 6 AM, KeyKey walks to the player and jumpscares (KeyKeyAnimatronic),
+//   the night does not end until then.
+// - Both done: the door unlocks and the mission is TurnOffPower:
 //   the player goes back to the StoreRoom, turns the power off (Bearly attacks there), then clocks out in the Hallway.
 // - Coming back into the Kitchen after 6 AM: the door is open right away.
 //
@@ -22,7 +26,17 @@ public class KitchenManager : MonoBehaviour
     [SerializeField] private SceneDoor exitDoor;
     [SerializeField] private string exitScene = "Hallway";
 
+    [Tooltip("Empty = found automatically. Its order must be done before the door opens (if it is active tonight).")]
+    [SerializeField] private KeyKeyAnimatronic keyKey;
+
+    [Header("Freezer food")]
+    [Tooltip("Foods the player brings from the FreezerRoom. Any of these placed in the Kitchen stays hidden until GetFood is done.")]
+    [SerializeField] private FoodData[] freezerFoods;
+
     [SerializeField] private bool showDebugLog = true;
+
+    private readonly System.Collections.Generic.List<GameObject> hiddenFoods = new System.Collections.Generic.List<GameObject>();
+    private bool reached6AM;
 
     public bool IsShiftOver { get; private set; }
 
@@ -41,16 +55,22 @@ public class KitchenManager : MonoBehaviour
             }
         }
         if (exitDoor == null) Debug.LogError(name + ": no door to " + exitScene + " found.", this);
+
+        if (keyKey == null) keyKey = FindAnyObjectByType<KeyKeyAnimatronic>();
+
+        HideFreezerFoods();
     }
 
     private void OnEnable()
     {
         if (nightManager != null) nightManager.NightCompleted += HandleNightCompleted;
+        NightObjective.StageChanged += HandleStageChanged;
     }
 
     private void OnDisable()
     {
         if (nightManager != null) nightManager.NightCompleted -= HandleNightCompleted;
+        NightObjective.StageChanged -= HandleStageChanged;
     }
 
     private void Start()
@@ -59,18 +79,81 @@ public class KitchenManager : MonoBehaviour
         else if (exitDoor != null) exitDoor.Lock();
     }
 
+    // ---------- freezer food ----------
+
+    // Freezer food placed in the Kitchen only shows up once it was fetched from the FreezerRoom
+    private void HideFreezerFoods()
+    {
+        if (freezerFoods == null || freezerFoods.Length == 0 || NightObjective.HasCompleted(ObjectiveStage.GetFood)) return;
+
+        foreach (FoodScript food in FindObjectsByType<FoodScript>(FindObjectsSortMode.None))
+        {
+            if (food.foodData == null || System.Array.IndexOf(freezerFoods, food.foodData) < 0) continue;
+            food.gameObject.SetActive(false);
+            hiddenFoods.Add(food.gameObject);
+        }
+
+        if (showDebugLog && hiddenFoods.Count > 0)
+            Debug.Log("[Kitchen] " + hiddenFoods.Count + " freezer food(s) hidden until the food is fetched from the FreezerRoom", this);
+    }
+
+    private void ShowFreezerFoods()
+    {
+        foreach (GameObject food in hiddenFoods)
+        {
+            if (food != null) food.SetActive(true);
+        }
+        hiddenFoods.Clear();
+    }
+
+    private void HandleStageChanged(ObjectiveStage stage)
+    {
+        if (hiddenFoods.Count > 0 && NightObjective.HasCompleted(ObjectiveStage.GetFood)) ShowFreezerFoods();
+
+        // KeyKey's order finished (Cook done) after 6 AM was already reached: the door can open now
+        if (reached6AM) TryEndShift();
+    }
+
+    // ---------- end of the shift ----------
+
     private void HandleNightCompleted()
     {
+        reached6AM = true;
+        TryEndShift();
+    }
+
+    // The door opens only when 6 AM is reached AND KeyKey's order is done (or KeyKey is not working tonight)
+    private void TryEndShift()
+    {
         if (IsShiftOver) return;
+
+        if (!OrderDone)
+        {
+            if (showDebugLog) Debug.Log("[Kitchen] 6:00 AM but KeyKey's order is not done, the door stays locked", this);
+            return;
+        }
+
         IsShiftOver = true;
 
         if (exitDoor != null) exitDoor.Unlock();
 
-        // surviving until 6 AM is the Kitchen's task: next is "go back to the store room and turn off the power"
+        // next is "go back to the store room and turn off the power"
         if (NightObjective.IsBefore(NightObjective.Stage, ObjectiveStage.TurnOffPower))
             NightObjective.ForceStage(ObjectiveStage.TurnOffPower);
 
-        if (showDebugLog) Debug.Log("[Kitchen] 6:00 AM, the door to " + exitScene + " is open");
+        if (showDebugLog) Debug.Log("[Kitchen] 6:00 AM and the order is done, the door to " + exitScene + " is open");
         ShiftOver?.Invoke();
+    }
+
+    // Cook is finished by KeyKey's order. KeyKey missing or switched off tonight (dice level 0) = nothing to wait for.
+    private bool OrderDone
+    {
+        get
+        {
+            if (NightObjective.HasCompleted(ObjectiveStage.Cook)) return true;
+            if (keyKey == null || !keyKey.gameObject.activeInHierarchy) return true;
+            AnimatronicDice dice = keyKey.GetComponent<AnimatronicDice>();
+            return dice != null && dice.Level == 0;
+        }
     }
 }
