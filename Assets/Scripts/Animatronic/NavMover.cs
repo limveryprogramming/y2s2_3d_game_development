@@ -96,6 +96,16 @@ public class NavMover
         body.position = Vector3.MoveTowards(body.position, flat, speed * Time.deltaTime);
     }
 
+    // on the NavMesh, the path is worked out and the agent has reached its end (it cannot get any closer)
+    public bool ReachedPathEnd
+    {
+        get
+        {
+            if (!OnNavMesh || agent.pathPending || !agent.hasPath) return false;
+            return agent.remainingDistance <= agent.stoppingDistance + 0.1f;
+        }
+    }
+
     // close enough to a position? (ignores height)
     public bool IsNear(Vector3 position, float distance)
     {

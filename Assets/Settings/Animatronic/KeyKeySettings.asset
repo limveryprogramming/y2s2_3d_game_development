@@ -26,8 +26,10 @@ MonoBehaviour:
   maxIdleSeconds: 90
   minIdleSeconds: 30
   deadlineSecondsBefore6AM: 1
-  teleportDistance: 1.2
-  jumpscareDelay: 2
+  chaseSpeed: 7
+  chaseAnimSpeed: 2
+  chaseRepathInterval: 0.1
+  jumpscareDistance: 1.2
   calmColor: {r: 1, g: 1, b: 1, a: 1}
   angryColor: {r: 1, g: 0, b: 0, a: 1}
   tipClip: {fileID: 0}

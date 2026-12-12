@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // summary
-// KeyKey's order, anger, deadline and attack (teleport) numbers + its voice clips.
+// KeyKey's order, anger, deadline and attack (chase) numbers + its voice clips.
 // The AudioSource that plays the clips is a scene object and stays on KeyKeyAnimatronic.
 [CreateAssetMenu(fileName = "KeyKeySettings", menuName = "Game/Animatronic/KeyKey Settings")]
 public class KeyKeySettings : ScriptableObject
@@ -41,14 +41,20 @@ public class KeyKeySettings : ScriptableObject
     [Min(0f)] [SerializeField] private float minIdleSeconds = 30f;
 
     [Header("Deadline (6 AM)")]
-    [Tooltip("Real seconds before 6 AM at which an unfinished order makes KeyKey teleport to the player and jumpscare. Must be > 0.")]
+    [Tooltip("Real seconds before 6 AM at which an unfinished order makes KeyKey run at the player and jumpscare. Must be > 0.")]
     [Min(0.1f)] [SerializeField] private float deadlineSecondsBefore6AM = 1f;
 
     [Header("Attack (anger is full)")]
-    [Tooltip("KeyKey teleports this far in front of the player's view (metres, flat). Walls / NavMesh edges pull it closer.")]
-    [Min(0.3f)] [SerializeField] private float teleportDistance = 1.2f;
-    [Tooltip("Seconds KeyKey stands in front of the player, staring, before the jumpscare.")]
-    [Min(0f)] [SerializeField] private float jumpscareDelay = 2f;
+    [Tooltip("How fast KeyKey walks at the player once its anger is full (NavMeshAgent speed).")]
+    [Min(0f)] [SerializeField] private float chaseSpeed = 7f;
+    [Tooltip("Speed of the walk animation while chasing. 1 = as animated, 2 = twice as fast.")]
+    [Min(0f)] [SerializeField] private float chaseAnimSpeed = 2f;
+    [Tooltip("How often the path to the player is refreshed while chasing (seconds).")]
+    [Min(0.02f)] [SerializeField] private float chaseRepathInterval = 0.1f;
+    [Tooltip("KeyKey jumpscares right away once it is this close to the player (metres, flat).\n" +
+             "If the profile has an animated jumpscare camera clip, the distance where that camera's first frame\n" +
+             "meets the player's eyes is used instead, so KeyKey does not slide onto the player.")]
+    [Min(0.3f)] [SerializeField] private float jumpscareDistance = 1.2f;
 
     [Header("Feedback")]
     [SerializeField] private Color calmColor = Color.white;
@@ -73,8 +79,10 @@ public class KeyKeySettings : ScriptableObject
     public float MaxIdleSeconds { get { return maxIdleSeconds; } }
     public float MinIdleSeconds { get { return minIdleSeconds; } }
     public float DeadlineSecondsBefore6AM { get { return deadlineSecondsBefore6AM; } }
-    public float TeleportDistance { get { return teleportDistance; } }
-    public float JumpscareDelay { get { return jumpscareDelay; } }
+    public float ChaseSpeed { get { return chaseSpeed; } }
+    public float ChaseAnimSpeed { get { return chaseAnimSpeed; } }
+    public float ChaseRepathInterval { get { return chaseRepathInterval; } }
+    public float JumpscareDistance { get { return jumpscareDistance; } }
     public Color CalmColor { get { return calmColor; } }
     public Color AngryColor { get { return angryColor; } }
     public AudioClip TipClip { get { return tipClip; } }

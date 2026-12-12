@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b5b2e5edb670cbe4eaf62330f032ebc9, type: 3}
   m_Name: JumpscareCamera_KeyKey
   m_EditorClassIdentifier: Assembly-CSharp::JumpscareCameraSettings
-  animatedCameraName: 
-  animatedCameraClip: {fileID: 0}
+  animatedCameraName: camera1
+  animatedCameraClip: {fileID: 1827226128182048838, guid: 3a281465dcbb0204494ff79c7a1245a8, type: 3}
   lookAtFace: 0
   snapToPlayerView: 1
   animatedFieldOfView: 32.3

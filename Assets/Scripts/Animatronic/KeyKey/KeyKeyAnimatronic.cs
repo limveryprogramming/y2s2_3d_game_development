@@ -1,7 +1,6 @@
 using System;
 using System.Text;
 using UnityEngine;
-using UnityEngine.AI;
 
 // summary
 // KeyKey (Kitchen animatronic) - the chef who teaches the player the recipe.
@@ -21,8 +20,8 @@ using UnityEngine.AI;
 //    Every time, KeyKey repeats the tip for the current step.
 //    Turning the fryer on WITHOUT OIL -> anger goes straight to max.
 //    Throwing unbattered / invalid food into the fryer also makes KeyKey angry (+1).
-// 3. Anger reaches Max Anger (3) -> KeyKey TELEPORTS right in front of the player (where they are looking),
-//    stares at them for Jumpscare Delay (2) seconds, then jumpscares (NightManager fails the night).
+// 3. Anger reaches Max Anger (3) -> KeyKey WALKS at the player (fast walk animation + Chase Speed, no teleport)
+//    and jumpscares the moment it reaches them, no delay (NightManager fails the night).
 // 4. Every step cooked in order -> KeyKey is happy and the Cook objective is done.
 // 5. Waiting too long: no step finished for Idle Seconds -> anger +1 (then the wait starts again).
 //    Every finished step resets the wait. The dice level sets the wait:
@@ -30,12 +29,17 @@ using UnityEngine.AI;
 // 0. Before the Cook objective (the chicken is not fetched yet) KeyKey gives NO order:
 //    it keeps reminding the player to go to the FreezerRoom first (Fetch Food Reminder).
 // 6. The whole order must be done BEFORE 6 AM:
-//    still not done Deadline Seconds before 6 AM -> KeyKey teleports in front of the player (like full anger)
-//    and jumpscares after the delay (the night fails). NightManager does not end the night meanwhile.
+//    still not done Deadline Seconds before 6 AM -> KeyKey walks at the player (like full anger)
+//    and jumpscares when it reaches them (the night fails). NightManager does not end the night meanwhile.
 //
 // KeyKey only gets angry while NightManager allows it to attack (AttackAllowed).
 //
-// Without a NavMesh KeyKey still teleports, it just stands on the floor in front of the player.
+// Without a NavMesh KeyKey slides straight at the player instead of following a path.
+//
+// Animator (Assets/Animation/KeyKey/KeyKeyAnimController, set up by Tools > Animatronic > Setup KeyKey Animations):
+// - Idle state = "idle monke" (default), Walk state = "monke walk" (speed = WalkSpeed parameter),
+//   Jumpscare state = "monke js2"; the jumpscare camera is "camera1", moved by "camera monke".
+// - The monke model faces -X, so its "Model" child is turned 90 degrees: KeyKey's blue Z axis = where the monkey looks.
 //
 // Other scripts (KeyKeyDialogue = voice + subtitles, sounds, particles) listen to the events below; KeyKey does not know about them.
 [RequireComponent(typeof(AnimatronicDice))]
@@ -58,12 +62,12 @@ public class KeyKeyAnimatronic : AnimatronicBase
     public event Action<int, int> AngerChanged;        // (anger, max anger)
     public event Action<string> Complained;            // why KeyKey got angry
     public event Action<string> TipGiven;              // how to do the current step
-    public event Action ChaseStarted;                  // anger is full, KeyKey teleports in front of the player
+    public event Action ChaseStarted;                  // anger is full, KeyKey starts walking at the player
 
     // ---------- state ----------
     public bool HasOrder { get; private set; }
     public bool WaitingForPickup { get; private set; }
-    public bool IsChasing { get; private set; }       // teleported in front of the player, jumpscare is counting down
+    public bool IsChasing { get; private set; }       // walking at the player, jumpscares when it reaches them
     public int CurrentStep { get; private set; }
     public int Anger { get; private set; }
     public string CurrentTip { get; private set; }
@@ -103,6 +107,10 @@ public class KeyKeyAnimatronic : AnimatronicBase
 
     private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
     private static readonly int ColorId = Shader.PropertyToID("_Color");
+    private static readonly int WalkStateHash = Animator.StringToHash("Walk");
+    private static readonly int WalkSpeedHash = Animator.StringToHash("WalkSpeed");
+    private const float AnimFadeSeconds = 0.15f;
+    private const float MinChaseSeconds = 0.3f;    // let the first path be worked out before "cannot get closer" counts
 
     private AnimatronicDice dice;
     private FoodInteractablesScript[] stations;
@@ -114,7 +122,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
     private float nextOrderTimer = -1f;   // < 0 = no new order waiting
     private float tipTimer;
     private float reminderTimer;
-    private float jumpscareTimer;         // seconds left before the jumpscare while IsChasing
+    private float chaseTime;              // seconds since the chase started
     private NightManager nightManager;
     private PlayerCameraPointerScript playerPointer;
 
@@ -125,6 +133,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
         base.Awake();
         dice = GetComponent<AnimatronicDice>();
         if (!RequireSettings(settings, "KeyKey Settings")) return;
+        if (Agent != null) Agent.updateRotation = false;   // KeyKey turns itself (FacePlayer)
         renderers = GetComponentsInChildren<Renderer>();
         colorBlock = new MaterialPropertyBlock();
         stations = FindObjectsByType<FoodInteractablesScript>();
@@ -217,16 +226,21 @@ public class KeyKeyAnimatronic : AnimatronicBase
         angerCooldownTimer = 0f;
         nextOrderTimer = -1f;
         reminderTimer = 0f;
-        jumpscareTimer = 0f;
         if (nightManager != null) nightManager.HoldNightEnd = false;
         ApplyAngerColor();
         AngerChanged?.Invoke(Anger, settings.MaxAnger);
     }
 
-    // touching KeyKey never jumpscares: only the countdown after the teleport does
+    // touching KeyKey only jumpscares while it is coming for the player
     protected override bool CanJumpscare()
     {
-        return false;
+        return IsChasing;
+    }
+
+    // touched the player while chasing: same as reaching them
+    protected override void OnPlayerContact()
+    {
+        CatchPlayer();
     }
 
     protected override void Tick()
@@ -281,7 +295,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
         }
     }
 
-    // 6 AM is almost here and the dish is still not done -> KeyKey teleports to the player and jumpscares
+    // 6 AM is almost here and the dish is still not done -> KeyKey walks at the player and jumpscares
     private void MissDeadline()
     {
         HasOrder = false;
@@ -478,7 +492,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
         AddAnger("You burnt the " + foodName + "!");
     }
 
-    // fryer turned on with no oil -> anger straight to max (KeyKey teleports to the player)
+    // fryer turned on with no oil -> anger straight to max (KeyKey comes for the player)
     private void HandleDryFired()
     {
         if (!IsActive || HasJumpscared || IsChasing || !dice.CanAct) return;
@@ -669,7 +683,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
         GiveTip();      // tell the player again how to do it properly
     }
 
-    // ---------- attack: teleport in front of the player, jumpscare after a delay ----------
+    // ---------- attack: walk fast at the player, jumpscare the moment it gets there ----------
 
     private void StartChase()
     {
@@ -677,54 +691,59 @@ public class KeyKeyAnimatronic : AnimatronicBase
         WaitingForPickup = false;
         IsChasing = true;
         CurrentTip = null;
-        jumpscareTimer = settings.JumpscareDelay;
+        chaseTime = 0f;
 
-        Mover.Halt();
-        TeleportTo(PointInFrontOfPlayer());
         FacePlayer(true);
-        dice.Log("ANGER FULL! KeyKey teleports in front of the player, jumpscare in " + settings.JumpscareDelay + "s.");
+        Mover.Go(settings.ChaseSpeed);
+        PlayWalkAnimation(settings.ChaseAnimSpeed);
+        dice.Log("ANGER FULL! KeyKey walks at the player.");
 
         PlayVoice(settings.ChaseClip);
         ChaseStarted?.Invoke();
     }
 
-    // KeyKey stands still and stares at the player until the countdown ends
+    // walk at the player; jumpscare as soon as it is close enough (no waiting)
     private void UpdateChase()
     {
-        FacePlayer(true);
+        chaseTime += Time.deltaTime;
+        if (IsCloseToPlayer())
+        {
+            CatchPlayer();
+            return;
+        }
 
-        jumpscareTimer -= Time.deltaTime;
-        if (jumpscareTimer <= 0f) CatchPlayer();
+        // the NavMesh does not reach any closer to the player (e.g. they stand by a counter): jumpscare from here
+        if (chaseTime >= MinChaseSeconds && Mover.ReachedPathEnd)
+        {
+            dice.Log("cannot get any closer, jumpscare from here");
+            CatchPlayer();
+            return;
+        }
+
+        FacePlayer(true);
+        Mover.MoveTowards(Player.position, settings.ChaseRepathInterval);
     }
 
-    // Teleport Distance in front of where the player is looking (flat). On the NavMesh, a wall or
-    // NavMesh edge between the player and that point pulls it closer, so KeyKey never ends up inside a wall.
-    private Vector3 PointInFrontOfPlayer()
+    // flat distance to the player. With an animated jumpscare camera, KeyKey stops where that camera's
+    // first frame meets the player's eyes, so the jumpscare does not slide (teleport) it onto the player.
+    private bool IsCloseToPlayer()
     {
-        Camera view = Camera.main;
-        Vector3 forward = view != null ? view.transform.forward : Player.forward;
-        forward.y = 0f;
-        if (forward.sqrMagnitude < 0.0001f) forward = Player.forward;
-        forward.Normalize();
+        float stand = JumpscareStandDistance();
+        float range = stand > 0f ? stand : settings.JumpscareDistance;
+        return Mover.IsNear(Player.position, range);
+    }
 
-        Vector3 from = Player.position;
-        Vector3 target = from + forward * settings.TeleportDistance;
-        if (Agent == null) return target;
-
-        NavMeshHit hit;
-        if (NavMesh.SamplePosition(from, out hit, 2f, NavMesh.AllAreas))
-        {
-            Vector3 start = hit.position;
-            Vector3 end = start + forward * settings.TeleportDistance;
-            if (NavMesh.Raycast(start, end, out hit, NavMesh.AllAreas)) return hit.position;   // blocked: stop at the edge
-            if (NavMesh.SamplePosition(end, out hit, 1f, NavMesh.AllAreas)) return hit.position;
-            return end;
-        }
-        return target;
+    private void PlayWalkAnimation(float speed)
+    {
+        if (animator == null || animator.runtimeAnimatorController == null) return;
+        animator.SetFloat(WalkSpeedHash, speed);
+        if (animator.HasState(0, WalkStateHash)) animator.CrossFadeInFixedTime(WalkStateHash, AnimFadeSeconds);
+        else Debug.LogWarning(name + ": the Animator has no \"Walk\" state. Run Tools > Animatronic > Setup KeyKey Animations.", this);
     }
 
     private void CatchPlayer()
     {
+        if (!IsChasing) return;
         IsChasing = false;
         Mover.Halt();
 
