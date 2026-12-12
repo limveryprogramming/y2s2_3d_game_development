@@ -15,7 +15,7 @@ RenderSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 10
   m_Fog: 1
-  m_FogColor: {r: 0.16, g: 0.16, b: 0.18, a: 1}
+  m_FogColor: {r: 0.06, g: 0.07, b: 0.1, a: 1}
   m_FogMode: 3
   m_FogDensity: 0.045
   m_LinearFogStart: 0
@@ -26,7 +26,7 @@ RenderSettings:
   m_AmbientIntensity: 1
   m_AmbientMode: 3
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
-  m_SkyboxMaterial: {fileID: 0}
+  m_SkyboxMaterial: {fileID: 2100000, guid: 8e0d92e413d99544fbeaf4b136c83e8f, type: 2}
   m_HaloStrength: 0.5
   m_FlareStrength: 1
   m_FlareFadeSpeed: 3
@@ -18704,7 +18704,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5940247925265365313, guid: dfc658c3ab12ddc46863a552321dd444, type: 3}
       propertyPath: m_ClearFlags
-      value: 2
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 5940247925265365313, guid: dfc658c3ab12ddc46863a552321dd444, type: 3}
       propertyPath: near clip plane
