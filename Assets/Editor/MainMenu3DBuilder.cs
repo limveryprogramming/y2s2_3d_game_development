@@ -22,7 +22,7 @@ using UnityEngine.UI;
 //   - Next to it: "Door" (placeholder box) with "CONTINUE" above it (only when a save exists),
 //     and a shop-house lamp above the door shining down on the floor (Spot Light).
 //   - "MenuPlayer3D": capsule + CharacterController + PlayerController, Main Camera on its head,
-//     MenuInteractor (look at a word + E / left click).
+//     MenuInteractor (look at a word + left click).
 //   - "ExplorePanel" on MainMenuCanvas: crosshair and prompt (no controls hint). It is set as
 //     MainMenu.explorePanel. Esc does nothing in the menu.
 //
@@ -101,7 +101,7 @@ public static class MainMenu3DBuilder
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
         Selection.activeGameObject = player.gameObject;
 
-        Debug.Log("3D Menu Room built. Press Play: WASD to walk, mouse to look, E / left click on a word. Save the scene to keep it.");
+        Debug.Log("3D Menu Room built. Press Play: WASD to walk, mouse to look, left click on a word. Save the scene to keep it.");
     }
 
     // ---------- clean up a previous build ----------

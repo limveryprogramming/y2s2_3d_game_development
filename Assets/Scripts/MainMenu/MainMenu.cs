@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 // summary
@@ -8,8 +9,10 @@ using UnityEngine.UI;
 //
 // - Continue:  plays the slot saved most recently (hidden when there are no saves)
 // - New Game:  Night 1 in the first empty slot (all slots used -> save slot panel in NewGame mode)
-// - New Game / Load Game start in NightTransition.firstScene (Kitchen), Continue and the next night start in continueScene (Hallway)
+// - Every night starts in Start Scene (the Hallway, behind the staff door).
 // - Load Game: save slot panel in Load mode    -> the saved night
+// - The staff door in the 3D room (MenuDoor -> OnDoor) opens the tablet's Clock In page:
+//   New Game (OnDoorNewGame) or Continue (OnDoorContinue = save slot panel). Back on the slot panel returns to that page.
 // - After winning a night the game comes back here with GameProgress.HasPendingSave,
 //   so the save slot panel opens in Save mode right away -> then the "NIGHT 2" transition.
 public class MainMenu : MonoBehaviour
@@ -34,8 +37,12 @@ public class MainMenu : MonoBehaviour
     [SerializeField] Button loadButton;             // greyed out when there are no saves
 
     [Header("Scenes")]
-    [Tooltip("Continue and the next night (after winning one) start here. New Game / Load Game use Night Transition's First Scene (Kitchen).")]
-    [SerializeField] string continueScene = "Hallway";
+    [Tooltip("Every night starts here: New Game, Continue, Load Game and the next night after winning one.")]
+    [FormerlySerializedAs("continueScene")]
+    [SerializeField] string startScene = "Hallway";
+
+    // the save slot panel was opened from the door's Clock In page: its Back returns there
+    bool slotsFromDoor;
 
     void Awake()
     {
@@ -50,7 +57,7 @@ public class MainMenu : MonoBehaviour
         if (saveSlotMenu != null)
         {
             saveSlotMenu.PlayRequested += HandleSlotPlay;
-            saveSlotMenu.Closed += ShowMain;
+            saveSlotMenu.Closed += HandleSlotsClosed;
         }
     }
 
@@ -59,7 +66,7 @@ public class MainMenu : MonoBehaviour
         if (saveSlotMenu != null)
         {
             saveSlotMenu.PlayRequested -= HandleSlotPlay;
-            saveSlotMenu.Closed -= ShowMain;
+            saveSlotMenu.Closed -= HandleSlotsClosed;
         }
     }
 
@@ -93,12 +100,53 @@ public class MainMenu : MonoBehaviour
     public void OnContinue()
     {
         int slot = SaveSystem.GetLatestSlot();
-        if (slot != GameProgress.NoSlot && GameProgress.LoadSlot(slot)) StartNight(continueScene);
+        if (slot != GameProgress.NoSlot && GameProgress.LoadSlot(slot)) StartNight();
     }
 
     // New Game: starts right away in the first empty slot.
     // All slots used: the slot panel opens so the player picks which save to overwrite (nothing is lost silently).
     public void OnNewGame()
+    {
+        slotsFromDoor = false;
+        NewGame();
+    }
+
+    public void OnLoadGame()
+    {
+        slotsFromDoor = false;
+        OpenSlots(SaveSlotMenu.Mode.Load);
+    }
+
+    // ---------- Staff door (MenuDoor) ----------
+
+    // look at the door + left click: the tablet opens on its Clock In page
+    public void OnDoor()
+    {
+        TabletMenu tablet = tabletPanel != null ? tabletPanel.GetComponent<TabletMenu>() : null;
+        if (tablet == null || !tablet.HasClockInPage)
+        {
+            Debug.LogWarning(name + ": the tablet has no Clock In page. Run Tools > Main Menu > Setup Door Clock-In.", this);
+            return;
+        }
+        ShowOnly(tabletPanel);
+        tablet.ShowClockIn();
+    }
+
+    // Clock In page: New Game
+    public void OnDoorNewGame()
+    {
+        slotsFromDoor = true;
+        NewGame();
+    }
+
+    // Clock In page: Continue = pick a saved shift
+    public void OnDoorContinue()
+    {
+        slotsFromDoor = true;
+        OpenSlots(SaveSlotMenu.Mode.Load);
+    }
+
+    void NewGame()
     {
         for (int slot = 0; slot < SaveSystem.SlotCount; slot++)
         {
@@ -109,8 +157,6 @@ public class MainMenu : MonoBehaviour
         }
         OpenSlots(SaveSlotMenu.Mode.NewGame);
     }
-
-    public void OnLoadGame() => OpenSlots(SaveSlotMenu.Mode.Load);
 
     public void OnSettings()
     {
@@ -150,21 +196,25 @@ public class MainMenu : MonoBehaviour
         saveSlotMenu.Open(mode);
     }
 
-    // scene = null -> NightTransition's First Scene (Kitchen)
-    void StartNight() => StartNight(null);
+    // the slot panel wants to play (new game, loaded save, or the next night after saving)
+    void HandleSlotPlay() => StartNight();
 
-    // the slot panel wants to play: after winning a night (Save mode) the next night starts in the Hallway,
-    // New Game / Load Game start in the Kitchen
-    void HandleSlotPlay()
+    // Back on the slot panel: to the door's Clock In page if it was opened from there, else walking
+    void HandleSlotsClosed()
     {
-        bool nextNight = saveSlotMenu != null && saveSlotMenu.CurrentMode == SaveSlotMenu.Mode.Save;
-        StartNight(nextNight ? continueScene : null);
+        if (slotsFromDoor)
+        {
+            slotsFromDoor = false;
+            OnDoor();
+        }
+        else ShowMain();
     }
 
-    void StartNight(string scene)
+    void StartNight()
     {
+        slotsFromDoor = false;
         ShowOnly(null);
-        if (nightTransition != null) nightTransition.Play(GameProgress.CurrentNight, scene);
+        if (nightTransition != null) nightTransition.Play(GameProgress.CurrentNight, startScene);
         else Debug.LogError(name + ": Night Transition is not assigned, cannot start the night.", this);
     }
 

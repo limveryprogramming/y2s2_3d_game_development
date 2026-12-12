@@ -13,11 +13,18 @@ using UnityEngine.UI;
 //   Tools > Main Menu > Build Tablet
 //     1. "Tablet Pickup" next to the car's headlights (GTA style): a glowing see-through cylinder with
 //        a white tablet floating and spinning inside, "TABLET" written on both sides. Always visible.
-//        Look at it + E / left click -> the tablet opens (MenuTabletPickup -> MainMenu.OnTablet).
+//        Look at it + left click -> the tablet opens (MenuTabletPickup -> MainMenu.OnTablet).
 //     2. "TabletPanel" on MainMenuCanvas: dark backdrop, a tablet-sized white screen with
 //        Setting / Tutorial / Recipe buttons and Close. Each button opens an empty page with a Return button.
 //        Put the page contents under each page's "Content" object.
 //     3. Connects MainMenu.tabletPanel and every button.
+//     4. The "Clock In" page (New Game / Continue) opened from the staff door - see Setup Door Clock-In.
+//
+//   Tools > Main Menu > Setup Door Clock-In
+//     Adds (or rebuilds) only the "ClockIn" page inside the existing TabletPanel, so the other pages
+//     you filled in are kept, and puts MenuDoor on the Door (replacing its ClickDebugLog).
+//     Also runs Tools > Main Menu > Use Player UI (PlayerUI HUD + controls tutorial in the menu).
+//     Door + left click -> tablet on Clock In: New Game or Continue (save slots) -> the night starts in the Hallway.
 //
 // Safe to run again: it removes the pick-up and panel it built before (so anything you added inside
 // them is lost - move the pick-up by moving it after building, not by editing this file).
@@ -26,6 +33,8 @@ public static class MainMenuTabletSetup
 {
     private const string PickupName = "Tablet Pickup";
     private const string PanelName = "TabletPanel";
+    private const string ClockInName = "ClockIn";
+    private const string DoorName = "Door";
 
     // ---- pick-up ----
     private static readonly Vector3 PickupOffset = new Vector3(0.4f, 0f, 1.6f);   // from the right headlight: out to the side, ahead
@@ -280,6 +289,7 @@ public static class MainMenuTabletSetup
         GameObject setting = Page(screen, "Setting", "SETTING", tabletMenu, rounded);
         GameObject tutorial = Page(screen, "Tutorial", "TUTORIAL", tabletMenu, rounded);
         GameObject recipe = Page(screen, "Recipe", "RECIPE", tabletMenu, rounded);
+        GameObject clockIn = ClockInPage(screen, tabletMenu, rounded);
 
         var tso = new SerializedObject(tabletMenu);
         tso.FindProperty("menu").objectReferenceValue = menu;
@@ -296,8 +306,144 @@ public static class MainMenuTabletSetup
         setting.SetActive(false);
         tutorial.SetActive(false);
         recipe.SetActive(false);
+        clockIn.SetActive(false);
         panel.gameObject.SetActive(false);   // MainMenu shows it
         return panel.gameObject;
+    }
+
+    // ---------------------------------------------------------------- door clock-in
+
+    [MenuItem("Tools/Main Menu/Setup Door Clock-In")]
+    private static void SetupDoorClockIn()
+    {
+        const string title = "Setup Door Clock-In";
+        if (EditorApplication.isPlaying)
+        {
+            EditorUtility.DisplayDialog(title, "Stop Play mode first.", "OK");
+            return;
+        }
+        if (EditorSceneManager.GetActiveScene().name != "MainMenu")
+        {
+            EditorUtility.DisplayDialog(title, "Open the MainMenu scene first.", "OK");
+            return;
+        }
+
+        MainMenu menu = Object.FindAnyObjectByType<MainMenu>(FindObjectsInactive.Include);
+        GameObject panel = menu != null ? new SerializedObject(menu).FindProperty("tabletPanel").objectReferenceValue as GameObject : null;
+        TabletMenu tabletMenu = panel != null ? panel.GetComponent<TabletMenu>() : null;
+        Transform screen = panel != null ? panel.transform.Find("Tablet/Screen") : null;
+        if (menu == null || tabletMenu == null || screen == null)
+        {
+            EditorUtility.DisplayDialog(title, "No tablet panel found (MainMenu > Tablet Panel with Tablet/Screen inside). Run Tools > Main Menu > Build Tablet first.", "OK");
+            return;
+        }
+
+        Undo.SetCurrentGroupName(title);
+        int group = Undo.GetCurrentGroup();
+
+        Transform old = screen.Find(ClockInName);
+        if (old != null) Undo.DestroyObjectImmediate(old.gameObject);
+        Sprite rounded = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+        GameObject page = ClockInPage(screen, tabletMenu, rounded);
+        Undo.RegisterCreatedObjectUndo(page, "Create Clock In Page");
+        page.SetActive(false);
+
+        GameObject door = SetupDoor(menu);
+        MainMenuPlayerUISetup.Setup();      // PlayerUI HUD + controls tutorial in the menu
+
+        Undo.CollapseUndoOperations(group);
+        EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+        Selection.activeGameObject = door != null ? door : page;
+        Debug.Log("Door clock-in set up: \"" + ClockInName + "\" page on the tablet" +
+                  (door != null ? ", MenuDoor on \"" + door.name + "\"" : " (no Door found: add MenuDoor to your door yourself)") +
+                  ". Save the scene to keep it.", door != null ? door : page);
+    }
+
+    // MenuDoor on the door (the object that had ClickDebugLog, else the object named "Door"), with a collider for the look ray
+    private static GameObject SetupDoor(MainMenu menu)
+    {
+        GameObject door = null;
+        foreach (ClickDebugLog log in Object.FindObjectsByType<ClickDebugLog>(FindObjectsInactive.Include))
+        {
+            if (log.gameObject.scene != menu.gameObject.scene) continue;
+            door = log.gameObject;
+            Undo.DestroyObjectImmediate(log);
+            break;
+        }
+        if (door == null) door = GameObject.Find(DoorName);
+        if (door == null) return null;
+
+        MenuDoor menuDoor = door.GetComponent<MenuDoor>();
+        if (menuDoor == null) menuDoor = Undo.AddComponent<MenuDoor>(door);
+        var so = new SerializedObject(menuDoor);
+        so.FindProperty("menu").objectReferenceValue = menu;
+        so.ApplyModifiedProperties();
+
+        if (door.GetComponentInChildren<Collider>() == null)
+        {
+            BoxCollider box = Undo.AddComponent<BoxCollider>(door);
+            Renderer r = door.GetComponentInChildren<Renderer>();
+            if (r != null)
+            {
+                box.center = door.transform.InverseTransformPoint(r.bounds.center);
+                Vector3 size = door.transform.InverseTransformVector(r.bounds.size);
+                box.size = new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z));
+            }
+        }
+        return door;
+    }
+
+    // "CLOCK IN": New Game / Continue (with "Last played: ..." under it) + Return (closes the tablet)
+    private static GameObject ClockInPage(Transform screen, TabletMenu tabletMenu, Sprite sprite)
+    {
+        RectTransform page = Rect(ClockInName, screen, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        Title(page, "CLOCK IN");
+
+        RectTransform sub = Rect("Subtitle", page, new Vector2(0f, 0.7f), new Vector2(1f, 0.8f), Vector2.zero, Vector2.zero);
+        var subText = sub.gameObject.AddComponent<TextMeshProUGUI>();
+        subText.text = "Start a new shift, or continue a saved one.";
+        subText.fontSize = 28f;
+        subText.alignment = TextAlignmentOptions.Center;
+        subText.color = new Color(TextDark.r, TextDark.g, TextDark.b, 0.7f);
+        subText.raycastTarget = false;
+
+        RectTransform back = MakeButton("Return Button", page, "< Return", tabletMenu.Close, sprite, 30f);
+        back.anchorMin = back.anchorMax = new Vector2(0f, 1f);
+        back.pivot = new Vector2(0f, 1f);
+        back.anchoredPosition = new Vector2(24f, -24f);
+        back.sizeDelta = new Vector2(200f, 64f);
+
+        RectTransform col = Rect("Buttons", page, new Vector2(0.2f, 0.18f), new Vector2(0.8f, 0.64f), Vector2.zero, Vector2.zero);
+        var layout = col.gameObject.AddComponent<VerticalLayoutGroup>();
+        layout.spacing = 36f;
+        layout.childAlignment = TextAnchor.MiddleCenter;
+        layout.childControlWidth = layout.childControlHeight = true;
+        layout.childForceExpandWidth = layout.childForceExpandHeight = true;
+        MakeButton("New Game Button", col, "New Game", tabletMenu.ClockInNewGame, sprite, 44f);
+        RectTransform cont = MakeButton("Continue Button", col, "Continue", tabletMenu.ClockInContinue, sprite, 44f);
+
+        // the detail line sits at the bottom of the Continue button, the label moves up a little
+        RectTransform label = (RectTransform)cont.Find("Label");
+        label.anchorMin = new Vector2(0f, 0.3f);
+        RectTransform detailRt = Rect("Detail", cont, new Vector2(0f, 0.05f), new Vector2(1f, 0.38f), Vector2.zero, Vector2.zero);
+        var detail = detailRt.gameObject.AddComponent<TextMeshProUGUI>();
+        detail.text = "No saved shift yet";
+        detail.fontSize = 22f;
+        detail.alignment = TextAlignmentOptions.Center;
+        detail.color = new Color(1f, 1f, 1f, 0.75f);
+        detail.raycastTarget = false;
+
+        Button contButton = cont.GetComponent<Button>();
+        ColorBlock colors = contButton.colors;
+        colors.disabledColor = new Color(0.55f, 0.55f, 0.58f, 1f);
+        contButton.colors = colors;
+
+        var tso = new SerializedObject(tabletMenu);
+        tso.FindProperty("clockInPage").objectReferenceValue = page.gameObject;
+        tso.FindProperty("continueButton").objectReferenceValue = contButton;
+        tso.FindProperty("continueDetail").objectReferenceValue = detail;
+        tso.ApplyModifiedProperties();
+        return page.gameObject;
     }
 
     private static GameObject Page(Transform screen, string name, string title, TabletMenu tabletMenu, Sprite sprite)

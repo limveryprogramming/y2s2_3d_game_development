@@ -6,13 +6,20 @@ using UnityEngine.InputSystem;
 // On the player in the 3D menu room.
 // - While MainMenu is "exploring" (no panel open): the player can walk/look and the cursor is locked.
 // - While a panel is open (save slots, settings, pause): the player stops and the cursor is free.
-// - Looking at a MenuOption word shows "[E] New Game"; E or left click activates it.
+// - Looking at something clickable shows its name on the HintText ("Clock In", "Tablet"...);
+//   left click uses it: the "Player/Interact" action of PlayerInputActions (left mouse button),
+//   the same action the doors and devices use in the game scenes. There is no E key.
+// - The PlayerUI (crosshair + HintText, same prefab as the game scenes) is only shown while exploring.
 public class MenuInteractor : MonoBehaviour
 {
     [SerializeField] private MainMenu menu;
     [SerializeField] private PlayerController player;
     [SerializeField] private Camera cam;
-    [SerializeField] private TMP_Text promptText;       // UI text under the crosshair
+    [Tooltip("Assets/Scripts/Player/PlayerInputActions (its Player/Interact action = left click).")]
+    [SerializeField] private InputActionAsset inputActions;
+    [SerializeField] private TMP_Text promptText;       // PlayerUI > HintText
+    [Tooltip("PlayerUI's Canvas: hidden while a panel (tablet, save slots...) or the intro is on screen.")]
+    [SerializeField] private Canvas hud;
     [SerializeField, Min(0f)] private float reach = 4f;
     [Tooltip("Log what the look ray hit when a click does not land on a menu word (for finding what blocks it).")]
     [SerializeField] private bool logClicks = true;
@@ -20,10 +27,20 @@ public class MenuInteractor : MonoBehaviour
     private readonly RaycastHit[] hits = new RaycastHit[32];
     private MenuOption hovered;
     private bool wasExploring;
+    private InputAction interactAction;
+
+    private void Awake()
+    {
+        if (inputActions != null) interactAction = inputActions.FindAction("Player/Interact", true);
+        else Debug.LogError(name + ": Input Actions is not assigned. Assign Assets/Scripts/Player/PlayerInputActions.", this);
+    }
+
+    private void OnEnable() => interactAction?.Enable();
 
     private void OnDisable()
     {
         CursorManager.MenuCursorLocked = false;
+        if (hud != null) hud.enabled = false;
         SetHovered(null);
         UpdatePrompt(null);
     }
@@ -34,6 +51,7 @@ public class MenuInteractor : MonoBehaviour
 
         CursorManager.MenuCursorLocked = exploring;
         if (player != null && player.enabled != exploring) player.enabled = exploring;
+        if (hud != null && hud.enabled != exploring) hud.enabled = exploring;
 
         // skip the first frame after a panel closes, so the click on "Back" does not also press a word
         bool justEntered = exploring && !wasExploring;
@@ -50,8 +68,7 @@ public class MenuInteractor : MonoBehaviour
         SetHovered(option);
         UpdatePrompt(option == null && hasHit ? hit.collider.GetComponentInParent<IMenuPrompt>() : null);
 
-        bool pressed = (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
-                    || (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame);
+        bool pressed = interactAction != null && interactAction.WasPressedThisFrame();
         if (justEntered || !pressed) return;
 
         if (logClicks && hovered == null) LogMiss(hasHit, hit);
@@ -147,13 +164,15 @@ public class MenuInteractor : MonoBehaviour
         if (hovered != null) hovered.Highlighted = true;
     }
 
-    // text under the crosshair: the hovered word, else an IMenuPrompt (e.g. "[E]  Tablet"), else nothing
+    // HintText: the hovered word, else an IMenuPrompt (e.g. "Clock In"), else hidden
     private void UpdatePrompt(IMenuPrompt other)
     {
         if (promptText == null) return;
-        string text = hovered != null ? (hovered.IsUsable ? "[E]  " + hovered.DisplayName : hovered.DisplayName + "  (no save yet)")
-                    : other != null ? "[E]  " + other.Prompt
+        string text = hovered != null ? (hovered.IsUsable ? hovered.DisplayName : hovered.DisplayName + "  (no save yet)")
+                    : other != null ? other.Prompt
                     : "";
         if (promptText.text != text) promptText.text = text;
+        bool show = text.Length > 0;
+        if (promptText.gameObject.activeSelf != show) promptText.gameObject.SetActive(show);
     }
 }

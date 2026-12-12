@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// Something in the 3D menu room that shows "[E]  <Prompt>" under the crosshair when looked at.
+// Something in the 3D menu room that shows "<Prompt>" on the HintText when looked at.
 // MenuInteractor reads it from the object hit by the look ray.
 public interface IMenuPrompt
 {
@@ -10,7 +10,7 @@ public interface IMenuPrompt
 // summary
 // The tablet pick-up next to the car in the 3D menu (GTA style marker):
 // a glowing cylinder with a white tablet floating and spinning inside it. Always visible.
-// Look at it and press E / left click (MenuInteractor) -> MainMenu opens the tablet panel.
+// Look at it and left click (MenuInteractor) -> MainMenu opens the tablet panel.
 // Built by Tools > Main Menu > Build Tablet. Needs a Collider (trigger is fine) on this object or a child.
 public class MenuTabletPickup : MonoBehaviour, IMenuClickable, IMenuPrompt
 {
