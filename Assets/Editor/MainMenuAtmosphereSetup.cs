@@ -123,11 +123,19 @@ public static class MainMenuAtmosphereSetup
             return;
         }
 
+        BuildCarFx(car);
+    }
+
+    // Build "Car FX" under this object (used directly by MainMenuIntroCinematicSetup).
+    // measureFrom: whose renderers give the car's size (default: the car itself), e.g. when "car" is an
+    // upright mount next to a model whose own axes are not upright (Maya Z-up).
+    internal static void BuildCarFx(GameObject car, Transform measureFrom = null)
+    {
         Transform old = car.transform.Find(CarFxName);
         if (old != null) Undo.DestroyObjectImmediate(old.gameObject);
 
         // size of the car in its own axes, in metres (works for the box and for a real model)
-        Bounds local = LocalBoundsMetres(car.transform);
+        Bounds local = LocalBoundsMetres(car.transform, measureFrom);
         Vector3 min = local.min, max = local.max;
 
         // root under the car with the car's scale undone, so lights and particles are not stretched
@@ -359,14 +367,15 @@ public static class MainMenuAtmosphereSetup
         mr.shadowCastingMode = ShadowCastingMode.Off;
     }
 
-    internal static Bounds LocalBoundsMetres(Transform car)
+    internal static Bounds LocalBoundsMetres(Transform car, Transform measureFrom = null)
     {
         Vector3 s = car.lossyScale;
         bool any = false;
         var b = new Bounds();
-        foreach (Renderer r in car.GetComponentsInChildren<Renderer>())
+        foreach (Renderer r in (measureFrom != null ? measureFrom : car).GetComponentsInChildren<Renderer>())
         {
             if (r is ParticleSystemRenderer || r.transform.name == "Lens" || r.transform.name == "Beam") continue;
+            if (r.GetComponentInParent<MenuOption>() != null) continue;   // menu words on the car
             Bounds wb = r.bounds;
             for (int i = 0; i < 8; i++)
             {
