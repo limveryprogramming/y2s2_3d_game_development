@@ -1875,6 +1875,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FoodRack
   foodPrefab: {fileID: 8131684521452097370, guid: 0477b1ce8756ad7468b2e5fd9ef261f0, type: 3}
+  nightMenu: {fileID: 11400000, guid: a76e78ed1fe248a6a20fc3f2e5c4a7b4, type: 2}
   slots:
   - {fileID: 880075377}
   - {fileID: 495425067}
@@ -4365,6 +4366,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FoodRack
   foodPrefab: {fileID: 8131684521452097370, guid: 0477b1ce8756ad7468b2e5fd9ef261f0, type: 3}
+  nightMenu: {fileID: 11400000, guid: a76e78ed1fe248a6a20fc3f2e5c4a7b4, type: 2}
   slots:
   - {fileID: 1717725265}
   - {fileID: 1466638861}

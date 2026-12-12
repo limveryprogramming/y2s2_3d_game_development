@@ -23,14 +23,23 @@ public class FullBagDoorRequirement : MonoBehaviour, ISceneDoorRequirement
             if (held != null)
             {
                 sceneBag = held;
-                return held.IsFull ? null : fillReason + " (" + held.Count + "/" + held.Capacity + ")";
+                return held.IsFull ? null : FillText(held);
             }
 
             // not holding it: still show how full the bag lying in the room is
             if (sceneBag == null) sceneBag = FindAnyObjectByType<PaperBag>();
             if (sceneBag == null) return carryReason;
 
-            return sceneBag.IsFull ? carryReason : fillReason + " (" + sceneBag.Count + "/" + sceneBag.Capacity + ")";
+            return sceneBag.IsFull ? carryReason : FillText(sceneBag);
         }
+    }
+
+    // "Fill the paper bag first (5/8) - still need Onion and Banana"
+    private string FillText(PaperBag bag)
+    {
+        string text = fillReason + " (" + bag.Count + "/" + bag.Capacity + ")";
+        System.Collections.Generic.List<FoodData> missing = bag.MissingFoods();
+        if (missing.Count > 0) text += " - still need " + NightMenu.JoinCounted(missing, "food");
+        return text;
     }
 }

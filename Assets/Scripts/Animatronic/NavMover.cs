@@ -96,13 +96,15 @@ public class NavMover
         body.position = Vector3.MoveTowards(body.position, flat, speed * Time.deltaTime);
     }
 
-    // on the NavMesh, the path is worked out and the agent has reached its end (it cannot get any closer)
+    // on the NavMesh, the path is worked out and the agent has reached its end (it cannot get any closer).
+    // The agent drops its path when it arrives, so "no path" or "standing still" both count as arrived.
     public bool ReachedPathEnd
     {
         get
         {
-            if (!OnNavMesh || agent.pathPending || !agent.hasPath) return false;
-            return agent.remainingDistance <= agent.stoppingDistance + 0.1f;
+            if (!OnNavMesh || agent.pathPending) return false;
+            if (agent.remainingDistance > agent.stoppingDistance + 0.1f) return false;
+            return !agent.hasPath || agent.velocity.sqrMagnitude < 0.01f;
         }
     }
 

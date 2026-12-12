@@ -121,7 +121,20 @@ public class PaperBag : MonoBehaviour
     public bool CanStore(GameObject item)
     {
         if (IsFull || item == null || !item.TryGetComponent(out FoodScript food) || food.foodData == null) return false;
-        return IsAllowed(food.foodData);
+        if (!IsAllowed(food.foodData)) return false;
+
+        // keep room for what tonight's dishes need (e.g. 2 chicken + 1 onion), so a full bag never misses one
+        List<FoodData> missing = MissingFoods();
+        if (missing.Contains(food.foodData)) return true;
+        return capacity - contents.Count - 1 >= missing.Count;
+    }
+
+    // food tonight's dishes still need that is not in the bag yet (repeats = that many; empty outside the FreezerRoom)
+    public List<FoodData> MissingFoods()
+    {
+        List<FoodData> missing = FoodRack.RequiredFoods();
+        foreach (FoodData f in contents) missing.Remove(f);   // removes one match each
+        return missing;
     }
 
     // Puts the food in the bag and destroys the object. Returns false if it does not fit.

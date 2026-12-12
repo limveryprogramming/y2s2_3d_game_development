@@ -74,6 +74,7 @@ public class KeyKeyDialogue : MonoBehaviour
         if (keyKey == null) return;
         keyKey.OrderStarted += HandleOrderStarted;
         keyKey.StepCompleted += HandleStepCompleted;
+        keyKey.DishServed += HandleDishServed;
         keyKey.OrderCompleted += HandleOrderCompleted;
         keyKey.Complained += HandleComplained;
         keyKey.TipGiven += HandleTipGiven;
@@ -86,6 +87,7 @@ public class KeyKeyDialogue : MonoBehaviour
         if (keyKey == null) return;
         keyKey.OrderStarted -= HandleOrderStarted;
         keyKey.StepCompleted -= HandleStepCompleted;
+        keyKey.DishServed -= HandleDishServed;
         keyKey.OrderCompleted -= HandleOrderCompleted;
         keyKey.Complained -= HandleComplained;
         keyKey.TipGiven -= HandleTipGiven;
@@ -102,7 +104,7 @@ public class KeyKeyDialogue : MonoBehaviour
 
     private void HandleOrderStarted(RecipeData[] steps)
     {
-        Say("Order up! I want " + DishName(steps) + ". Do exactly what I tell you!", Mood.Talk, true);
+        Say("Order up! I want " + keyKey.OrderDishNames + ". Do exactly what I tell you!", Mood.Talk, true);
         // the first tip (TipGiven) comes right after and is queued behind this line
     }
 
@@ -120,7 +122,21 @@ public class KeyKeyDialogue : MonoBehaviour
 
     private void HandleOrderCompleted()
     {
-        Say("Perfect! That is how you make " + DishName(keyKey.OrderSteps) + "!", Mood.Happy, true);
+        Say("Perfect! That is how you make " + keyKey.OrderDishNames + "!", Mood.Happy, true);
+    }
+
+    // one dish of a multi-dish order (Night 5) is done; the tip for the next dish comes right after
+    private void HandleDishServed(FoodData served, FoodData next)
+    {
+        string line = next == served
+            ? "Good " + FoodName(served) + "! Now one more."
+            : "Good " + FoodName(served) + "! Now make the " + FoodName(next) + ".";
+        Say(line, Mood.Happy, true);
+    }
+
+    private static string FoodName(FoodData food)
+    {
+        return food != null && !string.IsNullOrEmpty(food.foodName) ? food.foodName : "food";
     }
 
     private void HandleComplained(string reason)
@@ -194,14 +210,5 @@ public class KeyKeyDialogue : MonoBehaviour
             case Mood.Furious: basePitch *= 0.7f; syllableSeconds = 0.065f; wobble = 0.45f; break;
         }
         return BabbleVoice.Make(text, basePitch, syllableSeconds, wobble, "KeyKeyBabble");
-    }
-
-    private static string DishName(RecipeData[] steps)
-    {
-        if (steps == null || steps.Length == 0) return "food";
-        RecipeData last = steps[steps.Length - 1];
-        return last != null && last.outputFood != null && !string.IsNullOrEmpty(last.outputFood.foodName)
-            ? last.outputFood.foodName
-            : "food";
     }
 }

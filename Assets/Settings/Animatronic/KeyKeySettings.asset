@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f2408b81b793f4a45a6f2c22290345e4, type: 3}
   m_Name: KeyKeySettings
   m_EditorClassIdentifier: Assembly-CSharp::KeyKeySettings
+  nightMenu: {fileID: 11400000, guid: a76e78ed1fe248a6a20fc3f2e5c4a7b4, type: 2}
   orderSteps:
   - {fileID: 11400000, guid: 7b3d3425bb0cad6499a9a4193c526291, type: 2}
   - {fileID: 11400000, guid: 85ce7d5e60e550046ae801c26b256e4f, type: 2}
@@ -19,7 +20,6 @@ MonoBehaviour:
   repeatOrders: 0
   nextOrderDelay: 10
   tipRepeatSeconds: 20
-  facePlayerSpeed: 3
   punishEnabled: 1
   maxAnger: 3
   angerCooldown: 1.5

@@ -1,0 +1,84 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b51bca811e54897a5d73292beae2727, type: 3}
+  m_Name: NightMenu
+  m_EditorClassIdentifier: Assembly-CSharp::NightMenu
+  nights:
+  - name: Night 1
+    dishes:
+    - steps:
+      - {fileID: 11400000, guid: 87e6c9f8c8476674fba0dcffe0b4ba10, type: 2}
+      - {fileID: 11400000, guid: 73f5c5c60601d734a89c0d807116a498, type: 2}
+      - {fileID: 11400000, guid: b78e5e6ca48f33d498d1f767cc9252bc, type: 2}
+      - {fileID: 11400000, guid: 692fe66f79a0ce34ab316b49fdb7ddf1, type: 2}
+    - steps:
+      - {fileID: 11400000, guid: 87e6c9f8c8476674fba0dcffe0b4ba10, type: 2}
+      - {fileID: 11400000, guid: 73f5c5c60601d734a89c0d807116a498, type: 2}
+      - {fileID: 11400000, guid: b78e5e6ca48f33d498d1f767cc9252bc, type: 2}
+      - {fileID: 11400000, guid: 692fe66f79a0ce34ab316b49fdb7ddf1, type: 2}
+  - name: Night 2
+    dishes:
+    - steps:
+      - {fileID: 11400000, guid: 7b3d3425bb0cad6499a9a4193c526291, type: 2}
+      - {fileID: 11400000, guid: 85ce7d5e60e550046ae801c26b256e4f, type: 2}
+    - steps:
+      - {fileID: 11400000, guid: 7b3d3425bb0cad6499a9a4193c526291, type: 2}
+      - {fileID: 11400000, guid: 85ce7d5e60e550046ae801c26b256e4f, type: 2}
+  - name: Night 3
+    dishes:
+    - steps:
+      - {fileID: 11400000, guid: 7b3d3425bb0cad6499a9a4193c526291, type: 2}
+      - {fileID: 11400000, guid: 85ce7d5e60e550046ae801c26b256e4f, type: 2}
+    - steps:
+      - {fileID: 11400000, guid: 7b3d3425bb0cad6499a9a4193c526291, type: 2}
+      - {fileID: 11400000, guid: 85ce7d5e60e550046ae801c26b256e4f, type: 2}
+    - steps:
+      - {fileID: 11400000, guid: d44f9f8751b011040be2fe220349174b, type: 2}
+      - {fileID: 11400000, guid: db2b2dfd3aac33c4eb8f703eb7cd1a3f, type: 2}
+      - {fileID: 11400000, guid: e45d24da77f98e04e9d464a0d8e05252, type: 2}
+  - name: Night 4
+    dishes:
+    - steps:
+      - {fileID: 11400000, guid: d44f9f8751b011040be2fe220349174b, type: 2}
+      - {fileID: 11400000, guid: db2b2dfd3aac33c4eb8f703eb7cd1a3f, type: 2}
+      - {fileID: 11400000, guid: e45d24da77f98e04e9d464a0d8e05252, type: 2}
+    - steps:
+      - {fileID: 11400000, guid: 7b3d3425bb0cad6499a9a4193c526291, type: 2}
+      - {fileID: 11400000, guid: 85ce7d5e60e550046ae801c26b256e4f, type: 2}
+    - steps:
+      - {fileID: 11400000, guid: 7b3d3425bb0cad6499a9a4193c526291, type: 2}
+      - {fileID: 11400000, guid: 85ce7d5e60e550046ae801c26b256e4f, type: 2}
+    - steps:
+      - {fileID: 11400000, guid: 776bda59463024f48904c86328498b73, type: 2}
+      - {fileID: 11400000, guid: 77abdd23164c8ac4fa933768bb641d45, type: 2}
+      - {fileID: 11400000, guid: e971f72b20387754991152cf218913a2, type: 2}
+  - name: Night 5
+    dishes:
+    - steps:
+      - {fileID: 11400000, guid: 87e6c9f8c8476674fba0dcffe0b4ba10, type: 2}
+      - {fileID: 11400000, guid: 73f5c5c60601d734a89c0d807116a498, type: 2}
+      - {fileID: 11400000, guid: b78e5e6ca48f33d498d1f767cc9252bc, type: 2}
+      - {fileID: 11400000, guid: 692fe66f79a0ce34ab316b49fdb7ddf1, type: 2}
+    - steps:
+      - {fileID: 11400000, guid: 7b3d3425bb0cad6499a9a4193c526291, type: 2}
+      - {fileID: 11400000, guid: 85ce7d5e60e550046ae801c26b256e4f, type: 2}
+    - steps:
+      - {fileID: 11400000, guid: 7b3d3425bb0cad6499a9a4193c526291, type: 2}
+      - {fileID: 11400000, guid: 85ce7d5e60e550046ae801c26b256e4f, type: 2}
+    - steps:
+      - {fileID: 11400000, guid: d44f9f8751b011040be2fe220349174b, type: 2}
+      - {fileID: 11400000, guid: db2b2dfd3aac33c4eb8f703eb7cd1a3f, type: 2}
+      - {fileID: 11400000, guid: e45d24da77f98e04e9d464a0d8e05252, type: 2}
+    - steps:
+      - {fileID: 11400000, guid: 776bda59463024f48904c86328498b73, type: 2}
+      - {fileID: 11400000, guid: 77abdd23164c8ac4fa933768bb641d45, type: 2}
+      - {fileID: 11400000, guid: e971f72b20387754991152cf218913a2, type: 2}

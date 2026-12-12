@@ -7,7 +7,10 @@ using UnityEngine;
 public class KeyKeySettings : ScriptableObject
 {
     [Header("Order")]
-    [Tooltip("The recipe steps the player must cook, in this order. The last step is the dish KeyKey wants.")]
+    [Tooltip("What KeyKey orders on every night (Assets/Settings/Game/NightMenu). Empty = Order Steps below on every night.")]
+    [SerializeField] private NightMenu nightMenu;
+
+    [Tooltip("Fallback when Night Menu is empty: the recipe steps the player must cook, in this order. The last step is the dish KeyKey wants.")]
     [SerializeField] private RecipeData[] orderSteps;
 
     [Tooltip("Ticked = KeyKey only orders during the Cook objective. Unticked = orders as soon as it is activated.")]
@@ -18,14 +21,13 @@ public class KeyKeySettings : ScriptableObject
     [Min(0f)] [SerializeField] private float nextOrderDelay = 10f;
 
     [Header("Before the order")]
-    [Tooltip("What KeyKey says while the food is not fetched yet (before the Cook objective). Repeated every Tip Repeat Seconds.")]
-    [TextArea] [SerializeField] private string fetchFoodReminder = "Where is my chicken? Go to the Freezer Room and bring it here first!";
+    [Tooltip("What KeyKey says while the food is not fetched yet (before the Cook objective). Repeated every Tip Repeat Seconds.\n" +
+             "{food} is replaced with that night's raw food, e.g. \"Raw Chicken Drumstick and Onion\".")]
+    [TextArea] [SerializeField] private string fetchFoodReminder = "Where is my {food}? Go to the Freezer Room and bring it here first!";
 
     [Header("Tips")]
     [Tooltip("Repeat the tip for the current step every X seconds (0 = only when the step changes).")]
     [Min(0f)] [SerializeField] private float tipRepeatSeconds = 20f;
-    [Tooltip("How fast KeyKey turns to face the player while it is calm.")]
-    [Min(0f)] [SerializeField] private float facePlayerSpeed = 3f;
 
     [Header("Punish")]
     [Tooltip("Unticked = mistakes, waiting too long and the 6 AM deadline only write a Debug.Log.")]
@@ -67,12 +69,23 @@ public class KeyKeySettings : ScriptableObject
     [SerializeField] private Vector2 pitchRange = new Vector2(0.9f, 1.1f);
 
     public RecipeData[] OrderSteps { get { return orderSteps; } }
+
+    // The dishes KeyKey orders on this night (night starts at 1): the Night Menu, or Order Steps as one dish
+    public NightMenu.Dish[] DishesForNight(int night)
+    {
+        if (nightMenu != null)
+        {
+            NightMenu.Dish[] dishes = nightMenu.DishesFor(night);
+            if (dishes.Length > 0) return dishes;
+        }
+        if (orderSteps == null || orderSteps.Length == 0) return System.Array.Empty<NightMenu.Dish>();
+        return new[] { new NightMenu.Dish { steps = orderSteps } };
+    }
     public bool OnlyDuringCookObjective { get { return onlyDuringCookObjective; } }
     public bool RepeatOrders { get { return repeatOrders; } }
     public float NextOrderDelay { get { return nextOrderDelay; } }
     public string FetchFoodReminder { get { return fetchFoodReminder; } }
     public float TipRepeatSeconds { get { return tipRepeatSeconds; } }
-    public float FacePlayerSpeed { get { return facePlayerSpeed; } }
     public bool PunishEnabled { get { return punishEnabled; } }
     public int MaxAnger { get { return maxAnger; } }
     public float AngerCooldown { get { return angerCooldown; } }

@@ -17,6 +17,12 @@ using UnityEngine.SceneManagement;
 //      ModelYaw degrees (around KeyKey's pivot) so the face points along KeyKey's blue Z axis,
 //      the way KeyKey turns to the player. Done only once (skipped if the model is already turned).
 // Safe to run again.
+//
+// Tools > Animatronic > Apply KeyKey Animator And Material
+//   For a model swapped in by hand under KeyKey (in the open scene): puts the KeyKey Animator Controller
+//   on its Animator (adds one with the FBX's avatar if needed) and monke.mat on every renderer,
+//   and turns it 90 degrees (like step 4 above) if it is not turned yet, so it faces the player while walking.
+//   The scene is only marked as changed: save it yourself.
 public static class KeyKeyAnimationSetup
 {
     private const string ModelFolder = "Assets/3DModels/Animatronic/monke";
@@ -30,6 +36,7 @@ public static class KeyKeyAnimationSetup
     private const float ModelYaw = 90f;
     private const string ControllerPath = "Assets/Animation/KeyKey/KeyKeyAnimController.controller";
     private const string WalkSpeedParameter = "WalkSpeed";
+    private const string MaterialPath = ModelFolder + "/monke.mat";
 
     [MenuItem("Tools/Animatronic/Setup KeyKey Animations")]
     private static void Setup()
@@ -137,20 +144,7 @@ public static class KeyKeyAnimationSetup
                 Animator animator = keyKey.GetComponentInChildren<Animator>(true);
                 if (animator == null || animator.transform == keyKey.transform) continue;
 
-                Transform model = animator.transform;
-                if (Mathf.Abs(Mathf.DeltaAngle(model.localEulerAngles.y, 0f)) > 1f)
-                {
-                    Debug.Log("[KeyKeyAnimationSetup] " + model.name + " is already turned, left as it is.", model);
-                    continue;
-                }
-
-                // turn around KeyKey's pivot, so the model stays where it stands, just rotated
-                Undo.RecordObject(model, "Turn KeyKey model");
-                Quaternion yaw = Quaternion.Euler(0f, ModelYaw, 0f);
-                model.localPosition = yaw * model.localPosition;
-                model.localRotation = yaw * model.localRotation;
-                PrefabUtility.RecordPrefabInstancePropertyModifications(model);
-                turned = true;
+                if (TurnModel(animator.transform)) turned = true;
             }
         }
 
@@ -195,6 +189,106 @@ public static class KeyKeyAnimationSetup
             AnimationClip clip = asset as AnimationClip;
             if (clip != null && !clip.name.StartsWith("__preview__")) return clip;
         }
+        return null;
+    }
+
+    // The monke model faces -X: turn it ModelYaw degrees around KeyKey's pivot so its face points along
+    // KeyKey's blue Z axis (the way KeyKey turns to the player). Only when it is not turned yet (Y = 0).
+    private static bool TurnModel(Transform model)
+    {
+        if (Mathf.Abs(Mathf.DeltaAngle(model.localEulerAngles.y, 0f)) > 1f)
+        {
+            Debug.Log("[KeyKeyAnimationSetup] " + model.name + " is already turned (Y = "
+                + model.localEulerAngles.y.ToString("0") + "), left as it is.", model);
+            return false;
+        }
+
+        Undo.RecordObject(model, "Turn KeyKey model");
+        Quaternion yaw = Quaternion.Euler(0f, ModelYaw, 0f);
+        model.localPosition = yaw * model.localPosition;
+        model.localRotation = yaw * model.localRotation;
+        PrefabUtility.RecordPrefabInstancePropertyModifications(model);
+        Debug.Log("[KeyKeyAnimationSetup] turned " + model.name + " " + ModelYaw + " degrees so it faces KeyKey's forward.", model);
+        return true;
+    }
+
+    [MenuItem("Tools/Animatronic/Apply KeyKey Animator And Material")]
+    private static void ApplyAnimatorAndMaterial()
+    {
+        RuntimeAnimatorController controller = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(ControllerPath);
+        Material material = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
+        if (controller == null) Debug.LogError("[KeyKeyAnimationSetup] no Animator Controller at " + ControllerPath);
+        if (material == null) Debug.LogError("[KeyKeyAnimationSetup] no material at " + MaterialPath);
+
+        KeyKeyAnimatronic[] keyKeys = Object.FindObjectsByType<KeyKeyAnimatronic>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        if (keyKeys.Length == 0) Debug.LogWarning("[KeyKeyAnimationSetup] no KeyKey in the open scene(s). Open the Kitchen scene first.");
+
+        foreach (KeyKeyAnimatronic keyKey in keyKeys)
+        {
+            GameObject model = FindModel(keyKey.transform);
+            if (model == null)
+            {
+                Debug.LogWarning("[KeyKeyAnimationSetup] " + keyKey.name + " has no model child (no renderers under it).", keyKey);
+                continue;
+            }
+
+            Animator animator = model.GetComponent<Animator>();
+            if (animator == null)
+            {
+                animator = Undo.AddComponent<Animator>(model);
+                animator.avatar = FindAvatar(model);
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            }
+            Undo.RecordObject(animator, "Apply KeyKey Animator");
+            animator.runtimeAnimatorController = controller;
+            animator.applyRootMotion = false;
+
+            if (material != null)
+            {
+                foreach (Renderer r in model.GetComponentsInChildren<Renderer>(true))
+                {
+                    Undo.RecordObject(r, "Apply KeyKey material");
+                    Material[] mats = r.sharedMaterials;
+                    for (int i = 0; i < mats.Length; i++) mats[i] = material;
+                    r.sharedMaterials = mats;
+                }
+            }
+
+            // KeyKey's own "animator" slot (empty = it finds the model's Animator by itself)
+            SerializedObject so = new SerializedObject(keyKey);
+            SerializedProperty slot = so.FindProperty("animator");
+            if (slot != null && slot.objectReferenceValue != animator)
+            {
+                slot.objectReferenceValue = animator;
+                so.ApplyModifiedProperties();
+            }
+
+            TurnModel(model.transform);
+            EditorSceneManager.MarkSceneDirty(keyKey.gameObject.scene);
+            Debug.Log("[KeyKeyAnimationSetup] " + model.name + " (under " + keyKey.name + "): Animator = "
+                + (controller != null ? controller.name : "none") + ", material = " + (material != null ? material.name : "unchanged")
+                + ". Save the scene.", model);
+        }
+    }
+
+    // the child of KeyKey that holds the model: the one with an Animator, else the first one with renderers
+    private static GameObject FindModel(Transform keyKey)
+    {
+        Animator animator = keyKey.GetComponentInChildren<Animator>(true);
+        if (animator != null && animator.transform != keyKey) return animator.gameObject;
+
+        foreach (Transform child in keyKey)
+            if (child.GetComponentInChildren<Renderer>(true) != null) return child.gameObject;
+        return null;
+    }
+
+    // the avatar Unity made for the model's FBX (Generic rig)
+    private static Avatar FindAvatar(GameObject model)
+    {
+        Object source = PrefabUtility.GetCorrespondingObjectFromOriginalSource(model);
+        if (source == null) return null;
+        foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(AssetDatabase.GetAssetPath(source)))
+            if (asset is Avatar avatar) return avatar;
         return null;
     }
 
