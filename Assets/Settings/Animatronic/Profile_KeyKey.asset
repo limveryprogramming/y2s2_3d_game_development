@@ -15,6 +15,7 @@ MonoBehaviour:
   id: 2
   displayName: KeyKey
   portrait: {fileID: 0}
+  jumpscareCamera: {fileID: 11400000, guid: 2631de915db92544ba1b390fa6671bea, type: 2}
   defaultLevel: 10
   rollInterval: 5
   guaranteeSeconds: 20

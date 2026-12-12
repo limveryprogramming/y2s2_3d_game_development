@@ -11,7 +11,7 @@ public class SheepySettings : ScriptableObject
     [SerializeField] private bool teleportBetweenRestAndAttack = true;
 
     [Header("Movement")]
-    [Min(0f)] [SerializeField] private float approachSpeed = 3.5f;
+    [Min(0f)] [SerializeField] private float approachSpeed = 7f;
     [Tooltip("How close counts as \"reached the point\".")]
     [Min(0f)] [SerializeField] private float arriveDistance = 0.5f;
     [Min(0.02f)] [SerializeField] private float repathInterval = 0.1f;
@@ -28,7 +28,7 @@ public class SheepySettings : ScriptableObject
     [Tooltip("How fast Sheepy backs away while watched (should be slower than Approach Speed).")]
     [Min(0f)] [SerializeField] private float retreatSpeed = 1.2f;
     [Tooltip("Speed of the walk back animation while backing away. 1 = as animated, 0.5 = half speed.")]
-    [Min(0f)] [SerializeField] private float retreatAnimSpeed = 1f;
+    [Min(0f)] [SerializeField] private float retreatAnimSpeed = 0.5f;
     [Tooltip("How far it backs away before each pause.")]
     [Min(0.1f)] [SerializeField] private float retreatStepDistance = 2f;
     [Tooltip("How long it stands still between back-away steps.")]

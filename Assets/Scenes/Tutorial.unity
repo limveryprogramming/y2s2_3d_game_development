@@ -15335,6 +15335,7 @@ MonoBehaviour:
   cameraNode: {fileID: 1081285706}
   cameraClip: {fileID: 1827226128182048838, guid: 94f758e6975a0b948be493e25a6fa1fa, type: 3}
   fallbackSeconds: 6.666667
+  playbackSpeed: 0.5
   alsoAnimate:
   - root: {fileID: 543450651860409274}
     clip: {fileID: 7400000, guid: 3da19439b8bdbaa4abc901b11c29abb6, type: 2}
@@ -15344,6 +15345,7 @@ MonoBehaviour:
   - {fileID: 774056075}
   - {fileID: 1603321456}
   cutToPlayer: 1
+  fadeToPlayer: 1
   player: {fileID: 1162431555}
   menuInteractor: {fileID: 0}
   hideDuringIntro:
@@ -35536,6 +35538,7 @@ PrefabInstance:
     - {fileID: -311228427088563869, guid: c39cec64f7918ae4893b1d7d135df6b9, type: 3}
     - {fileID: -3876503769143256904, guid: c39cec64f7918ae4893b1d7d135df6b9, type: 3}
     - {fileID: -4753547419882691010, guid: c39cec64f7918ae4893b1d7d135df6b9, type: 3}
+    - {fileID: -874998849698018161, guid: c39cec64f7918ae4893b1d7d135df6b9, type: 3}
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: c39cec64f7918ae4893b1d7d135df6b9, type: 3}

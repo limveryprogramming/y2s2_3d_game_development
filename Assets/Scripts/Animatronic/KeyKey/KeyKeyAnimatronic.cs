@@ -1,6 +1,7 @@
 using System;
 using System.Text;
 using UnityEngine;
+using UnityEngine.AI;
 
 // summary
 // KeyKey (Kitchen animatronic) - the chef who teaches the player the recipe.
@@ -20,8 +21,8 @@ using UnityEngine;
 //    Every time, KeyKey repeats the tip for the current step.
 //    Turning the fryer on WITHOUT OIL -> anger goes straight to max.
 //    Throwing unbattered / invalid food into the fryer also makes KeyKey angry (+1).
-// 3. Anger reaches Max Anger (3) -> KeyKey starts WALKING to the player (NavMeshAgent).
-//    When it reaches the player -> jumpscare (NightManager fails the night).
+// 3. Anger reaches Max Anger (3) -> KeyKey TELEPORTS right in front of the player (where they are looking),
+//    stares at them for Jumpscare Delay (2) seconds, then jumpscares (NightManager fails the night).
 // 4. Every step cooked in order -> KeyKey is happy and the Cook objective is done.
 // 5. Waiting too long: no step finished for Idle Seconds -> anger +1 (then the wait starts again).
 //    Every finished step resets the wait. The dice level sets the wait:
@@ -29,12 +30,12 @@ using UnityEngine;
 // 0. Before the Cook objective (the chicken is not fetched yet) KeyKey gives NO order:
 //    it keeps reminding the player to go to the FreezerRoom first (Fetch Food Reminder).
 // 6. The whole order must be done BEFORE 6 AM:
-//    still not done Deadline Seconds before 6 AM -> KeyKey walks to the player (like a full-anger chase)
-//    and jumpscares when it reaches them (the night fails). NightManager does not end the night meanwhile.
+//    still not done Deadline Seconds before 6 AM -> KeyKey teleports in front of the player (like full anger)
+//    and jumpscares after the delay (the night fails). NightManager does not end the night meanwhile.
 //
 // KeyKey only gets angry while NightManager allows it to attack (AttackAllowed).
 //
-// Without a NavMeshAgent KeyKey still chases, it just slides straight to the player.
+// Without a NavMesh KeyKey still teleports, it just stands on the floor in front of the player.
 //
 // Other scripts (KeyKeyDialogue = voice + subtitles, sounds, particles) listen to the events below; KeyKey does not know about them.
 [RequireComponent(typeof(AnimatronicDice))]
@@ -57,12 +58,12 @@ public class KeyKeyAnimatronic : AnimatronicBase
     public event Action<int, int> AngerChanged;        // (anger, max anger)
     public event Action<string> Complained;            // why KeyKey got angry
     public event Action<string> TipGiven;              // how to do the current step
-    public event Action ChaseStarted;                  // anger is full, KeyKey walks to the player
+    public event Action ChaseStarted;                  // anger is full, KeyKey teleports in front of the player
 
     // ---------- state ----------
     public bool HasOrder { get; private set; }
     public bool WaitingForPickup { get; private set; }
-    public bool IsChasing { get; private set; }
+    public bool IsChasing { get; private set; }       // teleported in front of the player, jumpscare is counting down
     public int CurrentStep { get; private set; }
     public int Anger { get; private set; }
     public string CurrentTip { get; private set; }
@@ -113,6 +114,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
     private float nextOrderTimer = -1f;   // < 0 = no new order waiting
     private float tipTimer;
     private float reminderTimer;
+    private float jumpscareTimer;         // seconds left before the jumpscare while IsChasing
     private NightManager nightManager;
     private PlayerCameraPointerScript playerPointer;
 
@@ -131,7 +133,6 @@ public class KeyKeyAnimatronic : AnimatronicBase
         nightManager = FindAnyObjectByType<NightManager>();
         playerPointer = Player != null ? Player.GetComponentInChildren<PlayerCameraPointerScript>(true) : null;
         if (playerPointer == null) playerPointer = FindAnyObjectByType<PlayerCameraPointerScript>();
-        EnsurePlayerTriggerCollider();
 
         if (settings.OrderSteps == null || settings.OrderSteps.Length == 0)
             Debug.LogError(name + ": Order Steps in " + settings.name + " is empty, KeyKey has nothing to order.", this);
@@ -216,47 +217,16 @@ public class KeyKeyAnimatronic : AnimatronicBase
         angerCooldownTimer = 0f;
         nextOrderTimer = -1f;
         reminderTimer = 0f;
+        jumpscareTimer = 0f;
         if (nightManager != null) nightManager.HoldNightEnd = false;
         ApplyAngerColor();
         AngerChanged?.Invoke(Anger, settings.MaxAnger);
     }
 
-    // Collider contact with the player triggers the jumpscare while KeyKey is chasing
+    // touching KeyKey never jumpscares: only the countdown after the teleport does
     protected override bool CanJumpscare()
     {
-        return IsChasing;
-    }
-
-    protected override void OnPlayerContact()
-    {
-        CatchPlayer();
-    }
-
-    // CharacterController (on Player) reliably fires OnTriggerEnter rather than OnCollisionEnter without a Rigidbody;
-    // mirror KeyKey's solid CapsuleCollider with a slightly larger trigger collider if none is already marked Is Trigger.
-    private void EnsurePlayerTriggerCollider()
-    {
-        Collider[] colliders = GetComponents<Collider>();
-        foreach (Collider c in colliders)
-        {
-            if (c.isTrigger) return;
-        }
-
-        CapsuleCollider solid = GetComponent<CapsuleCollider>();
-        CapsuleCollider trigger = gameObject.AddComponent<CapsuleCollider>();
-        trigger.isTrigger = true;
-        if (solid != null)
-        {
-            trigger.center = solid.center;
-            trigger.direction = solid.direction;
-            trigger.height = solid.height + 0.1f;
-            trigger.radius = solid.radius + 0.15f;
-        }
-        else
-        {
-            trigger.height = 2f;
-            trigger.radius = 0.65f;
-        }
+        return false;
     }
 
     protected override void Tick()
@@ -311,7 +281,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
         }
     }
 
-    // 6 AM is almost here and the dish is still not done -> KeyKey walks to the player and jumpscares
+    // 6 AM is almost here and the dish is still not done -> KeyKey teleports to the player and jumpscares
     private void MissDeadline()
     {
         HasOrder = false;
@@ -326,7 +296,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
 
         dice.Log("DEADLINE! The order was not done before 6 AM, KeyKey comes for the player.");
 
-        // the night must not end at 6 AM while KeyKey is still walking to the player
+        // the night must not end at 6 AM before KeyKey's jumpscare
         if (nightManager != null) nightManager.HoldNightEnd = true;
 
         Anger = settings.MaxAnger;
@@ -508,7 +478,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
         AddAnger("You burnt the " + foodName + "!");
     }
 
-    // fryer turned on with no oil -> anger straight to max (KeyKey chases the player)
+    // fryer turned on with no oil -> anger straight to max (KeyKey teleports to the player)
     private void HandleDryFired()
     {
         if (!IsActive || HasJumpscared || IsChasing || !dice.CanAct) return;
@@ -699,7 +669,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
         GiveTip();      // tell the player again how to do it properly
     }
 
-    // ---------- chase ----------
+    // ---------- attack: teleport in front of the player, jumpscare after a delay ----------
 
     private void StartChase()
     {
@@ -707,21 +677,50 @@ public class KeyKeyAnimatronic : AnimatronicBase
         WaitingForPickup = false;
         IsChasing = true;
         CurrentTip = null;
-        dice.Log("ANGER FULL! KeyKey is coming for the player.");
+        jumpscareTimer = settings.JumpscareDelay;
 
-        Mover.Go(settings.ChaseSpeed);
+        Mover.Halt();
+        TeleportTo(PointInFrontOfPlayer());
+        FacePlayer(true);
+        dice.Log("ANGER FULL! KeyKey teleports in front of the player, jumpscare in " + settings.JumpscareDelay + "s.");
+
         PlayVoice(settings.ChaseClip);
         ChaseStarted?.Invoke();
     }
 
-    // walks with the NavMeshAgent; without one (or off the NavMesh) it slides straight to the player
+    // KeyKey stands still and stares at the player until the countdown ends
     private void UpdateChase()
     {
-        Vector3 target = Player.position;
-        Mover.MoveTowards(target, settings.RepathInterval);
-        if (!Mover.HasAgent) FacePlayer();
+        FacePlayer(true);
 
-        if (Mover.IsNear(target, settings.CatchDistance)) CatchPlayer();
+        jumpscareTimer -= Time.deltaTime;
+        if (jumpscareTimer <= 0f) CatchPlayer();
+    }
+
+    // Teleport Distance in front of where the player is looking (flat). On the NavMesh, a wall or
+    // NavMesh edge between the player and that point pulls it closer, so KeyKey never ends up inside a wall.
+    private Vector3 PointInFrontOfPlayer()
+    {
+        Camera view = Camera.main;
+        Vector3 forward = view != null ? view.transform.forward : Player.forward;
+        forward.y = 0f;
+        if (forward.sqrMagnitude < 0.0001f) forward = Player.forward;
+        forward.Normalize();
+
+        Vector3 from = Player.position;
+        Vector3 target = from + forward * settings.TeleportDistance;
+        if (Agent == null) return target;
+
+        NavMeshHit hit;
+        if (NavMesh.SamplePosition(from, out hit, 2f, NavMesh.AllAreas))
+        {
+            Vector3 start = hit.position;
+            Vector3 end = start + forward * settings.TeleportDistance;
+            if (NavMesh.Raycast(start, end, out hit, NavMesh.AllAreas)) return hit.position;   // blocked: stop at the edge
+            if (NavMesh.SamplePosition(end, out hit, 1f, NavMesh.AllAreas)) return hit.position;
+            return end;
+        }
+        return target;
     }
 
     private void CatchPlayer()
@@ -730,7 +729,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
         Mover.Halt();
 
         FacePlayer(true);
-        dice.Log("JUMPSCARE! KeyKey caught the player.");
+        dice.Log("JUMPSCARE! KeyKey got the player.");
         PlayVoice(settings.JumpscareClip);
         TriggerJumpscare();
     }

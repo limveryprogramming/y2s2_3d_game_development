@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // summary
-// KeyKey's order, anger, deadline and chase numbers + its voice clips.
+// KeyKey's order, anger, deadline and attack (teleport) numbers + its voice clips.
 // The AudioSource that plays the clips is a scene object and stays on KeyKeyAnimatronic.
 [CreateAssetMenu(fileName = "KeyKeySettings", menuName = "Game/Animatronic/KeyKey Settings")]
 public class KeyKeySettings : ScriptableObject
@@ -41,14 +41,14 @@ public class KeyKeySettings : ScriptableObject
     [Min(0f)] [SerializeField] private float minIdleSeconds = 30f;
 
     [Header("Deadline (6 AM)")]
-    [Tooltip("Real seconds before 6 AM at which an unfinished order makes KeyKey walk to the player and jumpscare. Must be > 0.")]
+    [Tooltip("Real seconds before 6 AM at which an unfinished order makes KeyKey teleport to the player and jumpscare. Must be > 0.")]
     [Min(0.1f)] [SerializeField] private float deadlineSecondsBefore6AM = 1f;
 
-    [Header("Chase (anger is full)")]
-    [Min(0f)] [SerializeField] private float chaseSpeed = 4.5f;
-    [Tooltip("KeyKey jumpscares when it gets this close to the player (ignores height).")]
-    [Min(0f)] [SerializeField] private float catchDistance = 1.5f;
-    [Min(0.02f)] [SerializeField] private float repathInterval = 0.2f;
+    [Header("Attack (anger is full)")]
+    [Tooltip("KeyKey teleports this far in front of the player's view (metres, flat). Walls / NavMesh edges pull it closer.")]
+    [Min(0.3f)] [SerializeField] private float teleportDistance = 1.2f;
+    [Tooltip("Seconds KeyKey stands in front of the player, staring, before the jumpscare.")]
+    [Min(0f)] [SerializeField] private float jumpscareDelay = 2f;
 
     [Header("Feedback")]
     [SerializeField] private Color calmColor = Color.white;
@@ -73,9 +73,8 @@ public class KeyKeySettings : ScriptableObject
     public float MaxIdleSeconds { get { return maxIdleSeconds; } }
     public float MinIdleSeconds { get { return minIdleSeconds; } }
     public float DeadlineSecondsBefore6AM { get { return deadlineSecondsBefore6AM; } }
-    public float ChaseSpeed { get { return chaseSpeed; } }
-    public float CatchDistance { get { return catchDistance; } }
-    public float RepathInterval { get { return repathInterval; } }
+    public float TeleportDistance { get { return teleportDistance; } }
+    public float JumpscareDelay { get { return jumpscareDelay; } }
     public Color CalmColor { get { return calmColor; } }
     public Color AngryColor { get { return angryColor; } }
     public AudioClip TipClip { get { return tipClip; } }
