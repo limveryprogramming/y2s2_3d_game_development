@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 // summary
 // The black full-screen card in the Hallway (GameCanvas: black Image + NightText).
@@ -16,6 +17,8 @@ using UnityEngine;
 //     Fade to black, "CLOCK OUT" + the time, the Exit step is completed
 //     (NightObjective -> Done -> GameProgress.CompleteNight) and the main menu loads
 //     (it opens the save menu by itself).
+//     On the final night (Final Night, default 5) the CLOCK OUT card goes plain black, the ending picture
+//     (the pay cheque) shows for Ending Seconds, then the main menu loads WITHOUT the save menu.
 // - Any other time (walking back from the StoreRoom...): the card stays hidden.
 //
 // Put it on the GameCanvas in the Hallway. Night Text / Canvas Group are found automatically if left empty.
@@ -38,6 +41,24 @@ public class HallwayShiftScreen : MonoBehaviour
 
     [Tooltip("Turn the player's movement off while the card is on screen.")]
     [SerializeField] private bool freezePlayer = true;
+
+    [Header("Ending (after the final night)")]
+    [Tooltip("Clocking out on this night (or later) ends the game: black screen, the ending picture, then the main menu.")]
+    [SerializeField] private int finalNight = 5;
+
+    [Tooltip("The picture shown at the end (the pay cheque). Empty = Resources/Ending/EndingCheque.")]
+    [SerializeField] private Sprite endingSprite;
+
+    [Tooltip("Seconds of plain black between CLOCK OUT and the ending picture.")]
+    [SerializeField] private float endingBlackSeconds = 1f;
+
+    [Tooltip("Seconds the ending picture stays on screen (fade in included) before the main menu loads.")]
+    [SerializeField] private float endingSeconds = 8f;
+
+    [Tooltip("Free space around the picture, in canvas units.")]
+    [SerializeField] private float endingMargin = 80f;
+
+    private const string EndingResourcePath = "Ending/EndingCheque";
 
     public event Action ShiftStarted;   // the intro card finished, the player can move
     public event Action ClockedOut;     // the night is over, the main menu is loading
@@ -131,9 +152,18 @@ public class HallwayShiftScreen : MonoBehaviour
         yield return Fade(0f, 1f);
         yield return new WaitForSecondsRealtime(holdSeconds);
 
+        // check before completing: CompleteNight() moves CurrentNight on to the next night
+        bool isFinalNight = GameProgress.CurrentNight >= finalNight;
+
         Debug.Log("[Hallway] clocked out, night " + GameProgress.CurrentNight + " complete");
         NightObjective.Complete(ObjectiveStage.Exit);   // -> Done -> GameProgress.CompleteNight()
         ClockedOut?.Invoke();
+
+        if (isFinalNight)
+        {
+            yield return EndingRoutine();
+            GameProgress.FinishGame();   // main menu opens normally, no save menu
+        }
 
         if (!SceneTravel.Go(mainMenuScene))
         {
@@ -141,6 +171,56 @@ public class HallwayShiftScreen : MonoBehaviour
             SetPlayerFrozen(false);
             IsShowing = false;
         }
+    }
+
+    // ---------- ending ----------
+
+    // The card is already fully black here: hide the CLOCK OUT text, stay black for a moment,
+    // then fade the ending picture in on top of the black card and keep it for endingSeconds.
+    private IEnumerator EndingRoutine()
+    {
+        if (nightText != null) nightText.text = "";
+
+        Sprite sprite = endingSprite != null ? endingSprite : Resources.Load<Sprite>(EndingResourcePath);
+        if (sprite == null)
+        {
+            Debug.LogWarning(name + ": no ending picture (assign Ending Sprite or add Resources/" + EndingResourcePath +
+                             " imported as Sprite), going straight to the main menu.", this);
+            yield break;
+        }
+
+        yield return new WaitForSecondsRealtime(endingBlackSeconds);
+
+        Image picture = CreateEndingImage(sprite);
+        float fadeIn = Mathf.Min(fadeSeconds, endingSeconds);
+        for (float t = 0f; t < fadeIn; t += Time.unscaledDeltaTime)
+        {
+            picture.color = new Color(1f, 1f, 1f, t / fadeIn);
+            yield return null;
+        }
+        picture.color = Color.white;
+
+        yield return new WaitForSecondsRealtime(endingSeconds - fadeIn);
+    }
+
+    // full-screen (minus a margin) Image as the last child, so it draws over the black card
+    private Image CreateEndingImage(Sprite sprite)
+    {
+        GameObject go = new GameObject("EndingPicture", typeof(RectTransform), typeof(Image));
+        RectTransform rt = (RectTransform)go.transform;
+        rt.SetParent(transform, false);
+        rt.SetAsLastSibling();
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = new Vector2(endingMargin, endingMargin);
+        rt.offsetMax = new Vector2(-endingMargin, -endingMargin);
+
+        Image image = go.GetComponent<Image>();
+        image.sprite = sprite;
+        image.preserveAspect = true;
+        image.raycastTarget = false;
+        image.color = new Color(1f, 1f, 1f, 0f);
+        return image;
     }
 
     // ---------- helpers ----------
