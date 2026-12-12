@@ -21,7 +21,10 @@ using UnityEngine.InputSystem;
 // - The brain's Default Blend (e.g. Ease In Out, 1.5s) is the move from the intro back to the player.
 //
 // Flow: Start -> IntroVcam on (locked on the car), player controls + menu interaction off, crosshair hidden
-//       -> every clip has played to its end (or Allow Skip is on and the player skips) -> IntroVcam off -> wait for the brain's blend -> controls back on.
+//       -> every clip has played to its end (or Allow Skip is on and the player skips)
+//       -> [optional End Shot: hard cut to e.g. LookSign, its Animators play (zoom in, neon flicker)]
+//       -> [Fade To Player: fade to black] -> back to the player (hard cut if Cut To Player or fading,
+//          else the brain's blend) -> controls back on -> [fade back in].
 // Runs after MainMenu.Start (which shows the explore panel), so hiding the crosshair sticks.
 // Runs before the CinemachineBrain (LateUpdate), so the vcam always follows this frame's pose.
 [DefaultExecutionOrder(100)]
@@ -34,6 +37,8 @@ public class MenuIntroCinematic : MonoBehaviour
     [Tooltip("The camera move from the FBX. Empty = the intro lasts Fallback Seconds.")]
     [SerializeField] private AnimationClip cameraClip;
     [SerializeField, Min(0f)] private float fallbackSeconds = 5f;
+    [Tooltip("Playback speed of the camera clip and Also Animate clips (0.5 = half speed, twice as long).")]
+    [SerializeField, Range(0.1f, 2f)] private float playbackSpeed = 0.5f;
     [Tooltip("Other animated models played in step with the camera (e.g. the car).")]
     [SerializeField] private AnimatedObject[] alsoAnimate;
 
@@ -43,6 +48,22 @@ public class MenuIntroCinematic : MonoBehaviour
         public Transform root;        // the FBX instance root: the clip's paths start here
         public AnimationClip clip;
     }
+
+    [Header("End shot (optional): hard cut to a second camera after the clips")]
+    [Tooltip("e.g. LookSign. Empty = no end shot, the intro goes straight back to the player.")]
+    [SerializeField] private CinemachineCamera endShotVcam;
+    [Tooltip("How long the end shot lasts before the cut to the player (the clips' length).")]
+    [SerializeField, Min(0f)] private float endShotSeconds = 2f;
+    [Tooltip("Animators played from the start when the end shot begins (e.g. LookSign's zoom in, " +
+             "Neon Glow Light's flicker). Keep them switched off in the scene: this turns them on.")]
+    [SerializeField] private Animator[] endShotAnimators;
+
+    [Header("Return to the player")]
+    [Tooltip("On: the view cuts straight to the player. Off: the brain's Default Blend moves the camera over.")]
+    [SerializeField] private bool cutToPlayer = false;
+    [Tooltip("Fade to black (ScreenFader, the FadeCanvas prefab) before switching to the player, " +
+             "then fade back in on the player's view.")]
+    [SerializeField] private bool fadeToPlayer = true;
 
     [Header("Player / menu to pause during the intro")]
     [SerializeField] private PlayerController player;
@@ -97,6 +118,19 @@ public class MenuIntroCinematic : MonoBehaviour
         }
     }
 
+    private void Awake()
+    {
+        // the end shot camera must never be live on its own (it would steal the view from the player)
+        if (endShotVcam != null) endShotVcam.enabled = false;
+        if (endShotAnimators != null)
+        {
+            foreach (Animator a in endShotAnimators)
+            {
+                if (a != null) a.enabled = false;
+            }
+        }
+    }
+
     private void Start()
     {
         if (introVcam == null)
@@ -133,7 +167,7 @@ public class MenuIntroCinematic : MonoBehaviour
         }
 
         // skipping jumps to the end, so the car is where it would have stopped
-        clipTime = skipRequested ? Duration : Mathf.Min(clipTime + Time.deltaTime, Duration);
+        clipTime = skipRequested ? Duration : Mathf.Min(clipTime + Time.deltaTime * playbackSpeed, Duration);
         SampleClip();
     }
 
@@ -160,33 +194,128 @@ public class MenuIntroCinematic : MonoBehaviour
         // pose the node first, then the brain cuts (no blend) to the highest priority camera
         SampleClip();
         introVcam.enabled = true;
-        Debug.Log("[MenuIntro] intro playing (" + Duration.ToString("F1") + "s"
+        Debug.Log("[MenuIntro] intro playing (" + (Duration / Mathf.Max(0.01f, playbackSpeed)).ToString("F1") + "s"
             + (cameraClip == null || cameraNode == null ? ", no clip: camera stays still" : "") + ")", this);
 
         while (!skipRequested && clipTime < Duration)
             yield return null;
 
-        // back to the player's CinemachineCamera, the brain blends using its Default Blend
+        CinemachineBrain brain = FindBrain();
+
+        // end shot: hard cut from the car to the sign, slow zoom in while the neon flickers
+        if (endShotVcam != null && !skipRequested)
+        {
+            yield return PlayEndShot(brain);
+        }
+
+        // black screen first, so the switch to the player happens out of sight
+        if (fadeToPlayer) yield return ScreenFader.Instance.FadeOut();
+
+        // back to the player's CinemachineCamera: a hard cut, or the brain's Default Blend
+        // (behind a black screen it is always a cut, a camera move would be invisible anyway)
+        bool cut = cutToPlayer || fadeToPlayer;
+        CinemachineBlendDefinition savedBlend = default;
+        CinemachineBlenderSettings savedCustom = null;
+        if (cut && brain != null) BeginCut(brain, out savedBlend, out savedCustom);
+
         introVcam.enabled = false;
+        if (endShotVcam != null) endShotVcam.enabled = false;
+        SetEndShotAnimators(false);
         IsPlaying = false;
 
-        CinemachineBrain brain = FindBrain();
         if (brain == null)
         {
             Debug.LogWarning(name + ": no CinemachineBrain on the Main Camera, the view cannot switch.", this);
         }
+        else if (cut)
+        {
+            // let the brain take the cut with the Cut blend, then put its own blend settings back
+            yield return null;
+            yield return null;
+            EndCut(brain, savedBlend, savedCustom);
+        }
         else
         {
             yield return null;   // the brain starts the blend on its next update
-            float waited = 0f;
-            while (brain.IsBlending && waited < maxBlendWait)
+            float waitedBlend = 0f;
+            while (brain.IsBlending && waitedBlend < maxBlendWait)
             {
-                waited += Time.deltaTime;
+                waitedBlend += Time.deltaTime;
                 yield return null;
             }
         }
 
         LockPlayer(false);
+
+        // the player's view is in place: fade the black away
+        if (fadeToPlayer) yield return ScreenFader.Instance.FadeIn();
+    }
+
+    // car shot -> sign shot with a hard cut, then the Animators (camera zoom in, neon flicker) play
+    private IEnumerator PlayEndShot(CinemachineBrain brain)
+    {
+        CinemachineBlendDefinition savedBlend = default;
+        CinemachineBlenderSettings savedCustom = null;
+        if (brain != null) BeginCut(brain, out savedBlend, out savedCustom);
+
+        // start the clips first, so the camera is already at frame 0 when the brain cuts to it
+        SetEndShotAnimators(true);
+
+        // same priority as the intro camera, so it wins over the player's camera
+        endShotVcam.Priority = introVcam.Priority;
+        endShotVcam.enabled = true;
+        introVcam.enabled = false;
+        Debug.Log("[MenuIntro] end shot (" + endShotSeconds.ToString("F1") + "s)", this);
+
+        // two frames: the brain has taken the cut, give it its own blend settings back
+        yield return null;
+        yield return null;
+        if (brain != null) EndCut(brain, savedBlend, savedCustom);
+
+        float t = 2f * Time.deltaTime;
+        while (t < endShotSeconds)
+        {
+            t += Time.deltaTime;
+            yield return null;
+        }
+    }
+
+    private void SetEndShotAnimators(bool on)
+    {
+        if (endShotAnimators == null) return;
+        foreach (Animator a in endShotAnimators)
+        {
+            if (a == null) continue;
+            if (on)
+            {
+                a.enabled = true;
+                a.Rebind();
+                a.Play(0, 0, 0f);
+                a.Update(0f);   // pose frame 0 right now
+            }
+            else
+            {
+                // switched off on its last frame: the camera / light keep where the clip ended
+                a.enabled = false;
+            }
+        }
+    }
+
+    // makes the brain's next camera change an instant cut (no camera move)
+    private static void BeginCut(CinemachineBrain brain, out CinemachineBlendDefinition savedBlend,
+                                 out CinemachineBlenderSettings savedCustom)
+    {
+        savedBlend = brain.DefaultBlend;
+        savedCustom = brain.CustomBlends;
+        brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.Cut, 0f);
+        brain.CustomBlends = null;
+    }
+
+    private static void EndCut(CinemachineBrain brain, CinemachineBlendDefinition savedBlend,
+                               CinemachineBlenderSettings savedCustom)
+    {
+        brain.DefaultBlend = savedBlend;
+        brain.CustomBlends = savedCustom;
     }
 
     private void LockPlayer(bool locked)
@@ -266,6 +395,8 @@ public class MenuIntroCinematic : MonoBehaviour
         if (!IsPlaying) return;
         IsPlaying = false;
         if (introVcam != null) introVcam.enabled = false;
+        if (endShotVcam != null) endShotVcam.enabled = false;
+        SetEndShotAnimators(false);
         LockPlayer(false);
     }
 }
