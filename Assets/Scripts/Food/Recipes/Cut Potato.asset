@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 48a2a2330678ae34cb65bebbef57e0ea, type: 3}
+  m_Name: Cut Potato
+  m_EditorClassIdentifier: Assembly-CSharp::RecipeData
+  inputFood: {fileID: 11400000, guid: e2c71951810f2664594fb26bf8fb888b, type: 2}
+  outputFood: {fileID: 11400000, guid: e4c01f00c426df44b83cd2ce34d65abc, type: 2}
+  requiredSeasonings: []
+  outputCount: 3
+  cookTime: 0
+  isBurnt: 0

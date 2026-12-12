@@ -2,10 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.Audio;
 
-/// <summary>
-/// Reusable Inspector slot representing a single sound effect (or random pool of variations).
-/// Drag one or more clips in, adjust volume/pitch/3D settings, and leave empty safely when unused.
-/// </summary>
+
 [Serializable]
 public class SoundCue
 {
@@ -173,10 +170,7 @@ public struct NamedSoundEntry
     public SoundCue cue;
 }
 
-/// <summary>
-/// Central modular sound bank for kitchen stations, battering, frying ambient loops, and item interactions.
-/// Assign AudioClips on Assets/Resources/KitchenAudioLibrary.asset — no scene wiring required.
-/// </summary>
+
 [CreateAssetMenu(fileName = "KitchenAudioLibrary", menuName = "Game/Food/Kitchen Audio Library")]
 public class KitchenAudioLibrary : ScriptableObject
 {

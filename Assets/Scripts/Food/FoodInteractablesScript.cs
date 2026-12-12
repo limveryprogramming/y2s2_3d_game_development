@@ -462,6 +462,7 @@ public class FoodInteractablesScript : MonoBehaviour
 
         itemsInBowl.Remove(food);
         bowlCollidersByFood.Remove(food);
+        food.SetActive(false);
         Destroy(food);
 
         GameObject newFood = Instantiate(finished.outputFood.prefab, spawnPos, spawnRot, isCarried ? transform : null);

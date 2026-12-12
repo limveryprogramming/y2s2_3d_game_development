@@ -61,6 +61,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
 
     // ---------- state ----------
     public bool HasOrder { get; private set; }
+    public bool WaitingForPickup { get; private set; }
     public bool IsChasing { get; private set; }
     public int CurrentStep { get; private set; }
     public int Anger { get; private set; }
@@ -113,6 +114,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
     private float tipTimer;
     private float reminderTimer;
     private NightManager nightManager;
+    private PlayerCameraPointerScript playerPointer;
 
     // ---------- Unity ----------
 
@@ -127,6 +129,8 @@ public class KeyKeyAnimatronic : AnimatronicBase
         fryers = FindObjectsByType<FryerScript>();
         knives = FindObjectsByType<KnifeScript>();
         nightManager = FindAnyObjectByType<NightManager>();
+        playerPointer = Player != null ? Player.GetComponentInChildren<PlayerCameraPointerScript>(true) : null;
+        if (playerPointer == null) playerPointer = FindAnyObjectByType<PlayerCameraPointerScript>();
         EnsurePlayerTriggerCollider();
 
         if (settings.OrderSteps == null || settings.OrderSteps.Length == 0)
@@ -153,6 +157,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
             fryer.DryFired += HandleDryFired;
             fryer.Rejected += HandleRejected;
         }
+        if (playerPointer != null) playerPointer.FoodPickedUp += HandleFoodPickedUp;
         NightObjective.StageChanged += HandleStageChanged;
     }
 
@@ -176,6 +181,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
             fryer.DryFired -= HandleDryFired;
             fryer.Rejected -= HandleRejected;
         }
+        if (playerPointer != null) playerPointer.FoodPickedUp -= HandleFoodPickedUp;
         NightObjective.StageChanged -= HandleStageChanged;
     }
 
@@ -201,6 +207,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
     protected override void OnReset()
     {
         HasOrder = false;
+        WaitingForPickup = false;
         IsChasing = false;
         CurrentStep = 0;
         Anger = 0;
@@ -308,6 +315,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
     private void MissDeadline()
     {
         HasOrder = false;
+        WaitingForPickup = false;
         CurrentTip = null;
 
         if (!settings.PunishEnabled)
@@ -359,6 +367,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
         if (settings.OnlyDuringCookObjective && NightObjective.Stage != ObjectiveStage.Cook) return;
 
         HasOrder = true;
+        WaitingForPickup = false;
         CurrentStep = 0;
         IdleLeft = IdleSeconds;
         nextOrderTimer = -1f;
@@ -379,13 +388,14 @@ public class KeyKeyAnimatronic : AnimatronicBase
     private void CancelOrder()
     {
         HasOrder = false;
+        WaitingForPickup = false;
         nextOrderTimer = -1f;
         dice.Log("order cancelled");
     }
 
     private void HandleCooked(RecipeData recipe)
     {
-        if (!CanReact()) return;
+        if (!CanReact() || WaitingForPickup || CurrentStep >= settings.OrderSteps.Length) return;
 
         if (recipe == settings.OrderSteps[CurrentStep])
         {
@@ -394,18 +404,43 @@ public class KeyKeyAnimatronic : AnimatronicBase
             CurrentStep++;
             IdleLeft = IdleSeconds;     // progress made: the waiting starts again
 
-            if (CurrentStep >= settings.OrderSteps.Length) CompleteOrder();
-            else GiveTip();     // tell the player the next step
+            if (CurrentStep >= settings.OrderSteps.Length)
+            {
+                if (playerPointer != null && TargetDish != null)
+                {
+                    WaitingForPickup = true;
+                    dice.Log("dish cooked, waiting for player to pick up " + DishName);
+                    GiveTip();
+                }
+                else
+                {
+                    CompleteOrder();
+                }
+            }
+            else
+            {
+                GiveTip();     // tell the player the next step
+            }
             return;
         }
 
         AddAnger("That is not the recipe! I wanted " + settings.OrderSteps[CurrentStep].name + ", not " + recipe.name + ".");
     }
 
+    private void HandleFoodPickedUp(FoodData pickedFood)
+    {
+        if (!CanReact() || !WaitingForPickup) return;
+        if (pickedFood != null && pickedFood == TargetDish)
+        {
+            dice.Log("player picked up " + DishName);
+            CompleteOrder();
+        }
+    }
+
     // the fryer only checks oil and burning: frying the next step moves the order on, anything else is ignored
     private void HandleFryerCooked(RecipeData recipe)
     {
-        if (!CanReact()) return;
+        if (!CanReact() || WaitingForPickup || CurrentStep >= settings.OrderSteps.Length) return;
         if (recipe == settings.OrderSteps[CurrentStep]) HandleCooked(recipe);
     }
 
@@ -413,7 +448,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
     // cuts that are not in the order at all are ignored (they may belong to another task)
     private void HandleCut(RecipeData recipe)
     {
-        if (!CanReact() || recipe == null) return;
+        if (!CanReact() || WaitingForPickup || CurrentStep >= settings.OrderSteps.Length || recipe == null) return;
 
         if (recipe == settings.OrderSteps[CurrentStep])
         {
@@ -429,7 +464,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
     // and not more of it than the recipe asks for
     private void HandleSeasoningAdded(FoodInteractablesScript station, FoodData seasoning)
     {
-        if (!CanReact() || station == null || seasoning == null) return;
+        if (!CanReact() || WaitingForPickup || station == null || seasoning == null) return;
 
         int inBowl = CountOf(station.Seasonings, seasoning);
         for (int i = CurrentStep; i < settings.OrderSteps.Length; i++)
@@ -459,7 +494,15 @@ public class KeyKeyAnimatronic : AnimatronicBase
 
     private void HandleBurnt(RecipeData recipe)
     {
-        if (!CanReact()) return;
+        // Still punish burning food in the fryer/station even after the order is done (until 6 AM / chase)
+        if (!IsActive || HasJumpscared || IsChasing || !dice.CanAct || WaitingForFood) return;
+
+        if (WaitingForPickup && !HasUnburntTargetDishInScene())
+        {
+            WaitingForPickup = false;
+            CurrentStep = 0;
+            IdleLeft = IdleSeconds;
+        }
 
         string foodName = recipe != null && recipe.inputFood != null ? recipe.inputFood.foodName : "food";
         AddAnger("You burnt the " + foodName + "!");
@@ -487,12 +530,31 @@ public class KeyKeyAnimatronic : AnimatronicBase
     {
         if (!CanReact()) return;
 
+        if (WaitingForPickup && !HasUnburntTargetDishInScene())
+        {
+            WaitingForPickup = false;
+            CurrentStep = 0;
+            IdleLeft = IdleSeconds;
+        }
+
         AddAnger("You dropped the " + FoodName(food) + " on the floor! That is ruined!");
+    }
+
+    private bool HasUnburntTargetDishInScene()
+    {
+        FoodData target = TargetDish;
+        if (target == null) return false;
+        foreach (FoodScript fs in FindObjectsByType<FoodScript>(FindObjectsSortMode.None))
+        {
+            if (fs != null && fs.foodData == target && !fs.IsRuined) return true;
+        }
+        return false;
     }
 
     private void CompleteOrder()
     {
         HasOrder = false;
+        WaitingForPickup = false;
         CurrentTip = null;
         dice.Log("order complete, KeyKey is happy");
         PlayVoice(settings.HappyClip);
@@ -515,9 +577,22 @@ public class KeyKeyAnimatronic : AnimatronicBase
     private void GiveTip()
     {
         tipTimer = settings.TipRepeatSeconds;
-        if (!HasOrder || CurrentStep >= settings.OrderSteps.Length) return;
+        if (!HasOrder) return;
 
-        CurrentTip = BuildTip(settings.OrderSteps[CurrentStep]);
+        if (WaitingForPickup)
+        {
+            RecipeData lastStep = settings.OrderSteps[settings.OrderSteps.Length - 1];
+            bool fromFryer = lastStep != null && FryerFor(lastStep) != null;
+            CurrentTip = fromFryer
+                ? "Pick up the " + DishName + " from the fryer before it burns!"
+                : "Pick up the " + DishName + "!";
+        }
+        else
+        {
+            if (CurrentStep >= settings.OrderSteps.Length) return;
+            CurrentTip = BuildTip(settings.OrderSteps[CurrentStep]);
+        }
+
         dice.Log("TIP: " + CurrentTip);
         PlayVoice(settings.TipClip);
         TipGiven?.Invoke(CurrentTip);
@@ -629,6 +704,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
     private void StartChase()
     {
         HasOrder = false;
+        WaitingForPickup = false;
         IsChasing = true;
         CurrentTip = null;
         dice.Log("ANGER FULL! KeyKey is coming for the player.");
@@ -661,12 +737,22 @@ public class KeyKeyAnimatronic : AnimatronicBase
 
     // ---------- helpers ----------
 
+    private FoodData TargetDish
+    {
+        get
+        {
+            if (settings == null || settings.OrderSteps == null || settings.OrderSteps.Length == 0) return null;
+            RecipeData last = settings.OrderSteps[settings.OrderSteps.Length - 1];
+            return last != null ? last.outputFood : null;
+        }
+    }
+
     private string DishName
     {
         get
         {
-            RecipeData last = settings.OrderSteps[settings.OrderSteps.Length - 1];
-            return last != null && last.outputFood != null ? last.outputFood.foodName : "food";
+            FoodData target = TargetDish;
+            return target != null ? target.foodName : "food";
         }
     }
 
