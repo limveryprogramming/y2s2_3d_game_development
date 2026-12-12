@@ -194,7 +194,10 @@ public class MenuIntroCinematic : MonoBehaviour
         // MenuInteractor turns the PlayerController on/off every frame, so it has to stop first
         if (menuInteractor != null) menuInteractor.enabled = !locked;
         if (player != null && locked) player.enabled = false;
-        // when unlocked, MenuInteractor enables the player again (only if no panel is open)
+        // when unlocked, MenuInteractor enables the player again (only if no panel is open);
+        // without one (the Tutorial lot uses the plain Player prefab) the player is enabled here
+        if (player != null && !locked && menuInteractor == null) player.enabled = true;
+        if (!locked && menuInteractor == null) CursorManager.MenuCursorLocked = false;
 
         // MenuInteractor.OnDisable frees the cursor; keep it hidden during the shot
         if (locked) CursorManager.MenuCursorLocked = true;

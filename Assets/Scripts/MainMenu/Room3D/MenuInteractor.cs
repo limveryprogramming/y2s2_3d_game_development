@@ -1,14 +1,18 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 // summary
 // On the player in the 3D menu room.
 // - While MainMenu is "exploring" (no panel open): the player can walk/look and the cursor is locked.
 // - While a panel is open (save slots, settings, pause): the player stops and the cursor is free.
-// - Looking at something clickable shows its name on the HintText ("Clock In", "Tablet"...);
+// - Looking at something usable shows its prompt on the HintText (the door: "Hold Left Click to enter");
 //   left click uses it: the "Player/Interact" action of PlayerInputActions (left mouse button),
 //   the same action the doors and devices use in the game scenes. There is no E key.
+// - Objects with IMenuHold (the door) must be HELD: keep left click down
+//   while looking at them and PlayerUI's HoldRing fills, like the doors in the game scenes.
+//   Letting go or looking away resets the ring. Everything else is a normal click.
 // - The PlayerUI (crosshair + HintText, same prefab as the game scenes) is only shown while exploring.
 public class MenuInteractor : MonoBehaviour
 {
@@ -20,6 +24,8 @@ public class MenuInteractor : MonoBehaviour
     [SerializeField] private TMP_Text promptText;       // PlayerUI > HintText
     [Tooltip("PlayerUI's Canvas: hidden while a panel (tablet, save slots...) or the intro is on screen.")]
     [SerializeField] private Canvas hud;
+    [Tooltip("PlayerUI > HoldRing (radial fill image). Empty = found by name.")]
+    [SerializeField] private Image holdRing;
     [SerializeField, Min(0f)] private float reach = 4f;
     [Tooltip("Log what the look ray hit when a click does not land on a menu word (for finding what blocks it).")]
     [SerializeField] private bool logClicks = true;
@@ -29,8 +35,20 @@ public class MenuInteractor : MonoBehaviour
     private bool wasExploring;
     private InputAction interactAction;
 
+    // hold-to-use state
+    private Object holdTarget;          // the IMenuHold being held (as a Unity object, so a destroyed one reads as null)
+    private float holdTimer;
+    private bool waitForRelease;        // after a hold finished, the button must go up before another one starts
+
     private void Awake()
     {
+        if (holdRing == null && hud != null)
+        {
+            foreach (Image img in hud.GetComponentsInChildren<Image>(true))
+                if (img.name == "HoldRing") { holdRing = img; break; }
+        }
+        SetRing(0f);    // the prefab's ring starts full
+
         if (inputActions != null) interactAction = inputActions.FindAction("Player/Interact", true);
         else Debug.LogError(name + ": Input Actions is not assigned. Assign Assets/Scripts/Player/PlayerInputActions.", this);
     }
@@ -43,6 +61,7 @@ public class MenuInteractor : MonoBehaviour
         if (hud != null) hud.enabled = false;
         SetHovered(null);
         UpdatePrompt(null);
+        ResetHold();
     }
 
     private void Update()
@@ -61,6 +80,7 @@ public class MenuInteractor : MonoBehaviour
         {
             SetHovered(null);
             UpdatePrompt(null);
+            ResetHold();
             return;
         }
 
@@ -68,7 +88,33 @@ public class MenuInteractor : MonoBehaviour
         SetHovered(option);
         UpdatePrompt(option == null && hasHit ? hit.collider.GetComponentInParent<IMenuPrompt>() : null);
 
-        bool pressed = interactAction != null && interactAction.WasPressedThisFrame();
+        if (interactAction == null) return;
+        bool down = interactAction.IsPressed();
+        if (!down) waitForRelease = false;
+
+        // hold-to-use objects (door, car, PLAY sign): fill the ring while the button stays down
+        IMenuClickable lookedAt = hovered == null && hasHit ? hit.collider.GetComponentInParent<IMenuClickable>() : null;
+        if (lookedAt is IMenuHold hold && hold.HoldSeconds > 0f)
+        {
+            if (justEntered || waitForRelease || !down || !ReferenceEquals(holdTarget, lookedAt as Object))
+            {
+                ResetHold();
+                if (down && !justEntered && !waitForRelease) holdTarget = lookedAt as Object;
+                return;
+            }
+
+            holdTimer += Time.deltaTime;
+            SetRing(holdTimer / hold.HoldSeconds);
+            if (holdTimer < hold.HoldSeconds) return;
+
+            ResetHold();
+            waitForRelease = true;
+            lookedAt.OnMenuClick();
+            return;
+        }
+        ResetHold();
+
+        bool pressed = interactAction.WasPressedThisFrame();
         if (justEntered || !pressed) return;
 
         if (logClicks && hovered == null) LogMiss(hasHit, hit);
@@ -156,6 +202,21 @@ public class MenuInteractor : MonoBehaviour
         if (menu == null) Debug.LogError(name + ": MenuInteractor has no MainMenu assigned.", this);
     }
 
+    // ---------- hold ring (shared with nothing else in the menu) ----------
+
+    private void SetRing(float amount)
+    {
+        if (holdRing != null) holdRing.fillAmount = Mathf.Clamp01(amount);
+    }
+
+    private void ResetHold()
+    {
+        if (holdTarget == null && holdTimer == 0f) return;
+        holdTarget = null;
+        holdTimer = 0f;
+        SetRing(0f);
+    }
+
     private void SetHovered(MenuOption option)
     {
         if (hovered == option) return;
@@ -164,7 +225,7 @@ public class MenuInteractor : MonoBehaviour
         if (hovered != null) hovered.Highlighted = true;
     }
 
-    // HintText: the hovered word, else an IMenuPrompt (e.g. "Clock In"), else hidden
+    // HintText: the hovered word, else an IMenuPrompt, else hidden
     private void UpdatePrompt(IMenuPrompt other)
     {
         if (promptText == null) return;

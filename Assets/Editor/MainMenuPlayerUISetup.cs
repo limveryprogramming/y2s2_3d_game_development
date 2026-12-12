@@ -6,18 +6,17 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 // summary
-// Tools > Main Menu > Use Player UI   (run with the MainMenu scene open, then save the scene)
+// Tools > Main Menu > Use Player UI   (run with the Tutorial scene = the 3D lot open, then save the scene)
 //
 // 1. PlayerUI prefab: adds the "ControlsTutorial" panel (top-right: CONTROLS / WASD / Mouse / Left Click /
 //    Hold Left Click) and fills the ControlsTutorial component on the prefab root. Every scene with
 //    PlayerUI gets it. Edit the texts / look in the prefab afterwards; running again keeps your panel.
-// 2. MainMenu scene: puts the same PlayerUI prefab in the parking lot and connects MenuInteractor to it
-//    (HintText = the "Clock In" / "Tablet" prompt, its Canvas = HUD shown only while walking,
-//    PlayerInputActions = left click through Player/Interact).
-//    The old ExplorePanel crosshair / prompt / controls hint are switched off (ExplorePanel itself stays,
-//    MainMenu uses it to know the player is walking). The night clock is hidden in the menu.
+// 2. Tutorial scene: puts the same PlayerUI prefab in the parking lot (crosshair, HintText, HoldRing like every room).
+//    The old ExplorePanel crosshair / prompt / controls hint are switched off. The night clock is hidden in the lot.
+//    The rest of the lot (door, guide, plain Player prefab) is done by Tools > Main Menu > Setup Lot Interactions.
 public static class MainMenuPlayerUISetup
 {
+    public const string LotScene = "Tutorial";      // the 3D parking lot menu
     public const string PrefabPath = "Assets/Prefeb/UI Prefeb/PlayerUI.prefab";
     public const string InputPath = "Assets/Scripts/Player/PlayerInputActions.inputactions";
     private const string PanelName = "ControlsTutorial";
@@ -33,9 +32,9 @@ public static class MainMenuPlayerUISetup
             EditorUtility.DisplayDialog("Use Player UI", "Stop Play mode first.", "OK");
             return;
         }
-        if (EditorSceneManager.GetActiveScene().name != "MainMenu")
+        if (EditorSceneManager.GetActiveScene().name != LotScene)
         {
-            EditorUtility.DisplayDialog("Use Player UI", "Open the MainMenu scene first.", "OK");
+            EditorUtility.DisplayDialog("Use Player UI", "Open the Tutorial scene (the 3D lot) first.", "OK");
             return;
         }
         Setup();
@@ -188,20 +187,6 @@ public static class MainMenuPlayerUISetup
             clock.gameObject.SetActive(false);
         }
 
-        Transform hint = Find(ui.transform, "HintText");
-        Canvas hud = ui.GetComponent<Canvas>();
-
-        MenuInteractor interactor = Object.FindAnyObjectByType<MenuInteractor>(FindObjectsInactive.Include);
-        if (interactor != null)
-        {
-            var so = new SerializedObject(interactor);
-            so.FindProperty("promptText").objectReferenceValue = hint != null ? hint.GetComponent<TMP_Text>() : null;
-            so.FindProperty("hud").objectReferenceValue = hud;
-            so.FindProperty("inputActions").objectReferenceValue = input;
-            so.ApplyModifiedProperties();
-        }
-        else Debug.LogWarning("Use Player UI: no MenuInteractor in the scene (run Tools > Main Menu > Build 3D Menu Room).");
-
         // the old menu-only HUD: PlayerUI replaces it
         MainMenu menu = Object.FindAnyObjectByType<MainMenu>(FindObjectsInactive.Include);
         GameObject explore = menu != null ? new SerializedObject(menu).FindProperty("explorePanel").objectReferenceValue as GameObject : null;
@@ -216,12 +201,7 @@ public static class MainMenuPlayerUISetup
             }
         }
 
-        if (hud != null)
-        {
-            Undo.RecordObject(hud, "Hide HUD");
-            hud.enabled = false;                // MenuInteractor shows it while walking
-        }
-        Debug.Log("Use Player UI: PlayerUI is the HUD of the menu now. Save the scene to keep it.", ui);
+        Debug.Log("Use Player UI: PlayerUI is the HUD of the lot now. Save the scene to keep it.", ui);
     }
 
     private static Transform Find(Transform root, string name)

@@ -25,7 +25,7 @@ using UnityEngine.Rendering;
 // "Post Processing" checkbox must be on to see it.
 public static class MainMenuAtmosphereSetup
 {
-    private const string SceneName = "MainMenu";
+    private const string SceneName = "Tutorial";   // the 3D parking lot menu (was MainMenu)
     internal const string CarName = "Car (placeholder)";
     private const string CarFxName = "Car FX";
     private const string GroundFogName = "Ground Fog";
@@ -92,7 +92,7 @@ public static class MainMenuAtmosphereSetup
         }
         if (EditorSceneManager.GetActiveScene().name != SceneName)
         {
-            EditorUtility.DisplayDialog("Atmosphere", "Open the MainMenu scene first.", "OK");
+            EditorUtility.DisplayDialog("Atmosphere", "Open the Tutorial scene (the 3D lot) first.", "OK");
             return false;
         }
         return true;

@@ -3,16 +3,16 @@ using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 // summary
-// Main menu: Continue / New Game / Load Game / Settings / Quit, plus switching between panels.
-// Hook each button's OnClick to the matching public method below
-// (Tools > Main Menu > Build Menu UI builds the whole menu and connects everything).
+// Main menu: New Game / Continue / Settings / Recipe / Quit, plus switching between panels.
+// Used in two scenes:
+// - Tutorial (the 3D parking lot, first scene): Explore Panel set -> the player only walks (WASD) and holds
+//   left click on the door (MenuDoor) to go to the MainMenu scene. No panels are opened there.
+// - MainMenu (built by Tools > Main Menu > Build MainMenu Scene): no Explore Panel -> the 2D MainPanel.
+// Hook each button's OnClick to the matching public method below.
 //
-// - Continue:  plays the slot saved most recently (hidden when there are no saves)
 // - New Game:  Night 1 in the first empty slot (all slots used -> save slot panel in NewGame mode)
-// - Every night starts in Start Scene (the Hallway, behind the staff door).
-// - Load Game: save slot panel in Load mode    -> the saved night
-// - The staff door in the 3D room (MenuDoor -> OnDoor) opens the tablet's Clock In page:
-//   New Game (OnDoorNewGame) or Continue (OnDoorContinue = save slot panel). Back on the slot panel returns to that page.
+// - Continue:  save slot panel in Load mode (OnLoadGame), greyed out without a save -> the saved night
+// - Every night starts in Start Scene (the Hallway).
 // - After winning a night the game comes back here with GameProgress.HasPendingSave,
 //   so the save slot panel opens in Save mode right away -> then the "NIGHT 2" transition.
 public class MainMenu : MonoBehaviour
@@ -22,16 +22,14 @@ public class MainMenu : MonoBehaviour
     [SerializeField] SaveSlotMenu saveSlotMenu;     // the save slot list
     [SerializeField] GameObject settingsPanel;      // sound settings
     [SerializeField] GameObject quitConfirmPanel;   // "Quit the game?"
+    [SerializeField] GameObject recipePanel;        // recipe page (Back button -> Back())
     [SerializeField] NightTransition nightTransition;
 
     [Header("3D Menu Room (optional)")]
     [Tooltip("Set by Tools > Main Menu > Build 3D Menu Room. When set, the menu starts in the 3D room: " +
-             "the player walks around and picks New Game / Load Game / Continue on the objects. " +
+             "the player walks around and holds left click on the door to go to the MainMenu scene. " +
              "Esc does nothing in the menu.")]
     [SerializeField] GameObject explorePanel;       // crosshair + prompt shown while walking
-    [Tooltip("The tablet panel (TabletMenu), opened from the tablet pick-up next to the car. Set by Tools > Main Menu > Build Tablet.")]
-    [SerializeField] GameObject tabletPanel;
-
     [Header("Buttons")]
     [SerializeField] Button continueButton;         // hidden when there is nothing to continue
     [SerializeField] Button loadButton;             // greyed out when there are no saves
@@ -40,9 +38,6 @@ public class MainMenu : MonoBehaviour
     [Tooltip("Every night starts here: New Game, Continue, Load Game and the next night after winning one.")]
     [FormerlySerializedAs("continueScene")]
     [SerializeField] string startScene = "Hallway";
-
-    // the save slot panel was opened from the door's Clock In page: its Back returns there
-    bool slotsFromDoor;
 
     void Awake()
     {
@@ -57,7 +52,7 @@ public class MainMenu : MonoBehaviour
         if (saveSlotMenu != null)
         {
             saveSlotMenu.PlayRequested += HandleSlotPlay;
-            saveSlotMenu.Closed += HandleSlotsClosed;
+            saveSlotMenu.Closed += ShowMain;
         }
     }
 
@@ -66,7 +61,7 @@ public class MainMenu : MonoBehaviour
         if (saveSlotMenu != null)
         {
             saveSlotMenu.PlayRequested -= HandleSlotPlay;
-            saveSlotMenu.Closed -= HandleSlotsClosed;
+            saveSlotMenu.Closed -= ShowMain;
         }
     }
 
@@ -107,47 +102,6 @@ public class MainMenu : MonoBehaviour
     // All slots used: the slot panel opens so the player picks which save to overwrite (nothing is lost silently).
     public void OnNewGame()
     {
-        slotsFromDoor = false;
-        NewGame();
-    }
-
-    public void OnLoadGame()
-    {
-        slotsFromDoor = false;
-        OpenSlots(SaveSlotMenu.Mode.Load);
-    }
-
-    // ---------- Staff door (MenuDoor) ----------
-
-    // look at the door + left click: the tablet opens on its Clock In page
-    public void OnDoor()
-    {
-        TabletMenu tablet = tabletPanel != null ? tabletPanel.GetComponent<TabletMenu>() : null;
-        if (tablet == null || !tablet.HasClockInPage)
-        {
-            Debug.LogWarning(name + ": the tablet has no Clock In page. Run Tools > Main Menu > Setup Door Clock-In.", this);
-            return;
-        }
-        ShowOnly(tabletPanel);
-        tablet.ShowClockIn();
-    }
-
-    // Clock In page: New Game
-    public void OnDoorNewGame()
-    {
-        slotsFromDoor = true;
-        NewGame();
-    }
-
-    // Clock In page: Continue = pick a saved shift
-    public void OnDoorContinue()
-    {
-        slotsFromDoor = true;
-        OpenSlots(SaveSlotMenu.Mode.Load);
-    }
-
-    void NewGame()
-    {
         for (int slot = 0; slot < SaveSystem.SlotCount; slot++)
         {
             if (SaveSystem.HasSave(slot)) continue;
@@ -158,6 +112,8 @@ public class MainMenu : MonoBehaviour
         OpenSlots(SaveSlotMenu.Mode.NewGame);
     }
 
+    public void OnLoadGame() => OpenSlots(SaveSlotMenu.Mode.Load);
+
     public void OnSettings()
     {
         // without a panel ShowOnly(null) would hide everything and leave a blank screen
@@ -167,11 +123,10 @@ public class MainMenu : MonoBehaviour
 
     public void OnQuit() => ShowOnly(quitConfirmPanel);
 
-    // the tablet pick-up in the 3D room (MenuTabletPickup); TabletMenu's Close comes back with Back()
-    public void OnTablet()
+    public void OnRecipe()
     {
-        if (tabletPanel == null) return;
-        ShowOnly(tabletPanel);
+        if (recipePanel == null) return;
+        ShowOnly(recipePanel);
     }
 
     // "Quit" button inside the confirmation panel.
@@ -199,20 +154,8 @@ public class MainMenu : MonoBehaviour
     // the slot panel wants to play (new game, loaded save, or the next night after saving)
     void HandleSlotPlay() => StartNight();
 
-    // Back on the slot panel: to the door's Clock In page if it was opened from there, else walking
-    void HandleSlotsClosed()
-    {
-        if (slotsFromDoor)
-        {
-            slotsFromDoor = false;
-            OnDoor();
-        }
-        else ShowMain();
-    }
-
     void StartNight()
     {
-        slotsFromDoor = false;
         ShowOnly(null);
         if (nightTransition != null) nightTransition.Play(GameProgress.CurrentNight, startScene);
         else Debug.LogError(name + ": Night Transition is not assigned, cannot start the night.", this);
@@ -249,7 +192,7 @@ public class MainMenu : MonoBehaviour
         SetActive(saveSlotMenu != null ? saveSlotMenu.gameObject : null, target);
         SetActive(settingsPanel, target);
         SetActive(quitConfirmPanel, target);
-        SetActive(tabletPanel, target);
+        SetActive(recipePanel, target);
     }
 
     static void SetActive(GameObject panel, GameObject target)

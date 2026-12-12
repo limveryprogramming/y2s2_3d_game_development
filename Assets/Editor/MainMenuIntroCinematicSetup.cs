@@ -26,7 +26,7 @@ using UnityEngine;
 // Undo: Ctrl+Z right after running it, or just don't save the scene.
 public static class MainMenuIntroCinematicSetup
 {
-    private const string SceneName = "MainMenu";
+    private const string SceneName = "Tutorial";   // the 3D parking lot menu (was MainMenu)
     private const string CameraFbxPath = "Assets/3DModels/Car/car cenematic cam.fbx";
     private const string CarFbxPath = "Assets/3DModels/Car/car cenematic.fbx";
 
@@ -46,7 +46,7 @@ public static class MainMenuIntroCinematicSetup
         }
         if (EditorSceneManager.GetActiveScene().name != SceneName)
         {
-            EditorUtility.DisplayDialog("Car Intro", "Open the MainMenu scene first.", "OK");
+            EditorUtility.DisplayDialog("Car Intro", "Open the Tutorial scene (the 3D lot) first.", "OK");
             return;
         }
 

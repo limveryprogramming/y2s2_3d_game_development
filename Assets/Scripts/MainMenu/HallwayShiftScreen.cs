@@ -80,12 +80,12 @@ public class HallwayShiftScreen : MonoBehaviour
         }
     }
 
-    // coming straight from the main menu (or pressing Play in the Hallway) at the first step
+    // coming straight from a menu (MainMenu, or the clock-in door in the Tutorial lot), or pressing Play in the Hallway
     private static bool IsStartOfNight()
     {
         if (NightObjective.Stage != ObjectiveStage.GoToStoreRoom) return false;
         string from = SceneTravel.FromScene;
-        return string.IsNullOrEmpty(from) || from == "MainMenu";
+        return string.IsNullOrEmpty(from) || from == "MainMenu" || from == "Tutorial";
     }
 
     // ---------- start of the night ----------

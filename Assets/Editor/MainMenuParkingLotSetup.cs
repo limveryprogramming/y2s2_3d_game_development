@@ -34,7 +34,7 @@ using UnityEngine.Rendering;
 // Safe to run again: it removes what it built before. Ctrl+Z undoes it.
 public static class MainMenuParkingLotSetup
 {
-    private const string SceneName = "MainMenu";
+    private const string SceneName = "Tutorial";   // the 3D parking lot menu (was MainMenu)
     private const string PlayerPrefabPath = "Assets/Prefeb/basic setup on each scene/Player.prefab";
     private const string OldPlayerName = "MenuPlayer3D";
     private const string RoomName = "MenuRoom3D";
@@ -208,7 +208,7 @@ public static class MainMenuParkingLotSetup
         }
         if (EditorSceneManager.GetActiveScene().name != SceneName)
         {
-            EditorUtility.DisplayDialog(title, "Open the MainMenu scene first.", "OK");
+            EditorUtility.DisplayDialog(title, "Open the Tutorial scene (the 3D lot) first.", "OK");
             return false;
         }
         return true;

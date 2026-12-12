@@ -881,8 +881,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Night 67
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 2f2e9d2b68cb5f54d91f8f8766b4f4a1, type: 2}
+  m_sharedMaterial: {fileID: -3094922214457852301, guid: 2f2e9d2b68cb5f54d91f8f8766b4f4a1, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -1842,6 +1842,8 @@ MonoBehaviour:
   nightManager: {fileID: 0}
   exitDoor: {fileID: 0}
   exitScene: Hallway
+  keyKey: {fileID: 0}
+  freezerFoods: []
   showDebugLog: 1
 --- !u!114 &7200000044
 MonoBehaviour:
@@ -2280,8 +2282,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: 
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 2f2e9d2b68cb5f54d91f8f8766b4f4a1, type: 2}
+  m_sharedMaterial: {fileID: -3094922214457852301, guid: 2f2e9d2b68cb5f54d91f8f8766b4f4a1, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -2363,10 +2365,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KeyKeyOrderUI
   keyKey: {fileID: 2112174337}
-  doneColor: {r: 0.55, g: 1, b: 0.55, a: 1}
-  angerColor: {r: 1, g: 0.35, b: 0.3, a: 1}
-  tipColor: {r: 1, g: 0.85, b: 0.4, a: 1}
-  complaintSeconds: 3
+  speakerName: KeyKey
+  speakerColor: {r: 1, g: 0.85, b: 0.4, a: 1}
+  voice: {fileID: 0}
+  volume: 0.8
+  talkClip: {fileID: 0}
+  angryClip: {fileID: 0}
+  happyClip: {fileID: 0}
+  furiousClip: {fileID: 0}
+  babblePitch: 150
 --- !u!1 &323360511158176568
 GameObject:
   m_ObjectHideFlags: 0
