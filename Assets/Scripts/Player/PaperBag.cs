@@ -16,7 +16,7 @@ using UnityEngine;
 // so the bag can be carried to another scene (see HeldFoodCarrier).
 public class PaperBag : MonoBehaviour
 {
-    [SerializeField] private int capacity = 8;
+    [SerializeField] private int capacity = 5;
 
     [Tooltip("Foods allowed in the bag. Empty = any food that is not a seasoning.")]
     [SerializeField] private FoodData[] allowedFoods;

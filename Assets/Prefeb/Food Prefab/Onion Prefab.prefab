@@ -52,9 +52,29 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -3962707114815404211, guid: fb7e079b5e7559346adc12eda49e7a2a, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: fb7e079b5e7559346adc12eda49e7a2a, type: 3}
       propertyPath: m_Name
       value: onion
+      objectReference: {fileID: 0}
+    - target: {fileID: 2008311307277890144, guid: fb7e079b5e7559346adc12eda49e7a2a, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.6
+      objectReference: {fileID: 0}
+    - target: {fileID: 2008311307277890144, guid: fb7e079b5e7559346adc12eda49e7a2a, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.6
+      objectReference: {fileID: 0}
+    - target: {fileID: 2008311307277890144, guid: fb7e079b5e7559346adc12eda49e7a2a, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.6
+      objectReference: {fileID: 0}
+    - target: {fileID: 2008311307277890144, guid: fb7e079b5e7559346adc12eda49e7a2a, type: 3}
+      propertyPath: m_ConstrainProportionsScale
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -103,6 +123,18 @@ PrefabInstance:
       value: Onion Prefab
       objectReference: {fileID: 0}
     - target: {fileID: 5357645640045303542, guid: 4e4b0ffa7097591418f41383ff3cd88a, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5357645640045303542, guid: 4e4b0ffa7097591418f41383ff3cd88a, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5357645640045303542, guid: 4e4b0ffa7097591418f41383ff3cd88a, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5357645640045303542, guid: 4e4b0ffa7097591418f41383ff3cd88a, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
       objectReference: {fileID: 0}
@@ -141,6 +173,10 @@ PrefabInstance:
     - target: {fileID: 5357645640045303542, guid: 4e4b0ffa7097591418f41383ff3cd88a, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5357645640045303542, guid: 4e4b0ffa7097591418f41383ff3cd88a, type: 3}
+      propertyPath: m_ConstrainProportionsScale
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents:
     - {fileID: 1134257214331023946, guid: 4e4b0ffa7097591418f41383ff3cd88a, type: 3}

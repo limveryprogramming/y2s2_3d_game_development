@@ -155,7 +155,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b658bb4213f30df4689068eb356a0579, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PaperBag
-  capacity: 8
+  capacity: 5
   allowedFoods: []
   fillVisuals: []
   takeOutPoint: {fileID: 0}

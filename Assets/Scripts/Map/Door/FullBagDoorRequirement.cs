@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // summary
-// The door only opens when the player is HOLDING a full paper bag.
+// The door only opens when the player is HOLDING a full paper bag (5 chicken, Paper Bag Prefab > Capacity).
 // Put it on the FreezerRoom exit door, next to SceneDoor.
 // The player must hold the bag because only the held item is carried to the next scene (HeldFoodCarrier).
 [RequireComponent(typeof(SceneDoor))]
@@ -23,15 +23,20 @@ public class FullBagDoorRequirement : MonoBehaviour, ISceneDoorRequirement
             if (held != null)
             {
                 sceneBag = held;
-                return held.IsFull ? null : FillText(held);
+                return Done(held) ? null : FillText(held);
             }
 
             // not holding it: still show how full the bag lying in the room is
             if (sceneBag == null) sceneBag = FindAnyObjectByType<PaperBag>();
             if (sceneBag == null) return carryReason;
 
-            return sceneBag.IsFull ? carryReason : FillText(sceneBag);
+            return Done(sceneBag) ? carryReason : FillText(sceneBag);
         }
+    }
+
+    private static bool Done(PaperBag bag)
+    {
+        return bag.IsFull || FoodRack.AllTaken();
     }
 
     // "Fill the paper bag first (5/8) - still need Onion and Banana"
