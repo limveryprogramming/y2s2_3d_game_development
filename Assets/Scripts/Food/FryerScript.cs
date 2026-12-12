@@ -354,6 +354,7 @@ public class FryerScript : MonoBehaviour
         foodInOil.Remove(slot.foodObj);
         oilCollidersByFood.Remove(slot.foodObj);
         cookingItems.RemoveAt(index);
+        slot.foodObj.SetActive(false);
         Destroy(slot.foodObj);
 
         GameObject cookedFood = Instantiate(slot.recipe.outputFood.prefab, spawnPos, spawnRot);
