@@ -1,0 +1,133 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c405b7ec955c4e8b855cff5b66439766, type: 3}
+  m_Name: GameAudioLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::GameAudioLibrary
+  doorOpen: {fileID: 8300000, guid: 0cd239f3c09346dcbcf1b3c84e9ea004, type: 3}
+  doorLocked: {fileID: 8300000, guid: 362ccf1207514c63855ce31ef916595c, type: 3}
+  doorCreak: {fileID: 8300000, guid: 982f0dfd5a9426b4c81a3438ea565e73, type: 3}
+  doorKnock: {fileID: 8300000, guid: ace9be5f0845450e815d1c96fabe4a00, type: 3}
+  menuEnterDoor: {fileID: 8300000, guid: 69a1976680534025af22d2935b3430ca, type: 3}
+  doorVolume: 0.9
+  footstep: {fileID: 8300000, guid: 7ad4d1709dcf40c5af266e8a7db12d3f, type: 3}
+  footstepInterval: 0.5
+  footstepVolume: 0.45
+  animatronicMove: {fileID: 8300000, guid: 8e3568a1e99b4d0f9d9c6100b80d5791, type: 3}
+  sheepyRetreatLaugh: {fileID: 8300000, guid: b3010cd8b9e14772912e255185d08af4, type: 3}
+  sheepyJumpscare: {fileID: 8300000, guid: aacd3217f5d849788e1467ea0abba7ad, type: 3}
+  bearlyJumpscare: {fileID: 8300000, guid: 1538bb92d07740138acb2c3ab5442d37, type: 3}
+  animatronicVolume: 1
+  jumpscareVolume: 1
+  leverPull: {fileID: 8300000, guid: 82d31345802f495abd65c7c0046bae5c, type: 3}
+  electricHum: {fileID: 8300000, guid: b5b478f621ed4abb8c58bbb558d5dbd5, type: 3}
+  powerOn: {fileID: 8300000, guid: 0341232afca1413d9ff6f0df5412065c, type: 3}
+  powerOff: {fileID: 8300000, guid: 0e48d9ad5dc841c88d61d8e5e2689043, type: 3}
+  sparks:
+  - {fileID: 8300000, guid: 7ae92e25d7994ddd8e4e53ebbbe5126b, type: 3}
+  - {fileID: 8300000, guid: c0631c3642c74f20a7d39c642b6d2bd4, type: 3}
+  electricVolume: 0.8
+  lightsOff: {fileID: 8300000, guid: 0e48d9ad5dc841c88d61d8e5e2689043, type: 3}
+  lightsOn: {fileID: 8300000, guid: 4c2ca5bd00b943d2873e3a5e22560361, type: 3}
+  blackoutSting: {fileID: 8300000, guid: ce261fed95244fb8b16e9022c8141579, type: 3}
+  lightsVolume: 0.9
+  rain: {fileID: 8300000, guid: d1d6d64457c24f7bb965bc72bc9a78f7, type: 3}
+  roomMusic: {fileID: 8300000, guid: 3f26d48a277145e2b14cb089d8f34a96, type: 3}
+  roomMusicScenes:
+  - Hallway
+  - Kitchen
+  - StoreRoom
+  - FreezerRoom
+  sceneLoops:
+  - scene: FreezerRoom
+    clip: {fileID: 8300000, guid: c2899901d9f541c89bab8b75d96afa40, type: 3}
+    volume: 0.5
+  clockOutBell: {fileID: 8300000, guid: f16dbb8fc2274e21803f29cf68a3418e, type: 3}
+  introCar: {fileID: 8300000, guid: b82a332e824a4cf4b1c96727e8a45c87, type: 3}
+  introCarVolume: 0.8
+  keyKeyDishes:
+  - dish: {fileID: 11400000, guid: d906c29ef6109b64382c3c7743f69b76, type: 2}
+    order: {fileID: 0}
+    complete: {fileID: 8300000, guid: d6122aa86f7dca5438b04be13869253d, type: 3}
+  - dish: {fileID: 11400000, guid: f6a4ca377b7f5624b9e7c493d94e4ef2, type: 2}
+    order: {fileID: 0}
+    complete: {fileID: 8300000, guid: 867a6de59dc58b04ab584bf7b44998d5, type: 3}
+  - dish: {fileID: 11400000, guid: 1ade6d15588f04045a89ce56e01eee07, type: 2}
+    order: {fileID: 0}
+    complete: {fileID: 8300000, guid: 557ba2ef59cd4bd4ca243fe9278cd956, type: 3}
+  - dish: {fileID: 11400000, guid: 2ae8c2c7f3f15de4d82a9b66aa3ef1b7, type: 2}
+    order: {fileID: 0}
+    complete: {fileID: 8300000, guid: 22d7542f823417245b37a29f2a8b415a, type: 3}
+  - dish: {fileID: 11400000, guid: 6a98b1684a8a0ce45a8d9cae2d1c77b1, type: 2}
+    order: {fileID: 0}
+    complete: {fileID: 8300000, guid: 22d7542f823417245b37a29f2a8b415a, type: 3}
+  keyKeyGoodNext: {fileID: 8300000, guid: f0eddef3dcd0cb84784f4280439a020a, type: 3}
+  keyKeyDishServedSame: {fileID: 0}
+  keyKeyDishServedNext: {fileID: 0}
+  keyKeyChased: {fileID: 0}
+  nightLines:
+  - night: 1
+    trigger: 0
+    scene: 
+    speaker: Boss
+    speakerColor: {r: 0.6, g: 0.85, b: 1, a: 1}
+    subtitle: 
+    clip: {fileID: 8300000, guid: 19834e8a23ccf7c46977b6e915b0249a, type: 3}
+  - night: 2
+    trigger: 0
+    scene: 
+    speaker: Boss
+    speakerColor: {r: 0.6, g: 0.85, b: 1, a: 1}
+    subtitle: 
+    clip: {fileID: 8300000, guid: fc5a6e2e87c4b0d4d8b4e3d56abe2f21, type: 3}
+  - night: 2
+    trigger: 1
+    scene: FreezerRoom
+    speaker: You
+    speakerColor: {r: 1, g: 1, b: 1, a: 1}
+    subtitle: 
+    clip: {fileID: 8300000, guid: 928c9cc7d4201b64a8978a211a2d003a, type: 3}
+  - night: 3
+    trigger: 0
+    scene: 
+    speaker: Boss
+    speakerColor: {r: 0.6, g: 0.85, b: 1, a: 1}
+    subtitle: 
+    clip: {fileID: 8300000, guid: dd75f8c5b260fba4d82c5509c60a3648, type: 3}
+  - night: 3
+    trigger: 2
+    scene: StoreRoom
+    speaker: You
+    speakerColor: {r: 1, g: 1, b: 1, a: 1}
+    subtitle: 
+    clip: {fileID: 8300000, guid: a43b28fffb07e264f893eea6c1eb1878, type: 3}
+  - night: 4
+    trigger: 0
+    scene: 
+    speaker: Boss
+    speakerColor: {r: 0.6, g: 0.85, b: 1, a: 1}
+    subtitle: 
+    clip: {fileID: 8300000, guid: 7827e2a4afe1a9146832a123e1e3e12a, type: 3}
+  - night: 4
+    trigger: 2
+    scene: Kitchen
+    speaker: You
+    speakerColor: {r: 1, g: 1, b: 1, a: 1}
+    subtitle: 
+    clip: {fileID: 8300000, guid: 99ff8d2bdbe2857479606e38171ea0f2, type: 3}
+  - night: 5
+    trigger: 0
+    scene: 
+    speaker: Boss
+    speakerColor: {r: 0.6, g: 0.85, b: 1, a: 1}
+    subtitle: 
+    clip: {fileID: 8300000, guid: 2d3675cb011f7bc4aa2d7b83ab126bad, type: 3}
+  dialogueVolume: 1

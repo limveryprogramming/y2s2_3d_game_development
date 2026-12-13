@@ -125,6 +125,7 @@ public class HallwayShiftScreen : MonoBehaviour
         SetPlayerFrozen(false);
         IsShowing = false;
         ShiftStarted?.Invoke();
+        NightDialogue.Trigger(GameAudioLibrary.NightTrigger.ShiftStart);   // the Boss's call for tonight
     }
 
     // ---------- end of the night ----------
@@ -148,6 +149,7 @@ public class HallwayShiftScreen : MonoBehaviour
         IsShowing = true;
         SetText(clockOutFormat);
         SetPlayerFrozen(true);
+        if (GameSfx.Lib != null) GameSfx.Play2D(GameSfx.Lib.clockOutBell);
 
         yield return Fade(0f, 1f);
         yield return new WaitForSecondsRealtime(holdSeconds);

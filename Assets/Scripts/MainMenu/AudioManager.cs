@@ -128,6 +128,12 @@ public class AudioManager : MonoBehaviour
         bgmSource.Play();
     }
 
+    // back to the menu music (GameSfx calls this when the MainMenu loads after a night)
+    public void PlayDefaultBgm()
+    {
+        PlayBgm(defaultBgm);
+    }
+
     public void PlaySfx(AudioClip clip)
     {
         // fall back to the default click sound if no clip is given

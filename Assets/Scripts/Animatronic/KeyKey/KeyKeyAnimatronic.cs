@@ -120,6 +120,24 @@ public class KeyKeyAnimatronic : AnimatronicBase
         }
     }
 
+    // the one dish tonight's order is made of (e.g. 1 or 2 Fried Banana), null when it mixes different dishes.
+    // KeyKeyDialogue uses it to pick a recorded line that names the dish.
+    public FoodData SingleDishFood
+    {
+        get
+        {
+            FoodData only = null;
+            foreach (NightMenu.Dish d in Dishes)
+            {
+                FoodData food = NightMenu.FinalFood(d);
+                if (food == null) return null;
+                if (only == null) only = food;
+                else if (only != food) return null;
+            }
+            return only;
+        }
+    }
+
     // tonight's dishes (read again for every order, so a night set later, e.g. a test night, is used)
     private NightMenu.Dish[] dishes = Array.Empty<NightMenu.Dish>();
     private NightMenu.Dish[] Dishes

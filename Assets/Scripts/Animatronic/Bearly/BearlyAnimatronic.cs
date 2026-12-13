@@ -67,6 +67,8 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
     protected override void OnApproachStarted()
     {
         SetRunning(true);
+        GameAudioLibrary lib = GameSfx.Lib;
+        if (lib != null) GameSfx.PlayAt(lib.animatronicMove, transform.position, lib.animatronicVolume, 2f, 25f);
     }
 
     // the door check happens at the check point (falls back to the attack point)
@@ -83,7 +85,8 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
         standingAtDoor = true;
         SetRunning(true);
 
-        if (door != null) door.BeginPush(settings.HoldToDefendSeconds);
+        if (door != null) door.BeginPush(settings.HoldToDefendSeconds);   // AnimatronicDoorAudio knocks
+        NightDialogue.Trigger(GameAudioLibrary.NightTrigger.BearlyAtDoor);
         Dice.Log("at the check point, checking the door. Hold it closed for " + settings.HoldToDefendSeconds + "s!");
     }
 

@@ -214,7 +214,19 @@ public abstract class AnimatronicBase : MonoBehaviour
         }
         else Debug.Log("[" + name + "] jumpscare (no Jumpscare Camera in its profile, the view stays as it is)", this);
 
+        PlayJumpscareSound();
         Jumpscared?.Invoke();
+    }
+
+    // Sheepy / Bearly scream from GameAudioLibrary (2D, loud). KeyKey plays his own (KeyKeySettings > Jumpscare Clip).
+    private void PlayJumpscareSound()
+    {
+        GameAudioLibrary lib = GameSfx.Lib;
+        if (lib == null) return;
+        AudioClip clip = null;
+        if (Id == AnimatronicId.Sheepy) clip = lib.sheepyJumpscare;
+        else if (Id == AnimatronicId.Bearly) clip = lib.bearlyJumpscare;
+        GameSfx.Play2D(clip, lib.jumpscareVolume);
     }
 
     // Testing: right-click the component header in Play mode -> Test Jumpscare / Test Reset

@@ -197,8 +197,20 @@ public class MenuIntroCinematic : MonoBehaviour
         Debug.Log("[MenuIntro] intro playing (" + (Duration / Mathf.Max(0.01f, playbackSpeed)).ToString("F1") + "s"
             + (cameraClip == null || cameraNode == null ? ", no clip: camera stays still" : "") + ")", this);
 
+        // the car driving in (GameAudioLibrary > Intro Car), cut off when the intro is skipped
+        AudioSource carSound = null;
+        GameAudioLibrary lib = GameSfx.Lib;
+        if (lib != null && lib.introCar != null)
+        {
+            carSound = GameSfx.MakeLoop(gameObject, lib.introCar, lib.introCarVolume, false);
+            carSound.loop = false;
+            carSound.Play();
+        }
+
         while (!skipRequested && clipTime < Duration)
             yield return null;
+
+        if (carSound != null && skipRequested) carSound.Stop();
 
         CinemachineBrain brain = FindBrain();
 

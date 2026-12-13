@@ -157,6 +157,7 @@ public class MainMenu : MonoBehaviour
     void StartNight()
     {
         ShowOnly(null);
+        if (GameSfx.Lib != null) GameSfx.Play2D(GameSfx.Lib.menuEnterDoor, GameSfx.Lib.doorVolume);
         if (nightTransition != null) nightTransition.Play(GameProgress.CurrentNight, startScene);
         else Debug.LogError(name + ": Night Transition is not assigned, cannot start the night.", this);
     }
