@@ -1,13 +1,16 @@
 using UnityEngine;
 
 // summary
-// KeyKey's order, anger, deadline and chase numbers + its voice clips.
+// KeyKey's order, anger, deadline and attack (chase) numbers + its voice clips.
 // The AudioSource that plays the clips is a scene object and stays on KeyKeyAnimatronic.
 [CreateAssetMenu(fileName = "KeyKeySettings", menuName = "Game/Animatronic/KeyKey Settings")]
 public class KeyKeySettings : ScriptableObject
 {
     [Header("Order")]
-    [Tooltip("The recipe steps the player must cook, in this order. The last step is the dish KeyKey wants.")]
+    [Tooltip("What KeyKey orders on every night (Assets/Settings/Game/NightMenu). Empty = Order Steps below on every night.")]
+    [SerializeField] private NightMenu nightMenu;
+
+    [Tooltip("Fallback when Night Menu is empty: the recipe steps the player must cook, in this order. The last step is the dish KeyKey wants.")]
     [SerializeField] private RecipeData[] orderSteps;
 
     [Tooltip("Ticked = KeyKey only orders during the Cook objective. Unticked = orders as soon as it is activated.")]
@@ -18,14 +21,13 @@ public class KeyKeySettings : ScriptableObject
     [Min(0f)] [SerializeField] private float nextOrderDelay = 10f;
 
     [Header("Before the order")]
-    [Tooltip("What KeyKey says while the food is not fetched yet (before the Cook objective). Repeated every Tip Repeat Seconds.")]
-    [TextArea] [SerializeField] private string fetchFoodReminder = "Where is my chicken? Go to the Freezer Room and bring it here first!";
+    [Tooltip("What KeyKey says while the food is not fetched yet (before the Cook objective). Repeated every Tip Repeat Seconds.\n" +
+             "{food} is replaced with that night's raw food, e.g. \"Raw Chicken Drumstick and Onion\".")]
+    [TextArea] [SerializeField] private string fetchFoodReminder = "Where is my {food}? Go to the Freezer Room and bring it here first!";
 
     [Header("Tips")]
     [Tooltip("Repeat the tip for the current step every X seconds (0 = only when the step changes).")]
     [Min(0f)] [SerializeField] private float tipRepeatSeconds = 20f;
-    [Tooltip("How fast KeyKey turns to face the player while it is calm.")]
-    [Min(0f)] [SerializeField] private float facePlayerSpeed = 3f;
 
     [Header("Punish")]
     [Tooltip("Unticked = mistakes, waiting too long and the 6 AM deadline only write a Debug.Log.")]
@@ -41,14 +43,20 @@ public class KeyKeySettings : ScriptableObject
     [Min(0f)] [SerializeField] private float minIdleSeconds = 30f;
 
     [Header("Deadline (6 AM)")]
-    [Tooltip("Real seconds before 6 AM at which an unfinished order makes KeyKey walk to the player and jumpscare. Must be > 0.")]
+    [Tooltip("Real seconds before 6 AM at which an unfinished order makes KeyKey run at the player and jumpscare. Must be > 0.")]
     [Min(0.1f)] [SerializeField] private float deadlineSecondsBefore6AM = 1f;
 
-    [Header("Chase (anger is full)")]
-    [Min(0f)] [SerializeField] private float chaseSpeed = 4.5f;
-    [Tooltip("KeyKey jumpscares when it gets this close to the player (ignores height).")]
-    [Min(0f)] [SerializeField] private float catchDistance = 1.5f;
-    [Min(0.02f)] [SerializeField] private float repathInterval = 0.2f;
+    [Header("Attack (anger is full)")]
+    [Tooltip("How fast KeyKey walks at the player once its anger is full (NavMeshAgent speed).")]
+    [Min(0f)] [SerializeField] private float chaseSpeed = 7f;
+    [Tooltip("Speed of the walk animation while chasing. 1 = as animated, 2 = twice as fast.")]
+    [Min(0f)] [SerializeField] private float chaseAnimSpeed = 2f;
+    [Tooltip("How often the path to the player is refreshed while chasing (seconds).")]
+    [Min(0.02f)] [SerializeField] private float chaseRepathInterval = 0.1f;
+    [Tooltip("KeyKey jumpscares right away once it is this close to the player (metres, flat).\n" +
+             "If the profile has an animated jumpscare camera clip, the distance where that camera's first frame\n" +
+             "meets the player's eyes is used instead, so KeyKey does not slide onto the player.")]
+    [Min(0.3f)] [SerializeField] private float jumpscareDistance = 1.2f;
 
     [Header("Feedback")]
     [SerializeField] private Color calmColor = Color.white;
@@ -61,12 +69,23 @@ public class KeyKeySettings : ScriptableObject
     [SerializeField] private Vector2 pitchRange = new Vector2(0.9f, 1.1f);
 
     public RecipeData[] OrderSteps { get { return orderSteps; } }
+
+    // The dishes KeyKey orders on this night (night starts at 1): the Night Menu, or Order Steps as one dish
+    public NightMenu.Dish[] DishesForNight(int night)
+    {
+        if (nightMenu != null)
+        {
+            NightMenu.Dish[] dishes = nightMenu.DishesFor(night);
+            if (dishes.Length > 0) return dishes;
+        }
+        if (orderSteps == null || orderSteps.Length == 0) return System.Array.Empty<NightMenu.Dish>();
+        return new[] { new NightMenu.Dish { steps = orderSteps } };
+    }
     public bool OnlyDuringCookObjective { get { return onlyDuringCookObjective; } }
     public bool RepeatOrders { get { return repeatOrders; } }
     public float NextOrderDelay { get { return nextOrderDelay; } }
     public string FetchFoodReminder { get { return fetchFoodReminder; } }
     public float TipRepeatSeconds { get { return tipRepeatSeconds; } }
-    public float FacePlayerSpeed { get { return facePlayerSpeed; } }
     public bool PunishEnabled { get { return punishEnabled; } }
     public int MaxAnger { get { return maxAnger; } }
     public float AngerCooldown { get { return angerCooldown; } }
@@ -74,8 +93,9 @@ public class KeyKeySettings : ScriptableObject
     public float MinIdleSeconds { get { return minIdleSeconds; } }
     public float DeadlineSecondsBefore6AM { get { return deadlineSecondsBefore6AM; } }
     public float ChaseSpeed { get { return chaseSpeed; } }
-    public float CatchDistance { get { return catchDistance; } }
-    public float RepathInterval { get { return repathInterval; } }
+    public float ChaseAnimSpeed { get { return chaseAnimSpeed; } }
+    public float ChaseRepathInterval { get { return chaseRepathInterval; } }
+    public float JumpscareDistance { get { return jumpscareDistance; } }
     public Color CalmColor { get { return calmColor; } }
     public Color AngryColor { get { return angryColor; } }
     public AudioClip TipClip { get { return tipClip; } }

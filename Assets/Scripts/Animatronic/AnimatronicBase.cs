@@ -269,6 +269,28 @@ public abstract class AnimatronicBase : MonoBehaviour
         transform.position += slide;
     }
 
+    // How far from the player (flat) the animatronic has to stand so the jumpscare camera's first frame
+    // is already at the player's eyes: jumpscaring at this distance means SnapToPlayerView barely moves it.
+    // -1 = no animated camera clip to measure (or no snap), use your own distance.
+    private float standDistance = float.NaN;    // NaN = not measured yet
+
+    protected float JumpscareStandDistance()
+    {
+        if (!float.IsNaN(standDistance)) return standDistance;
+        standDistance = -1f;
+
+        if (jumpscareCamera == null || jumpscareCamera.AnimatedCamera == null) return standDistance;
+        JumpscareCameraSettings cam = profile.JumpscareCamera;
+        if (!cam.SnapToPlayerView || cam.AnimatedCameraClip == null) return standDistance;
+
+        jumpscareCamera.SampleCameraClip(0f);   // pose the camera node at its first frame
+        Vector3 offset = jumpscareCamera.AnimatedViewPosition - transform.position;
+        offset.y = 0f;
+        standDistance = offset.magnitude;
+        Debug.Log("[" + name + "] jumpscare stand distance = " + standDistance.ToString("0.00") + "m", this);
+        return standDistance;
+    }
+
     // Runs when this character touches or collides with the player
     private void OnTriggerEnter(Collider other)
     {

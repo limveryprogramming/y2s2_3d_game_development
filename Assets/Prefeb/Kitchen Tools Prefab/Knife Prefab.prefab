@@ -159,6 +159,8 @@ MonoBehaviour:
   cutRecipes:
   - {fileID: 11400000, guid: 87e6c9f8c8476674fba0dcffe0b4ba10, type: 2}
   - {fileID: 11400000, guid: 73f5c5c60601d734a89c0d807116a498, type: 2}
+  - {fileID: 11400000, guid: 776bda59463024f48904c86328498b73, type: 2}
+  - {fileID: 11400000, guid: d44f9f8751b011040be2fe220349174b, type: 2}
   sliceSpacing: 0.25
 --- !u!114 &7153239487372694623
 MonoBehaviour:

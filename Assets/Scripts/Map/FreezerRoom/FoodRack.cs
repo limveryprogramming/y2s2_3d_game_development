@@ -1,9 +1,14 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // summary
 // A rack in the FreezerRoom that holds food (raw chicken) for the player to take.
 // Put it on the rack. Make one empty child per shelf spot and drag them into Slots,
 // then drag the food prefab (e.g. Raw Chicken Wing Prefab) into Food Prefab.
+//
+// - The FreezerRoom only has chicken: every slot gets Food Prefab, nothing else (no Night Menu food).
+// - GetFood is finished once the paper bag is full (5 chicken, ObjectiveOnBagFilled),
+//   the Kitchen shows its chicken only after that (KitchenManager > Freezer Foods).
 //
 // - When the scene starts every empty slot gets one Food Prefab, parented to the slot and kinematic
 //   so it stays on the shelf until the player takes it (picks it up or stores it in the paper bag).
@@ -18,18 +23,129 @@ public class FoodRack : MonoBehaviour
     [Tooltip("Empty child transforms where each food sits on the shelf.")]
     [SerializeField] private Transform[] slots;
 
+    // racks in the loaded scenes (the paper bag asks them what must go in)
+    private static readonly List<FoodRack> active = new List<FoodRack>();
+
+    // what tonight needs from this rack, one entry per dish (2 chicken dishes = chicken twice)
+    private readonly List<FoodData> needed = new List<FoodData>();
+
+    // the food put on each shelf spot (same index as placedSlots), to know what the player already took
+    private readonly List<GameObject> placed = new List<GameObject>();
+    private readonly List<Transform> placedSlots = new List<Transform>();
+
+    // true once every rack has filled its slots (Start ran)
+    private bool filled;
+
+    // ---------- "did the player take everything?" (all racks in the loaded scenes) ----------
+
+    // food placed on all racks tonight
+    public static int TotalFood()
+    {
+        int total = 0;
+        foreach (FoodRack rack in active) total += rack.placed.Count;
+        return total;
+    }
+
+    // food still lying on the racks (not picked up, not stored in the bag)
+    public static int FoodLeft()
+    {
+        int left = 0;
+        foreach (FoodRack rack in active) left += rack.CountLeft();
+        return left;
+    }
+
+    // true when there are racks with food and the player took every piece of it
+    public static bool AllTaken()
+    {
+        if (active.Count == 0) return false;
+        foreach (FoodRack rack in active) if (!rack.filled) return false;
+        return TotalFood() > 0 && FoodLeft() == 0;
+    }
+
+    public static bool AnyRack { get { return active.Count > 0; } }
+
+    // A piece is taken once it is destroyed (stored in the bag) or no longer sits under its slot (picked up).
+    // Note: Destroy() is applied at the end of the frame, so a piece stored this frame counts from the next frame.
+    private int CountLeft()
+    {
+        int left = 0;
+        for (int i = 0; i < placed.Count; i++)
+        {
+            if (placed[i] != null && placed[i].transform.parent == placedSlots[i]) left++;
+        }
+        return left;
+    }
+
+    // What the paper bag must hold tonight (repeats = that many). Racks share one menu, so the
+    // biggest count of each food over all racks is used, not the sum.
+    public static List<FoodData> RequiredFoods()
+    {
+        List<FoodData> result = new List<FoodData>();
+        foreach (FoodRack rack in active)
+        {
+            foreach (FoodData f in rack.needed)
+            {
+                if (f == null) continue;
+                int want = rack.needed.FindAll(x => x == f).Count;
+                int have = result.FindAll(x => x == f).Count;
+                for (int i = have; i < want; i++) result.Add(f);
+            }
+        }
+        return result;
+    }
+
+    private void OnEnable()
+    {
+        if (!active.Contains(this)) active.Add(this);
+    }
+
+    private void OnDisable()
+    {
+        active.Remove(this);
+    }
+
     private void Start()
     {
-        if (foodPrefab == null || !foodPrefab.TryGetComponent<FoodScript>(out _))
+        List<GameObject> prefabs = TonightsPrefabs();
+        if (prefabs.Count == 0)
         {
             Debug.LogWarning(name + ": FoodRack needs a Food Prefab with a FoodScript, nothing was placed.", this);
+            filled = true;
             return;
         }
 
+        foreach (GameObject p in prefabs) needed.Add(p.GetComponent<FoodScript>().foodData);
+
+        int next = 0;
         foreach (Transform slot in slots)
         {
-            if (slot != null && slot.childCount == 0) Fill(slot);
+            if (slot == null) continue;
+
+            // food placed by hand under the slot also has to be taken
+            if (slot.childCount > 0)
+            {
+                Remember(slot.GetChild(0).gameObject, slot);
+                continue;
+            }
+
+            Remember(Fill(slot, prefabs[next % prefabs.Count]), slot);
+            next++;
         }
+        filled = true;
+    }
+
+    private void Remember(GameObject item, Transform slot)
+    {
+        placed.Add(item);
+        placedSlots.Add(slot);
+    }
+
+    // The FreezerRoom only holds chicken: always Food Prefab
+    private List<GameObject> TonightsPrefabs()
+    {
+        List<GameObject> result = new List<GameObject>();
+        if (foodPrefab != null && foodPrefab.TryGetComponent<FoodScript>(out _)) result.Add(foodPrefab);
+        return result;
     }
 
     // Right-click the FoodRack component > Collect Slots From Children:
@@ -106,9 +222,9 @@ public class FoodRack : MonoBehaviour
     }
 #endif
 
-    private void Fill(Transform slot)
+    private GameObject Fill(Transform slot, GameObject prefab)
     {
-        GameObject item = Instantiate(foodPrefab, slot);
+        GameObject item = Instantiate(prefab, slot);
         item.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
         if (item.TryGetComponent(out Rigidbody rb)) rb.isKinematic = true;   // stay on the shelf until picked up
 
@@ -120,5 +236,6 @@ public class FoodRack : MonoBehaviour
             foreach (Renderer r in renderers) bottom = Mathf.Min(bottom, r.bounds.min.y);
             item.transform.position += Vector3.up * (slot.position.y - bottom);
         }
+        return item;
     }
 }

@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e29ec2a0d39b369428f45dfde0019cf8, type: 3}
+  m_Name: Raw Fries
+  m_EditorClassIdentifier: Assembly-CSharp::FoodData
+  foodName: Raw Fries
+  prefab: {fileID: 3317923870425141194, guid: 03134cafca7475a408684fb35df8e478, type: 3}
+  category: 0

@@ -5,12 +5,14 @@ using UnityEngine;
 // summary
 // KeyKey (Kitchen animatronic) - the chef who teaches the player the recipe.
 //
-// KeyKey does NOT move while it is calm. It stands in the kitchen, turns to face the player
+// KeyKey does NOT move or turn while it is calm. It stands in the kitchen where it was placed
 // and gives TIPS on how to follow the recipe, step by step
 // ("Put the Flour in the Bowl, then add the Raw Chicken").
 //
 // 1. When the Cook objective starts (or when KeyKey is activated during it), KeyKey gives an ORDER:
-//    a list of recipe steps the player must cook IN THIS ORDER (e.g. Batter Chicken -> Cook Chicken).
+//    the dishes of tonight's Night Menu (KeyKeySettings > Night Menu, different every night).
+//    Each dish is a list of recipe steps the player must cook IN THIS ORDER (e.g. Batter Chicken -> Cook Chicken).
+//    With several dishes (Night 5) KeyKey asks for the next dish once the last one is picked up.
 // 2. KeyKey gets ANGRY (+1) when the player does not follow the recipe:
 //    - a cooking station rejects the food (wrong ingredient, missing / wrong seasoning),
 //    - a station cooks a recipe that is not the next step,
@@ -20,8 +22,8 @@ using UnityEngine;
 //    Every time, KeyKey repeats the tip for the current step.
 //    Turning the fryer on WITHOUT OIL -> anger goes straight to max.
 //    Throwing unbattered / invalid food into the fryer also makes KeyKey angry (+1).
-// 3. Anger reaches Max Anger (3) -> KeyKey starts WALKING to the player (NavMeshAgent).
-//    When it reaches the player -> jumpscare (NightManager fails the night).
+// 3. Anger reaches Max Anger (3) -> KeyKey WALKS at the player (fast walk animation + Chase Speed, no teleport)
+//    and jumpscares the moment it reaches them, no delay (NightManager fails the night).
 // 4. Every step cooked in order -> KeyKey is happy and the Cook objective is done.
 // 5. Waiting too long: no step finished for Idle Seconds -> anger +1 (then the wait starts again).
 //    Every finished step resets the wait. The dice level sets the wait:
@@ -29,12 +31,17 @@ using UnityEngine;
 // 0. Before the Cook objective (the chicken is not fetched yet) KeyKey gives NO order:
 //    it keeps reminding the player to go to the FreezerRoom first (Fetch Food Reminder).
 // 6. The whole order must be done BEFORE 6 AM:
-//    still not done Deadline Seconds before 6 AM -> KeyKey walks to the player (like a full-anger chase)
+//    still not done Deadline Seconds before 6 AM -> KeyKey walks at the player (like full anger)
 //    and jumpscares when it reaches them (the night fails). NightManager does not end the night meanwhile.
 //
 // KeyKey only gets angry while NightManager allows it to attack (AttackAllowed).
 //
-// Without a NavMeshAgent KeyKey still chases, it just slides straight to the player.
+// Without a NavMesh KeyKey slides straight at the player instead of following a path.
+//
+// Animator (Assets/Animation/KeyKey/KeyKeyAnimController, set up by Tools > Animatronic > Setup KeyKey Animations):
+// - Idle state = "idle monke" (default), Walk state = "monke walk" (speed = WalkSpeed parameter),
+//   Jumpscare state = "monke js2"; the jumpscare camera is "camera1", moved by "camera monke".
+// - The monke model faces -X, so its "Model" child is turned 90 degrees: KeyKey's blue Z axis = where the monkey looks.
 //
 // Other scripts (KeyKeyDialogue = voice + subtitles, sounds, particles) listen to the events below; KeyKey does not know about them.
 [RequireComponent(typeof(AnimatronicDice))]
@@ -52,17 +59,20 @@ public class KeyKeyAnimatronic : AnimatronicBase
 
     // ---------- events ----------
     public event Action<RecipeData[]> OrderStarted;
-    public event Action<int> StepCompleted;            // index of the step just cooked
+    public event Action<int> StepCompleted;            // index of the step just cooked (in the current dish)
+    public event Action<FoodData, FoodData> DishServed; // (dish just finished, next dish) when the order has more dishes
     public event Action OrderCompleted;
     public event Action<int, int> AngerChanged;        // (anger, max anger)
     public event Action<string> Complained;            // why KeyKey got angry
     public event Action<string> TipGiven;              // how to do the current step
-    public event Action ChaseStarted;                  // anger is full, KeyKey walks to the player
+    public event Action ChaseStarted;                  // anger is full, KeyKey starts walking at the player
 
     // ---------- state ----------
     public bool HasOrder { get; private set; }
-    public bool IsChasing { get; private set; }
-    public int CurrentStep { get; private set; }
+    public bool WaitingForPickup { get; private set; }
+    public bool IsChasing { get; private set; }       // walking at the player, jumpscares when it reaches them
+    public int CurrentStep { get; private set; }      // step in the current dish
+    public int CurrentDish { get; private set; }      // dish in tonight's order
     public int Anger { get; private set; }
     public string CurrentTip { get; private set; }
 
@@ -94,13 +104,51 @@ public class KeyKeyAnimatronic : AnimatronicBase
         get { return settings.MaxAnger; }
     }
 
+    // the steps of the dish KeyKey wants right now
     public RecipeData[] OrderSteps
     {
-        get { return settings.OrderSteps; }
+        get { return Steps; }
+    }
+
+    // every dish of tonight's order, e.g. "2 Fried Chicken Drumstick, Fried Fries and Fried Onion"
+    public string OrderDishNames
+    {
+        get
+        {
+            var finals = new System.Collections.Generic.List<FoodData>();
+            foreach (NightMenu.Dish d in Dishes) finals.Add(NightMenu.FinalFood(d));
+            return NightMenu.JoinCounted(finals, "food");
+        }
+    }
+
+    // tonight's dishes (read again for every order, so a night set later, e.g. a test night, is used)
+    private NightMenu.Dish[] dishes = Array.Empty<NightMenu.Dish>();
+    private NightMenu.Dish[] Dishes
+    {
+        get { return dishes; }
+    }
+
+    private RecipeData[] Steps
+    {
+        get
+        {
+            if (dishes == null || CurrentDish < 0 || CurrentDish >= dishes.Length) return Array.Empty<RecipeData>();
+            return dishes[CurrentDish].steps ?? Array.Empty<RecipeData>();
+        }
+    }
+
+    private void LoadTonightsDishes()
+    {
+        dishes = settings.DishesForNight(GameProgress.CurrentNight);
     }
 
     private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
     private static readonly int ColorId = Shader.PropertyToID("_Color");
+    private static readonly int WalkStateHash = Animator.StringToHash("Walk");
+    private static readonly int WalkSpeedHash = Animator.StringToHash("WalkSpeed");
+    private const float AnimFadeSeconds = 0.15f;
+    private const float MinChaseSeconds = 0.3f;    // let the first path be worked out before "cannot get closer" counts
+    private const float TouchMargin = 0.6f;         // roughly the player's own radius
 
     private AnimatronicDice dice;
     private FoodInteractablesScript[] stations;
@@ -112,7 +160,10 @@ public class KeyKeyAnimatronic : AnimatronicBase
     private float nextOrderTimer = -1f;   // < 0 = no new order waiting
     private float tipTimer;
     private float reminderTimer;
+    private float chaseTime;              // seconds since the chase started
+    private float touchDistance;          // KeyKey's body radius + a bit: this close = it touches the player
     private NightManager nightManager;
+    private PlayerCameraPointerScript playerPointer;
 
     // ---------- Unity ----------
 
@@ -121,16 +172,24 @@ public class KeyKeyAnimatronic : AnimatronicBase
         base.Awake();
         dice = GetComponent<AnimatronicDice>();
         if (!RequireSettings(settings, "KeyKey Settings")) return;
+        if (Agent != null) Agent.updateRotation = false;   // KeyKey turns itself (FacePlayer)
+
+        // KeyKey's collider is solid and the player uses a CharacterController, so Unity never reports
+        // a collision between them: "touching" is measured as a distance instead
+        Collider body = GetComponent<Collider>();
+        touchDistance = (body != null ? Mathf.Max(body.bounds.extents.x, body.bounds.extents.z) : 0f) + TouchMargin;
         renderers = GetComponentsInChildren<Renderer>();
         colorBlock = new MaterialPropertyBlock();
         stations = FindObjectsByType<FoodInteractablesScript>();
         fryers = FindObjectsByType<FryerScript>();
         knives = FindObjectsByType<KnifeScript>();
         nightManager = FindAnyObjectByType<NightManager>();
-        EnsurePlayerTriggerCollider();
+        playerPointer = Player != null ? Player.GetComponentInChildren<PlayerCameraPointerScript>(true) : null;
+        if (playerPointer == null) playerPointer = FindAnyObjectByType<PlayerCameraPointerScript>();
 
-        if (settings.OrderSteps == null || settings.OrderSteps.Length == 0)
-            Debug.LogError(name + ": Order Steps in " + settings.name + " is empty, KeyKey has nothing to order.", this);
+        LoadTonightsDishes();
+        if (dishes.Length == 0)
+            Debug.LogError(name + ": " + settings.name + " has no Night Menu dishes and no Order Steps, KeyKey has nothing to order.", this);
         if (stations.Length == 0 && fryers.Length == 0)
             Debug.LogWarning(name + ": no cooking stations (FoodInteractablesScript / FryerScript) in this scene.", this);
     }
@@ -153,6 +212,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
             fryer.DryFired += HandleDryFired;
             fryer.Rejected += HandleRejected;
         }
+        if (playerPointer != null) playerPointer.FoodPickedUp += HandleFoodPickedUp;
         NightObjective.StageChanged += HandleStageChanged;
     }
 
@@ -176,6 +236,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
             fryer.DryFired -= HandleDryFired;
             fryer.Rejected -= HandleRejected;
         }
+        if (playerPointer != null) playerPointer.FoodPickedUp -= HandleFoodPickedUp;
         NightObjective.StageChanged -= HandleStageChanged;
     }
 
@@ -201,8 +262,10 @@ public class KeyKeyAnimatronic : AnimatronicBase
     protected override void OnReset()
     {
         HasOrder = false;
+        WaitingForPickup = false;
         IsChasing = false;
         CurrentStep = 0;
+        CurrentDish = 0;
         Anger = 0;
         CurrentTip = null;
         IdleLeft = 0f;
@@ -214,42 +277,16 @@ public class KeyKeyAnimatronic : AnimatronicBase
         AngerChanged?.Invoke(Anger, settings.MaxAnger);
     }
 
-    // Collider contact with the player triggers the jumpscare while KeyKey is chasing
+    // touching KeyKey only jumpscares while it is coming for the player
     protected override bool CanJumpscare()
     {
         return IsChasing;
     }
 
+    // touched the player while chasing: same as reaching them
     protected override void OnPlayerContact()
     {
         CatchPlayer();
-    }
-
-    // CharacterController (on Player) reliably fires OnTriggerEnter rather than OnCollisionEnter without a Rigidbody;
-    // mirror KeyKey's solid CapsuleCollider with a slightly larger trigger collider if none is already marked Is Trigger.
-    private void EnsurePlayerTriggerCollider()
-    {
-        Collider[] colliders = GetComponents<Collider>();
-        foreach (Collider c in colliders)
-        {
-            if (c.isTrigger) return;
-        }
-
-        CapsuleCollider solid = GetComponent<CapsuleCollider>();
-        CapsuleCollider trigger = gameObject.AddComponent<CapsuleCollider>();
-        trigger.isTrigger = true;
-        if (solid != null)
-        {
-            trigger.center = solid.center;
-            trigger.direction = solid.direction;
-            trigger.height = solid.height + 0.1f;
-            trigger.radius = solid.radius + 0.15f;
-        }
-        else
-        {
-            trigger.height = 2f;
-            trigger.radius = 0.65f;
-        }
     }
 
     protected override void Tick()
@@ -260,8 +297,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
             return;
         }
 
-        FacePlayer();
-
+        // calm: KeyKey stays as it was placed, it only turns to the player while walking at them
         if (angerCooldownTimer > 0f) angerCooldownTimer -= Time.deltaTime;
 
         // waiting to give the next order
@@ -304,10 +340,11 @@ public class KeyKeyAnimatronic : AnimatronicBase
         }
     }
 
-    // 6 AM is almost here and the dish is still not done -> KeyKey walks to the player and jumpscares
+    // 6 AM is almost here and the dish is still not done -> KeyKey walks at the player and jumpscares
     private void MissDeadline()
     {
         HasOrder = false;
+        WaitingForPickup = false;
         CurrentTip = null;
 
         if (!settings.PunishEnabled)
@@ -318,7 +355,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
 
         dice.Log("DEADLINE! The order was not done before 6 AM, KeyKey comes for the player.");
 
-        // the night must not end at 6 AM while KeyKey is still walking to the player
+        // the night must not end at 6 AM before KeyKey's jumpscare
         if (nightManager != null) nightManager.HoldNightEnd = true;
 
         Anger = settings.MaxAnger;
@@ -346,8 +383,13 @@ public class KeyKeyAnimatronic : AnimatronicBase
 
         // 0 = say it once per visit
         reminderTimer = settings.TipRepeatSeconds > 0f ? settings.TipRepeatSeconds : float.MaxValue;
-        dice.Log("REMINDER: " + settings.FetchFoodReminder);
-        TipGiven?.Invoke(settings.FetchFoodReminder);
+
+        LoadTonightsDishes();
+        var raws = new System.Collections.Generic.List<FoodData>();
+        foreach (NightMenu.Dish d in dishes) raws.Add(NightMenu.RawFood(d));
+        string reminder = settings.FetchFoodReminder.Replace("{food}", NightMenu.JoinCounted(raws, "food"));
+        dice.Log("REMINDER: " + reminder);
+        TipGiven?.Invoke(reminder);
     }
 
     // ---------- order ----------
@@ -355,16 +397,19 @@ public class KeyKeyAnimatronic : AnimatronicBase
     private void TryStartOrder()
     {
         if (!IsActive || HasJumpscared || HasOrder || IsChasing) return;
-        if (settings.OrderSteps == null || settings.OrderSteps.Length == 0) return;
         if (settings.OnlyDuringCookObjective && NightObjective.Stage != ObjectiveStage.Cook) return;
+        LoadTonightsDishes();
+        if (dishes.Length == 0) return;
 
         HasOrder = true;
+        WaitingForPickup = false;
+        CurrentDish = 0;
         CurrentStep = 0;
         IdleLeft = IdleSeconds;
         nextOrderTimer = -1f;
 
-        dice.Log("ORDER: " + DishName + ", must be done before 6 AM");
-        OrderStarted?.Invoke(settings.OrderSteps);
+        dice.Log("ORDER (night " + GameProgress.CurrentNight + "): " + OrderDishNames + ", must be done before 6 AM");
+        OrderStarted?.Invoke(Steps);
         GiveTip();
     }
 
@@ -379,68 +424,94 @@ public class KeyKeyAnimatronic : AnimatronicBase
     private void CancelOrder()
     {
         HasOrder = false;
+        WaitingForPickup = false;
         nextOrderTimer = -1f;
         dice.Log("order cancelled");
     }
 
     private void HandleCooked(RecipeData recipe)
     {
-        if (!CanReact()) return;
+        if (!CanReact() || WaitingForPickup || CurrentStep >= Steps.Length) return;
 
-        if (recipe == settings.OrderSteps[CurrentStep])
+        if (recipe == Steps[CurrentStep])
         {
-            dice.Log("step " + (CurrentStep + 1) + "/" + settings.OrderSteps.Length + " done: " + recipe.name);
+            dice.Log("step " + (CurrentStep + 1) + "/" + Steps.Length + " done: " + recipe.name);
             StepCompleted?.Invoke(CurrentStep);
             CurrentStep++;
             IdleLeft = IdleSeconds;     // progress made: the waiting starts again
 
-            if (CurrentStep >= settings.OrderSteps.Length) CompleteOrder();
-            else GiveTip();     // tell the player the next step
+            if (CurrentStep >= Steps.Length)
+            {
+                if (playerPointer != null && TargetDish != null)
+                {
+                    WaitingForPickup = true;
+                    dice.Log("dish cooked, waiting for player to pick up " + DishName);
+                    GiveTip();
+                }
+                else
+                {
+                    FinishDish();
+                }
+            }
+            else
+            {
+                GiveTip();     // tell the player the next step
+            }
             return;
         }
 
-        AddAnger("That is not the recipe! I wanted " + settings.OrderSteps[CurrentStep].name + ", not " + recipe.name + ".");
+        AddAnger("That is not the recipe! I wanted " + Steps[CurrentStep].name + ", not " + recipe.name + ".");
+    }
+
+    private void HandleFoodPickedUp(FoodData pickedFood)
+    {
+        if (!CanReact() || !WaitingForPickup) return;
+        if (pickedFood != null && pickedFood == TargetDish)
+        {
+            dice.Log("player picked up " + DishName);
+            FinishDish();
+        }
     }
 
     // the fryer only checks oil and burning: frying the next step moves the order on, anything else is ignored
     private void HandleFryerCooked(RecipeData recipe)
     {
-        if (!CanReact()) return;
-        if (recipe == settings.OrderSteps[CurrentStep]) HandleCooked(recipe);
+        if (!CanReact() || WaitingForPickup || CurrentStep >= Steps.Length) return;
+        if (recipe == Steps[CurrentStep]) HandleCooked(recipe);
     }
 
     // knife cut: the next step moves the order on, a later step done too early makes KeyKey angry,
     // cuts that are not in the order at all are ignored (they may belong to another task)
     private void HandleCut(RecipeData recipe)
     {
-        if (!CanReact() || recipe == null) return;
+        if (!CanReact() || WaitingForPickup || CurrentStep >= Steps.Length || recipe == null) return;
 
-        if (recipe == settings.OrderSteps[CurrentStep])
+        if (recipe == Steps[CurrentStep])
         {
             HandleCooked(recipe);
             return;
         }
 
-        if (Array.IndexOf(settings.OrderSteps, recipe) > CurrentStep)
-            AddAnger("Not yet! First do " + settings.OrderSteps[CurrentStep].name + ".");
+        if (Array.IndexOf(Steps, recipe) > CurrentStep)
+            AddAnger("Not yet! First do " + Steps[CurrentStep].name + ".");
     }
 
     // a seasoning went into a station: it must be needed by the current step (or a later step on that station),
     // and not more of it than the recipe asks for
     private void HandleSeasoningAdded(FoodInteractablesScript station, FoodData seasoning)
     {
-        if (!CanReact() || station == null || seasoning == null) return;
+        if (!CanReact() || WaitingForPickup || station == null || seasoning == null) return;
 
         int inBowl = CountOf(station.Seasonings, seasoning);
-        for (int i = CurrentStep; i < settings.OrderSteps.Length; i++)
+        for (int i = CurrentStep; i < Steps.Length; i++)
         {
-            RecipeData step = settings.OrderSteps[i];
+            RecipeData step = Steps[i];
             if (step == null || !station.CanCook(step)) continue;
             if (inBowl <= CountOf(step.requiredSeasonings, seasoning)) return;   // this seasoning is in the recipe
         }
 
         string seasoningName = FoodName(seasoning);
-        if (inBowl > 1 && Array.Exists(settings.OrderSteps, s => s != null && CountOf(s.requiredSeasonings, seasoning) > 0))
+        if (inBowl > 1 && Array.Exists(Steps, s => s != null && CountOf(s.requiredSeasonings, seasoning) > 0))
             AddAnger("Too much " + seasoningName + "! Dump the " + station.DisplayName + " and start again.");
         else
             AddAnger(seasoningName + " is not in the recipe! Dump the " + station.DisplayName + ".");
@@ -459,13 +530,21 @@ public class KeyKeyAnimatronic : AnimatronicBase
 
     private void HandleBurnt(RecipeData recipe)
     {
-        if (!CanReact()) return;
+        // Still punish burning food in the fryer/station even after the order is done (until 6 AM / chase)
+        if (!IsActive || HasJumpscared || IsChasing || !dice.CanAct || WaitingForFood) return;
+
+        if (WaitingForPickup && !HasUnburntTargetDishInScene())
+        {
+            WaitingForPickup = false;
+            CurrentStep = 0;
+            IdleLeft = IdleSeconds;
+        }
 
         string foodName = recipe != null && recipe.inputFood != null ? recipe.inputFood.foodName : "food";
         AddAnger("You burnt the " + foodName + "!");
     }
 
-    // fryer turned on with no oil -> anger straight to max (KeyKey chases the player)
+    // fryer turned on with no oil -> anger straight to max (KeyKey comes for the player)
     private void HandleDryFired()
     {
         if (!IsActive || HasJumpscared || IsChasing || !dice.CanAct) return;
@@ -487,12 +566,51 @@ public class KeyKeyAnimatronic : AnimatronicBase
     {
         if (!CanReact()) return;
 
+        if (WaitingForPickup && !HasUnburntTargetDishInScene())
+        {
+            WaitingForPickup = false;
+            CurrentStep = 0;
+            IdleLeft = IdleSeconds;
+        }
+
         AddAnger("You dropped the " + FoodName(food) + " on the floor! That is ruined!");
+    }
+
+    private bool HasUnburntTargetDishInScene()
+    {
+        FoodData target = TargetDish;
+        if (target == null) return false;
+        foreach (FoodScript fs in FindObjectsByType<FoodScript>(FindObjectsSortMode.None))
+        {
+            if (fs != null && fs.foodData == target && !fs.IsRuined) return true;
+        }
+        return false;
+    }
+
+    // the current dish is done: ask for the next dish of tonight's order, or finish the order
+    private void FinishDish()
+    {
+        if (CurrentDish >= dishes.Length - 1)
+        {
+            CompleteOrder();
+            return;
+        }
+
+        FoodData served = TargetDish;
+        CurrentDish++;
+        CurrentStep = 0;
+        WaitingForPickup = false;
+        IdleLeft = IdleSeconds;
+        dice.Log("dish " + CurrentDish + "/" + dishes.Length + " done, next: " + DishName);
+        PlayVoice(settings.HappyClip);
+        DishServed?.Invoke(served, TargetDish);
+        GiveTip();
     }
 
     private void CompleteOrder()
     {
         HasOrder = false;
+        WaitingForPickup = false;
         CurrentTip = null;
         dice.Log("order complete, KeyKey is happy");
         PlayVoice(settings.HappyClip);
@@ -515,9 +633,22 @@ public class KeyKeyAnimatronic : AnimatronicBase
     private void GiveTip()
     {
         tipTimer = settings.TipRepeatSeconds;
-        if (!HasOrder || CurrentStep >= settings.OrderSteps.Length) return;
+        if (!HasOrder) return;
 
-        CurrentTip = BuildTip(settings.OrderSteps[CurrentStep]);
+        if (WaitingForPickup)
+        {
+            RecipeData lastStep = Steps[Steps.Length - 1];
+            bool fromFryer = lastStep != null && FryerFor(lastStep) != null;
+            CurrentTip = fromFryer
+                ? "Pick up the " + DishName + " from the fryer before it burns!"
+                : "Pick up the " + DishName + "!";
+        }
+        else
+        {
+            if (CurrentStep >= Steps.Length) return;
+            CurrentTip = BuildTip(Steps[CurrentStep]);
+        }
+
         dice.Log("TIP: " + CurrentTip);
         PlayVoice(settings.TipClip);
         TipGiven?.Invoke(CurrentTip);
@@ -624,63 +755,107 @@ public class KeyKeyAnimatronic : AnimatronicBase
         GiveTip();      // tell the player again how to do it properly
     }
 
-    // ---------- chase ----------
+    // ---------- attack: walk fast at the player, jumpscare the moment it gets there ----------
 
     private void StartChase()
     {
         HasOrder = false;
+        WaitingForPickup = false;
         IsChasing = true;
         CurrentTip = null;
-        dice.Log("ANGER FULL! KeyKey is coming for the player.");
+        chaseTime = 0f;
 
+        FacePlayer();
         Mover.Go(settings.ChaseSpeed);
+        PlayWalkAnimation(settings.ChaseAnimSpeed);
+        dice.Log("ANGER FULL! KeyKey walks at the player (jumpscare at " + Mathf.Max(JumpscareStandDistance() > 0f
+            ? JumpscareStandDistance() : settings.JumpscareDistance, touchDistance).ToString("0.0") + "m).");
+
         PlayVoice(settings.ChaseClip);
         ChaseStarted?.Invoke();
     }
 
-    // walks with the NavMeshAgent; without one (or off the NavMesh) it slides straight to the player
+    // walk at the player; jumpscare as soon as it is close enough (no waiting)
     private void UpdateChase()
     {
-        Vector3 target = Player.position;
-        Mover.MoveTowards(target, settings.RepathInterval);
-        if (!Mover.HasAgent) FacePlayer();
+        chaseTime += Time.deltaTime;
+        if (IsCloseToPlayer())
+        {
+            CatchPlayer();
+            return;
+        }
 
-        if (Mover.IsNear(target, settings.CatchDistance)) CatchPlayer();
+        // the NavMesh does not reach any closer to the player (e.g. they stand by a counter): jumpscare from here
+        if (chaseTime >= MinChaseSeconds && Mover.ReachedPathEnd)
+        {
+            dice.Log("cannot get any closer, jumpscare from here");
+            CatchPlayer();
+            return;
+        }
+
+        FacePlayer();
+        Mover.MoveTowards(Player.position, settings.ChaseRepathInterval);
+    }
+
+    // flat distance to the player. With an animated jumpscare camera, KeyKey stops where that camera's
+    // first frame meets the player's eyes, so the jumpscare does not slide (teleport) it onto the player.
+    // Touching the player (its body radius) always counts, even if that distance is smaller.
+    private bool IsCloseToPlayer()
+    {
+        float stand = JumpscareStandDistance();
+        float range = stand > 0f ? stand : settings.JumpscareDistance;
+        return Mover.IsNear(Player.position, Mathf.Max(range, touchDistance));
+    }
+
+    private void PlayWalkAnimation(float speed)
+    {
+        if (animator == null || animator.runtimeAnimatorController == null) return;
+        animator.SetFloat(WalkSpeedHash, speed);
+        if (animator.HasState(0, WalkStateHash)) animator.CrossFadeInFixedTime(WalkStateHash, AnimFadeSeconds);
+        else Debug.LogWarning(name + ": the Animator has no \"Walk\" state. Run Tools > Animatronic > Setup KeyKey Animations.", this);
     }
 
     private void CatchPlayer()
     {
+        if (!IsChasing) return;
         IsChasing = false;
         Mover.Halt();
 
-        FacePlayer(true);
-        dice.Log("JUMPSCARE! KeyKey caught the player.");
+        FacePlayer();
+        dice.Log("JUMPSCARE! KeyKey got the player.");
         PlayVoice(settings.JumpscareClip);
         TriggerJumpscare();
     }
 
     // ---------- helpers ----------
 
+    private FoodData TargetDish
+    {
+        get
+        {
+            if (settings == null || dishes == null || CurrentDish >= dishes.Length) return null;
+            return NightMenu.FinalFood(dishes[CurrentDish]);
+        }
+    }
+
     private string DishName
     {
         get
         {
-            RecipeData last = settings.OrderSteps[settings.OrderSteps.Length - 1];
-            return last != null && last.outputFood != null ? last.outputFood.foodName : "food";
+            FoodData target = TargetDish;
+            return target != null ? target.foodName : "food";
         }
     }
 
-    // turn (only around Y) to look at the player
-    private void FacePlayer(bool instant = false)
+    // turn (only around Y) to look at the player, right away (only while chasing)
+    private void FacePlayer()
     {
         Vector3 look = Player.position - transform.position;
         look.y = 0f;
         if (look.sqrMagnitude < 0.001f) return;
 
         Quaternion target = Quaternion.LookRotation(look);
-        transform.rotation = instant
-            ? target
-            : Quaternion.Slerp(transform.rotation, target, settings.FacePlayerSpeed * Time.deltaTime);
+        transform.rotation = target;
     }
 
     private void ApplyAngerColor()

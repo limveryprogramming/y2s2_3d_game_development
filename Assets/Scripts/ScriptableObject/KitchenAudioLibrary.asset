@@ -128,7 +128,15 @@ MonoBehaviour:
     spatialBlend: 1
     minDistance: 1.5
     maxDistance: 12
-  customSeasoningSounds: []
+  customSeasoningSounds:
+  - food: {fileID: 0}
+    cue:
+      clips: []
+      volume: 0
+      pitchRange: {x: 0, y: 0}
+      spatialBlend: 0
+      minDistance: 0
+      maxDistance: 0
   pickupFood:
     clips: []
     volume: 0.85

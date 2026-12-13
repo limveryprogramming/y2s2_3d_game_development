@@ -11,6 +11,7 @@ using UnityEngine;
 // - Night won (clock out in the Hallway, NightObjective reaches Done) -> CompleteNight():
 //       CurrentNight + 1 and HasPendingSave = true. The MainMenu then opens the save slot menu.
 // - Save in the slot menu   -> SaveToSlot(slot). Skip -> SkipSave() (progress is NOT written to disk).
+// - Final night won         -> HallwayShiftScreen shows the ending, then FinishGame() (no save menu).
 public static class GameProgress
 {
     public const int NoSlot = -1;
@@ -68,6 +69,14 @@ public static class GameProgress
     public static void SkipSave()
     {
         HasPendingSave = false;
+    }
+
+    // The last night was won and the ending was shown: there is no next night to save,
+    // so the main menu opens normally instead of the save slot menu.
+    public static void FinishGame()
+    {
+        HasPendingSave = false;
+        Debug.Log("[Progress] final night complete, game finished");
     }
 
     // save = false: only for testing in the editor (AnimatronicLevelManager Test Night), nothing is written

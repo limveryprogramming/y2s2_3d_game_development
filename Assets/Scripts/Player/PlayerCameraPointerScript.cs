@@ -33,7 +33,10 @@ public class PlayerCameraPointerScript : MonoBehaviour
 
     RaycastHit hit;
     LayerMask layerMask;
-    private int rayDistance = 4;
+    [Tooltip("How far (metres) the player can reach to pick up / interact with items.")]
+    [SerializeField] private float rayDistance = 6f;
+    [Tooltip("When dropping while looking at nothing, the item lands this far in front of the camera.")]
+    [SerializeField] private float airDropDistance = 3f;
     private float doorCheckDistance = 4.5f;   // SceneDoor's Interact Distance
     private GameObject currentTarget;
     private GameObject heldItem;
@@ -643,7 +646,7 @@ public class PlayerCameraPointerScript : MonoBehaviour
     {
         Vector3 targetPos = hit.collider != null
             ? hit.point + (hit.normal * 0.2f)
-            : playerCam.transform.position + (playerCam.transform.forward * (rayDistance - 1.0f));
+            : playerCam.transform.position + (playerCam.transform.forward * airDropDistance);
 
         DropFoodTo(targetPos, dropTweenDuration, dropArcHeight);
     }

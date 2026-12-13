@@ -4,7 +4,7 @@ using TMPro;
 using UnityEngine;
 
 // summary
-// The fade to black shown when a night is started from the main menu, then loads the first scene (Kitchen).
+// The fade to black shown when a night is started from the main menu, then loads the scene MainMenu passes (the Hallway).
 // The "NIGHT 1 / 11:00 PM" card itself is in the Hallway (HallwayShiftScreen); tick Show Night Text to show it here too.
 //
 // The fade is an Animator clip (Tools > Main Menu > Build Menu UI creates it):
@@ -24,7 +24,7 @@ public class NightTransition : MonoBehaviour
     [SerializeField] private bool showNightText = false;
     [SerializeField] private Animator animator;
 
-    [Tooltip("The scene each night starts in.")]
+    [Tooltip("Only used when Play() gets no scene. MainMenu always passes its Start Scene (Hallway).")]
     [SerializeField] private string firstScene = "Kitchen";
 
     [Header("Fallback fade (no Animator)")]

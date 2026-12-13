@@ -11,6 +11,7 @@ TagManager:
   - Tool
   - SkyboxCamera
   - Floor
+  - Car
   layers:
   - Default
   - TransparentFX

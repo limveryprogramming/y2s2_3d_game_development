@@ -220,6 +220,8 @@ MonoBehaviour:
   validRecipes:
   - {fileID: 11400000, guid: 85ce7d5e60e550046ae801c26b256e4f, type: 2}
   - {fileID: 11400000, guid: 875fa67b399c1af41bcd1ae9a58d6c03, type: 2}
+  - {fileID: 11400000, guid: e971f72b20387754991152cf218913a2, type: 2}
+  - {fileID: 11400000, guid: e45d24da77f98e04e9d464a0d8e05252, type: 2}
   displayName: Fryer
   startWithOil: 0
   oilVisual: {fileID: 5863631211951886456}

@@ -22,7 +22,7 @@ using UnityEngine.UI;
 //   - Next to it: "Door" (placeholder box) with "CONTINUE" above it (only when a save exists),
 //     and a shop-house lamp above the door shining down on the floor (Spot Light).
 //   - "MenuPlayer3D": capsule + CharacterController + PlayerController, Main Camera on its head,
-//     MenuInteractor (look at a word + E / left click).
+//     MenuInteractor (look at a word + left click).
 //   - "ExplorePanel" on MainMenuCanvas: crosshair and prompt (no controls hint). It is set as
 //     MainMenu.explorePanel. Esc does nothing in the menu.
 //
@@ -30,7 +30,7 @@ using UnityEngine.UI;
 // Undo: Ctrl+Z right after running it, or just don't save the scene.
 public static class MainMenu3DBuilder
 {
-    private const string SceneName = "MainMenu";
+    private const string SceneName = "Tutorial";   // the 3D parking lot menu (was MainMenu)
     private const string InputActionsPath = "Assets/Scripts/Player/PlayerInputActions.inputactions";
     private const string MaterialFolder = "Assets/Materials/MainMenu3D";
 
@@ -62,7 +62,7 @@ public static class MainMenu3DBuilder
         }
         if (EditorSceneManager.GetActiveScene().name != SceneName)
         {
-            EditorUtility.DisplayDialog("3D Menu Room", "Open the MainMenu scene first.", "OK");
+            EditorUtility.DisplayDialog("3D Menu Room", "Open the Tutorial scene (the 3D lot) first.", "OK");
             return;
         }
 
@@ -101,7 +101,7 @@ public static class MainMenu3DBuilder
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
         Selection.activeGameObject = player.gameObject;
 
-        Debug.Log("3D Menu Room built. Press Play: WASD to walk, mouse to look, E / left click on a word. Save the scene to keep it.");
+        Debug.Log("3D Menu Room built. Press Play: WASD to walk, mouse to look, left click on a word. Save the scene to keep it.");
     }
 
     // ---------- clean up a previous build ----------
@@ -413,7 +413,7 @@ public static class MainMenu3DBuilder
         }
         if (EditorSceneManager.GetActiveScene().name != SceneName)
         {
-            EditorUtility.DisplayDialog("Grey Sky", "Open the MainMenu scene first.", "OK");
+            EditorUtility.DisplayDialog("Grey Sky", "Open the Tutorial scene (the 3D lot) first.", "OK");
             return;
         }
 

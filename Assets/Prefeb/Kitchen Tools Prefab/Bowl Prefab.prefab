@@ -2660,7 +2660,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4633453337530919488, guid: 836d628bf2f15fd41961bd9e124da191, type: 3}
       propertyPath: validRecipes.Array.size
-      value: 2
+      value: 4
       objectReference: {fileID: 0}
     - target: {fileID: 4633453337530919488, guid: 836d628bf2f15fd41961bd9e124da191, type: 3}
       propertyPath: 'validRecipes.Array.data[0]'
@@ -2670,6 +2670,14 @@ PrefabInstance:
       propertyPath: 'validRecipes.Array.data[1]'
       value: 
       objectReference: {fileID: 11400000, guid: b78e5e6ca48f33d498d1f767cc9252bc, type: 2}
+    - target: {fileID: 4633453337530919488, guid: 836d628bf2f15fd41961bd9e124da191, type: 3}
+      propertyPath: 'validRecipes.Array.data[2]'
+      value: 
+      objectReference: {fileID: 11400000, guid: 77abdd23164c8ac4fa933768bb641d45, type: 2}
+    - target: {fileID: 4633453337530919488, guid: 836d628bf2f15fd41961bd9e124da191, type: 3}
+      propertyPath: 'validRecipes.Array.data[3]'
+      value: 
+      objectReference: {fileID: 11400000, guid: db2b2dfd3aac33c4eb8f703eb7cd1a3f, type: 2}
     - target: {fileID: 4633453337530919488, guid: 836d628bf2f15fd41961bd9e124da191, type: 3}
       propertyPath: seasoningVisuals.Array.size
       value: 2

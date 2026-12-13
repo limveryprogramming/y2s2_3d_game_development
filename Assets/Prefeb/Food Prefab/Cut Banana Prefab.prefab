@@ -148,15 +148,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5357645640045303542, guid: 4e4b0ffa7097591418f41383ff3cd88a, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -71.152
+      value: -72.21348
       objectReference: {fileID: 0}
     - target: {fileID: 5357645640045303542, guid: 4e4b0ffa7097591418f41383ff3cd88a, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 5.724
+      value: 5.708
       objectReference: {fileID: 0}
     - target: {fileID: 5357645640045303542, guid: 4e4b0ffa7097591418f41383ff3cd88a, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -96.872
+      value: -103.617
       objectReference: {fileID: 0}
     - target: {fileID: 5357645640045303542, guid: 4e4b0ffa7097591418f41383ff3cd88a, type: 3}
       propertyPath: m_LocalRotation.w
@@ -228,8 +228,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a13ebd3fe66d4f341af195281103477c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HoldPose
-  localPosition: {x: 0, y: 0.1, z: 0}
-  localEulerAngles: {x: 0, y: 0, z: 0}
+  localPosition: {x: 0, y: 0.36, z: 0.15}
+  localEulerAngles: {x: 0, y: 0, z: 0.11}
 --- !u!1001 &8348937855389195497
 PrefabInstance:
   m_ObjectHideFlags: 0
