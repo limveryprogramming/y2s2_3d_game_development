@@ -37,10 +37,9 @@ public class KeyKeySettings : ScriptableObject
     [Min(1)] [SerializeField] private int maxAnger = 3;
     [Tooltip("Seconds after getting angry in which KeyKey cannot get angry again (so one mistake = one anger).")]
     [Min(0f)] [SerializeField] private float angerCooldown = 1.5f;
-    [Tooltip("Seconds without finishing the next step at dice level 1 before KeyKey gets angry (+1).")]
-    [Min(0f)] [SerializeField] private float maxIdleSeconds = 90f;
-    [Tooltip("Same, at dice level 21 (higher level = less waiting).")]
-    [Min(0f)] [SerializeField] private float minIdleSeconds = 30f;
+    [Tooltip("Seconds without finishing the next step before KeyKey gets angry (+1), per night. " +
+             "Element 0 = Night 1, Element 1 = Night 2... Nights after the last one use the last value.")]
+    [SerializeField] private float[] idleSecondsPerNight = { 90f, 75f, 60f, 45f, 30f };
 
     [Header("Deadline (6 AM)")]
     [Tooltip("Real seconds before 6 AM at which an unfinished order makes KeyKey run at the player and jumpscare. Must be > 0.")]
@@ -89,8 +88,12 @@ public class KeyKeySettings : ScriptableObject
     public bool PunishEnabled { get { return punishEnabled; } }
     public int MaxAnger { get { return maxAnger; } }
     public float AngerCooldown { get { return angerCooldown; } }
-    public float MaxIdleSeconds { get { return maxIdleSeconds; } }
-    public float MinIdleSeconds { get { return minIdleSeconds; } }
+    // Idle wait for one night (night starts at 1); 0 or no list = never angry for waiting
+    public float IdleSecondsForNight(int night)
+    {
+        if (idleSecondsPerNight == null || idleSecondsPerNight.Length == 0) return 0f;
+        return Mathf.Max(0f, idleSecondsPerNight[Mathf.Clamp(night - 1, 0, idleSecondsPerNight.Length - 1)]);
+    }
     public float DeadlineSecondsBefore6AM { get { return deadlineSecondsBefore6AM; } }
     public float ChaseSpeed { get { return chaseSpeed; } }
     public float ChaseAnimSpeed { get { return chaseAnimSpeed; } }

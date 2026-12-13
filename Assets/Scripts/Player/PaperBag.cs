@@ -7,9 +7,9 @@ using UnityEngine;
 // Put it on the bag object with a Collider + Rigidbody, tag "Tool", layer "Interactables" (so it can be picked up).
 //
 // How the player uses it (handled in PlayerCameraPointerScript):
-// - Hold left-click on the bag (Kitchen table)     -> it goes to the Hold Point for the rest of the night,
-//                                                    it is never dropped (hidden while food is in the hand)
-// - Before GetFood is done (FreezerRoom), hold left-click on food (ring) -> into the bag, never picked up
+// - Hold left-click on the bag (Kitchen table)     -> it goes to the Hold Point (hidden while food is in the hand)
+// - Empty hand + left-click on nothing to pick up  -> the bag is put down where the player looks
+// - Only in the FreezerRoom, before GetFood is done, hold left-click on food (ring) -> into the bag
 // - After that (Kitchen), empty hand + right-click  -> take one food out of the bag into the hand
 //
 // The food objects are destroyed when stored; only their FoodData is kept,
@@ -120,6 +120,8 @@ public class PaperBag : MonoBehaviour
 
     public bool CanStore(GameObject item)
     {
+        // food only goes into the bag in the FreezerRoom (Kitchen food is picked up into the hand as usual)
+        if (!FreezerNightGate.InFreezerScene) return false;
         if (IsFull || item == null || !item.TryGetComponent(out FoodScript food) || food.foodData == null) return false;
         if (!IsAllowed(food.foodData)) return false;
 

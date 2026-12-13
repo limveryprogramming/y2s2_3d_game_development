@@ -19,7 +19,8 @@
       "levels": [
         { "room": "Kitchen",     "animatronic": "KeyKey", "level": 5 },
         { "room": "Kitchen",     "animatronic": "Sheepy", "level": 5 },
-        { "room": "FreezerRoom", "animatronic": "Sheepy", "level": 5 }
+        { "room": "FreezerRoom", "animatronic": "Sheepy", "level": 5 },
+        { "room": "StoreRoom",   "animatronic": "Bearly", "level": 5 }
       ]
     },
     {
@@ -27,6 +28,7 @@
       "levels": [
         { "room": "Kitchen",     "animatronic": "KeyKey", "level": 6 },
         { "room": "Kitchen",     "animatronic": "Sheepy", "level": 6 },
+        { "room": "Kitchen",     "animatronic": "Bearly", "level": 6 },
         { "room": "FreezerRoom", "animatronic": "Sheepy", "level": 6 },
         { "room": "StoreRoom",   "animatronic": "Bearly", "level": 6 }
       ]

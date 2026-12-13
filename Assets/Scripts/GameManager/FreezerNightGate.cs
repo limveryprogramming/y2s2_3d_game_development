@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 // summary
 // Decides whether the FreezerRoom is part of tonight's work.
@@ -48,6 +49,12 @@ public class FreezerNightGate : MonoBehaviour
             }
             return false;
         }
+    }
+
+    // true while the player is in the freezer scene (the only place the paper bag can collect food)
+    public static bool InFreezerScene
+    {
+        get { return SceneManager.GetActiveScene().name == scene; }
     }
 
     // true for a door that leads to the freezer on a night that does not need it
