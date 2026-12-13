@@ -124,9 +124,32 @@ public class GameSfx : MonoBehaviour
         return clips[Random.Range(0, clips.Length)];
     }
 
+    public static void PlayCue2D(SoundCue cue, float volumeScale = 1f)
+    {
+        if (cue == null || instance == null || !cue.HasClips) return;
+        AudioClip clip = cue.PickClip();
+        if (clip != null) Play2D(clip, cue.volume * volumeScale);
+    }
+
+    public static void PlayCueAt(SoundCue cue, Vector3 position, float volumeScale = 1f)
+    {
+        if (cue == null || !cue.HasClips) return;
+        cue.PlayAtPoint(position, volumeScale, MixerGroup);
+    }
+
+    public static void PlayCustom(string cueId, Vector3 position, float volumeScale = 1f)
+    {
+        GameAudioLibrary lib = Lib;
+        if (lib != null) lib.PlayCustom(cueId, position, volumeScale);
+    }
+
     private static UnityEngine.Audio.AudioMixerGroup MixerGroup
     {
-        get { return AudioManager.Instance != null ? AudioManager.Instance.SfxMixerGroup : null; }
+        get
+        {
+            GameAudioLibrary lib = Lib;
+            return lib != null ? lib.ResolveSfxMixerGroup() : AudioManager.EffectiveSfxGroup;
+        }
     }
 
     private static AudioSource Make2DSource(GameObject host)

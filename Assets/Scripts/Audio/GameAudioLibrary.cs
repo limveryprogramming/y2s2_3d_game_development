@@ -1,14 +1,14 @@
 using System;
 using UnityEngine;
+using UnityEngine.Audio;
 
 // summary
-// Every game sound that is NOT a kitchen / cooking sound (those are in KitchenAudioLibrary) in one asset:
-// doors, footsteps, the power switch, ambience, animatronic sounds, KeyKey's recorded lines and the
-// Boss / player lines of every night.
+// Single unified audio library for the entire game at Resources/GameAudioLibrary:
+// doors, footsteps, the power switch, ambience, animatronic sounds, KeyKey's recorded lines,
+// Boss / player night dialogue, and modular OOP kitchen audio sections (Fryer, Bowl, Player Food & Tools).
 //
-// The asset lives at Resources/GameAudioLibrary, so scripts find it on their own (GameAudioLibrary.Default):
-// nothing has to be dragged into the scenes. Swap a clip here to change it everywhere.
-// An empty slot just means "no sound" (KeyKey falls back to his babble voice).
+// Scripts find it automatically via GameAudioLibrary.Default (or GameSfx.Lib). Swap a clip here to change
+// it everywhere; an empty slot means no sound (KeyKey falls back to its babble voice).
 [CreateAssetMenu(fileName = "GameAudioLibrary", menuName = "Game/Audio/Game Audio Library")]
 public class GameAudioLibrary : ScriptableObject
 {
@@ -177,5 +177,55 @@ public class GameAudioLibrary : ScriptableObject
         [Tooltip("Shown as a subtitle while the clip plays. Empty = voice only.")]
         [TextArea] public string subtitle;
         public AudioClip clip;
+    }
+
+    // ---------- mixer & modular kitchen audio ----------
+
+    [Header("Mixer (optional - falls back to AudioManager SFX group)")]
+    public AudioMixerGroup sfxMixerGroup;
+
+    [Header("Kitchen - Fryer")]
+    public FryerAudioModule fryer = new FryerAudioModule();
+
+    [Header("Kitchen - Bowl & Battering")]
+    public BowlAudioModule bowl = new BowlAudioModule();
+
+    [Header("Kitchen - Player Food & Tools")]
+    public PlayerKitchenAudioModule kitchenPlayer = new PlayerKitchenAudioModule();
+
+    [Header("Custom Named Cues (Extensible)")]
+    [Tooltip("Add custom named cues here and trigger via GameSfx.PlayCustom(\"id\", pos) or driver.PlayCustomCue(\"id\").")]
+    public NamedSoundEntry[] customCues;
+
+    public AudioMixerGroup ResolveSfxMixerGroup()
+    {
+        return sfxMixerGroup != null ? sfxMixerGroup : AudioManager.EffectiveSfxGroup;
+    }
+
+    public bool TryGetCustomCue(string id, out SoundCue cue)
+    {
+        if (!string.IsNullOrEmpty(id) && customCues != null)
+        {
+            for (int i = 0; i < customCues.Length; i++)
+            {
+                if (string.Equals(customCues[i].id, id, StringComparison.OrdinalIgnoreCase) &&
+                    customCues[i].cue != null)
+                {
+                    cue = customCues[i].cue;
+                    return true;
+                }
+            }
+        }
+
+        cue = null;
+        return false;
+    }
+
+    public void PlayCustom(string id, Vector3 worldPos, float volumeScale = 1f)
+    {
+        if (TryGetCustomCue(id, out SoundCue cue))
+        {
+            cue.PlayAtPoint(worldPos, volumeScale, ResolveSfxMixerGroup());
+        }
     }
 }

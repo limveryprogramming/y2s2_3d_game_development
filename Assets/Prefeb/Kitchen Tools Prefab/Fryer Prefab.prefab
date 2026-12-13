@@ -220,8 +220,8 @@ MonoBehaviour:
   validRecipes:
   - {fileID: 11400000, guid: 85ce7d5e60e550046ae801c26b256e4f, type: 2}
   - {fileID: 11400000, guid: 875fa67b399c1af41bcd1ae9a58d6c03, type: 2}
-  - {fileID: 11400000, guid: e971f72b20387754991152cf218913a2, type: 2}
-  - {fileID: 11400000, guid: e45d24da77f98e04e9d464a0d8e05252, type: 2}
+  - {fileID: 11400000, guid: 692fe66f79a0ce34ab316b49fdb7ddf1, type: 2}
+  - {fileID: 11400000, guid: 48787f56cd7293c4f95df7af57b56819, type: 2}
   displayName: Fryer
   startWithOil: 0
   oilVisual: {fileID: 5863631211951886456}
@@ -239,8 +239,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0ee4f91516503344fa4d6d6611c59572, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FryerAudio
+  libraryOverride: {fileID: 11400000, guid: ef817d09956343b598174d500a503605, type: 2}
   fryer: {fileID: 7187675691239327274}
-  libraryOverride: {fileID: 11400000, guid: 8b658fa46aa3453428e79b709adfb498, type: 2}
   speedForMaxSplash: 4
   minSplashVolumeScale: 0.65
   maxSplashVolumeScale: 1.15

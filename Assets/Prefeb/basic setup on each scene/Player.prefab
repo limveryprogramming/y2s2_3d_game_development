@@ -254,8 +254,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d70c42db50fed4242a1811c940b7a771, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerInteractionAudio
+  libraryOverride: {fileID: 0}
   pointer: {fileID: 7045788997931417390}
-  libraryOverride: {fileID: 11400000, guid: 8b658fa46aa3453428e79b709adfb498, type: 2}
 --- !u!1 &8583784717853392753
 GameObject:
   m_ObjectHideFlags: 0
