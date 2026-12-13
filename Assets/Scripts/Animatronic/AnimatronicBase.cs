@@ -48,6 +48,13 @@ public abstract class AnimatronicBase : MonoBehaviour
         get { return profile != null; }
     }
 
+    // true = this animatronic must stay hidden at the current night step (e.g. Bearly before 6 AM).
+    // AnimatronicLevelManager never switches it on while this is true.
+    public virtual bool HiddenAtCurrentStage
+    {
+        get { return false; }
+    }
+
     public bool IsActive { get; private set; }
     public bool HasJumpscared { get; private set; }
 

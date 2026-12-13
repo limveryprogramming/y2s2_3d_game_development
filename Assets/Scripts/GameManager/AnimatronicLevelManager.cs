@@ -83,9 +83,14 @@ public class AnimatronicLevelManager : MonoBehaviour
             else { level = entry.defaultLevel; source = "default"; }
 
             dice.SetLevel(level);
-            if (hideWhenLevelZero) dice.gameObject.SetActive(level > 0);
 
-            Log(entry.id + " (" + dice.name + ") level " + level + " from " + source + (level == 0 ? " -> OFF" : ""));
+            // an animatronic that is not part of this night step yet (e.g. Bearly before 6 AM) stays off
+            AnimatronicBase body = dice.GetComponent<AnimatronicBase>();
+            bool hiddenByStage = body != null && body.HiddenAtCurrentStage;
+            if (hideWhenLevelZero || hiddenByStage) dice.gameObject.SetActive(level > 0 && !hiddenByStage);
+
+            Log(entry.id + " (" + dice.name + ") level " + level + " from " + source
+                + (level == 0 ? " -> OFF" : "") + (hiddenByStage ? " -> hidden until a later step" : ""));
         }
     }
 

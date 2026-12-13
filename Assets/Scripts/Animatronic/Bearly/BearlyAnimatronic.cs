@@ -51,24 +51,32 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
 
     private static readonly int RunHash = Animator.StringToHash("Run");
 
+    // Bearly only shows up once the Kitchen is done (6 AM -> Turn Off Power). Before that he is not in
+    // any room at all (Hallway, StoreRoom while turning the power on, Kitchen).
+    public override bool HiddenAtCurrentStage
+    {
+        get { return NightObjective.IsBefore(NightObjective.Stage, appearFromStage); }
+    }
+
     protected override void Awake()
     {
-        // Bearly only shows up once the Kitchen is done (6 AM -> Turn Off Power). Before that he is not in
-        // any room at all (Hallway, StoreRoom while turning the power on, Kitchen).
-        if (NightObjective.IsBefore(NightObjective.Stage, appearFromStage))
+        // always initialise first: if anything switches him back on later, nothing is null
+        base.Awake();
+        if (RequireSettings(settings, "Bearly Settings"))
+        {
+            renderers = GetComponentsInChildren<Renderer>();
+            // Bearly is a prefab and the door is a scene object, so the prefab cannot keep a reference to it.
+            // If nothing is assigned on the scene instance, find the AnimatronicDoor in the current scene.
+            if (door == null) door = FindAnyObjectByType<AnimatronicDoor>();
+            if (door == null) Debug.LogWarning(name + ": no AnimatronicDoor found in this scene, Bearly cannot push / check a door.", this);
+        }
+
+        // hide AFTER init (AnimatronicLevelManager also keeps him off while HiddenAtCurrentStage is true)
+        if (HiddenAtCurrentStage)
         {
             Debug.Log("[Bearly] hidden until " + appearFromStage + " (now " + NightObjective.Stage + ")");
             gameObject.SetActive(false);
-            return;
         }
-
-        base.Awake();
-        if (!RequireSettings(settings, "Bearly Settings")) return;
-        renderers = GetComponentsInChildren<Renderer>();
-        // Bearly is a prefab and the door is a scene object, so the prefab cannot keep a reference to it.
-        // If nothing is assigned on the scene instance, find the AnimatronicDoor in the current scene.
-        if (door == null) door = FindAnyObjectByType<AnimatronicDoor>();
-        if (door == null) Debug.LogWarning(name + ": no AnimatronicDoor found in this scene, Bearly cannot push / check a door.", this);
     }
 
     protected override void OnActivated()
