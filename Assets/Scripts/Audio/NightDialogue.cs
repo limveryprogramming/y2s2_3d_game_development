@@ -82,6 +82,12 @@ public static class NightDialogue
         Debug.Log("[NightDialogue] night " + line.night + " " + line.trigger
             + (line.clip != null ? " (" + line.clip.name + ")" : " (no clip)"));
 
+        if (line.cues != null && line.cues.Length > 0)
+        {
+            SayCues(line, volume);
+            return;
+        }
+
         if (string.IsNullOrEmpty(line.subtitle))
         {
             GameSfx.PlayVoice(line.clip, volume);
@@ -92,5 +98,29 @@ public static class NightDialogue
         if (line.clip != null) seconds = Mathf.Max(seconds, line.clip.length + 0.5f);
         AudioClip clip = line.clip;
         Subtitles.Say(line.speaker, line.subtitle, line.speakerColor, seconds, false, () => GameSfx.PlayVoice(clip, volume));
+    }
+
+    // Timed subtitle parts: each part stays until the next one starts, the voice starts with the first part.
+    // The first part's time is a lead-in (silence at the start of the clip), so it is folded into that part.
+    private static void SayCues(GameAudioLibrary.NightLine line, float volume)
+    {
+        GameAudioLibrary.SubtitleCue[] cues = line.cues;
+        float end = line.clip != null ? line.clip.length + 0.5f : 0f;
+        AudioClip clip = line.clip;
+        bool voiceQueued = false;
+
+        for (int i = 0; i < cues.Length; i++)
+        {
+            GameAudioLibrary.SubtitleCue cue = cues[i];
+            if (cue == null || string.IsNullOrEmpty(cue.text)) continue;
+
+            float start = voiceQueued ? cue.time : 0f;
+            float next = i + 1 < cues.Length ? cues[i + 1].time : end;
+            float seconds = next > start ? next - start : Subtitles.ReadingSeconds(cue.text);
+
+            System.Action onStart = null;
+            if (!voiceQueued) { onStart = () => GameSfx.PlayVoice(clip, volume); voiceQueued = true; }
+            Subtitles.Say(line.speaker, cue.text, line.speakerColor, seconds, false, onStart);
+        }
     }
 }

@@ -44,6 +44,8 @@ public class ScreenFader : MonoBehaviour
     public static bool IsBusy { get; private set; }
 
     private static ScreenFader instance;
+    private float nextFadeInSeconds = -1f;   // one-off length for the next FadeIn() (e.g. a slow opening fade)
+    private float nextExtraBlackSeconds;      // one-off: stay black this much longer after the next scene load
 
     public static ScreenFader Instance
     {
@@ -72,10 +74,38 @@ public class ScreenFader : MonoBehaviour
 
     public IEnumerator FadeIn()
     {
+        float seconds = nextFadeInSeconds > 0f ? nextFadeInSeconds : fadeInSeconds;
+        nextFadeInSeconds = -1f;
+        return FadeIn(seconds);
+    }
+
+    public IEnumerator FadeIn(float seconds)
+    {
         FadeInStarted?.Invoke();
-        yield return Play(FadeInHash, fadeInSeconds, 0f);
+        yield return Play(FadeInHash, seconds, 0f);
         SetBlocking(false);
         FadeInFinished?.Invoke();
+    }
+
+    // Once, for the scene that is loading now: stay black blackSeconds longer, then fade in over fadeSeconds.
+    // Call it from the new scene's Awake / Start (e.g. the Tutorial's opening black screen).
+    public void SetNextArrival(float blackSeconds, float fadeSeconds)
+    {
+        nextExtraBlackSeconds = Mathf.Max(0f, blackSeconds);
+        nextFadeInSeconds = fadeSeconds;
+    }
+
+    // fully black at once (no fade), e.g. before a slow fade in at the start of a scene
+    public void SetBlack()
+    {
+        SetBlocking(true);
+        if (animator != null && animator.runtimeAnimatorController != null && animator.HasState(0, FadeOutHash))
+        {
+            // the Animator keeps writing the alpha of its last state: park it on the end of FadeOut
+            animator.Play(FadeOutHash, 0, 1f);
+            animator.Update(0f);
+        }
+        group.alpha = 1f;
     }
 
     // ---------- routines ----------
@@ -102,7 +132,9 @@ public class ScreenFader : MonoBehaviour
     {
         // one frame so Awake / Start of the new scene ran (player spawned at the door, camera in place)
         yield return null;
-        if (holdBlackSeconds > 0f) yield return new WaitForSecondsRealtime(holdBlackSeconds);
+        float hold = holdBlackSeconds + nextExtraBlackSeconds;
+        nextExtraBlackSeconds = 0f;
+        if (hold > 0f) yield return new WaitForSecondsRealtime(hold);
 
         yield return FadeIn();
         IsBusy = false;

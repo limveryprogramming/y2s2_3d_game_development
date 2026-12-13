@@ -86,6 +86,14 @@ public static class GameProgress
         if (save && CurrentSlot != NoSlot) SaveSystem.Save(CurrentSlot, CreateSaveData());
     }
 
+    // Cheat console only: start this night from the beginning (nothing is written to disk)
+    public static void CheatJumpToNight(int night)
+    {
+        ResetNightState();
+        CurrentNight = Mathf.Max(1, night);
+        HasPendingSave = false;
+    }
+
     private static SaveData CreateSaveData()
     {
         return new SaveData { night = CurrentNight };

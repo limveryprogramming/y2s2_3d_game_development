@@ -35,6 +35,8 @@ public class LotTutorialGuide : MonoBehaviour
         // PlayerController enables Move only while the player can walk (not during the car intro)
         yield return null;
         while (!move.enabled) yield return null;
+        // the Boss's call can still be talking (e.g. the intro was skipped): let its subtitles finish first
+        while (GameSfx.IsVoicePlaying) yield return null;
 
         Subtitles.Say(null, moveHint, Color.white, Forever, true);
         float moved = 0f;

@@ -35,7 +35,7 @@ MonoBehaviour:
   chaseRepathInterval: 0.1
   jumpscareDistance: 1.2
   calmColor: {r: 1, g: 1, b: 1, a: 1}
-  angryColor: {r: 1, g: 0, b: 0, a: 1}
+  angryColor: {r: 0, g: 0, b: 0, a: 1}
   tipClip: {fileID: 0}
   angryClip: {fileID: 8300000, guid: 376ee3f8a4a64946ba7c6d53ce14723e, type: 3}
   happyClip: {fileID: 8300000, guid: 7c4faa3b668146bcaa5d838a37872cf5, type: 3}

@@ -26,6 +26,7 @@ public class FoodScript : MonoBehaviour
     private void OnCollisionEnter(Collision collision)
     {
         if (IsRuined || !canRuinOnFloor) return;
+        if (CheatMode.NoFoodDespawn) return;   // cheat: food on the floor stays usable and never disappears
         if (!collision.gameObject.CompareTag("Floor")) return;
 
         IsRuined = true;

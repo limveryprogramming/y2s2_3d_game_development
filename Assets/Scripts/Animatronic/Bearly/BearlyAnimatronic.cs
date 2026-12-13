@@ -3,11 +3,12 @@ using System.Collections;
 using UnityEngine;
 
 // summary
-// Bearly - door animatronic, moves only by teleporting.
+// Bearly - door animatronic, walks to the approach / check point, teleports to the attack point in the dark.
 //
 // 1. Spawn (Rest Point): waits and rolls the dice.
 // 2. Dice passes -> Approach Point ("started moving"): stands there and rolls again (skipped if not assigned).
-// 3. Dice passes -> he moves to the CHECK POINT (in front of the door), facing the player, and pushes the door.
+//    He WALKS there (Run animation, facing the point) and turns Idle when he arrives (Walk Speed 0 = teleport).
+// 3. Dice passes -> he walks to the CHECK POINT (in front of the door), then Idle, faces the player, pushes the door.
 //    While the player is not holding the door (left click), it slowly opens by itself.
 // 4. He checks the door for Attack Duration seconds (10):
 //    - The player keeps the door FULLY closed for Hold To Defend Seconds (2) without letting go
@@ -25,8 +26,7 @@ using UnityEngine;
 // - Settings (BearlySettings): hold time, blackout, facing.
 //   Face Yaw Offset: if the model looks sideways when it faces the player, turn it here (90 / -90 / 180).
 // - Door can stay empty: it finds the AnimatronicDoor in the scene.
-// - Animator (BearlyAnimController): Idle at the spawn point, Run (the "Run" bool) once he has left it
-//   (approach point, check point, attack point). Back at the spawn point -> Idle again.
+// - Animator (BearlyAnimController): Run (the "Run" bool) only while walking to a point, Idle when standing.
 public class BearlyAnimatronic : AnimatronicPhaseLogic
 {
     [Header("Bearly")]
@@ -42,6 +42,9 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
     private Renderer[] renderers;
     private Coroutine revealRoutine;
     private bool standingAtDoor;        // revealed at the attack point, pushing
+    private bool walking;               // walking to walkTarget (Run animation)
+    private Vector3 walkTarget;
+    private bool doorCheckOnArrival;    // walking to the check point: push the door when he gets there
 
     private static readonly int RunHash = Animator.StringToHash("Run");
 
@@ -77,17 +80,79 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
         get { return Points != null && Points.HasCheckPoint ? Points.GetCheckPosition(AttackStartPosition) : AttackStartPosition; }
     }
 
-    // at the check point: look at the player and push the door
+    // Walk (Run animation, facing the point) to the approach point / check point instead of teleporting.
+    // Walk Speed 0 in BearlySettings = teleport like before.
+    protected override void MoveToPoint(Vector3 position)
+    {
+        if (settings.WalkSpeed <= 0f)
+        {
+            base.MoveToPoint(position);
+            return;
+        }
+
+        walkTarget = FloorPosition(position);
+        walking = true;
+        SetRunning(true);
+    }
+
+    // the check point: walk there first, then push the door once he arrives
     protected override void OnAttackStarted()
     {
         SetVisible(true);
+        if (walking)
+        {
+            doorCheckOnArrival = true;
+            // the walk does not eat into the time the player has to hold the door
+            ExtendAttack(Vector3.Distance(transform.position, walkTarget) / settings.WalkSpeed);
+            Dice.Log("walking to the check point");
+            return;
+        }
+
+        BeginDoorCheck();
+    }
+
+    // at the check point: Idle, look at the player and push the door
+    private void BeginDoorCheck()
+    {
+        SetRunning(false);
         if (settings.FacePlayer) FacePlayer();
         standingAtDoor = true;
-        SetRunning(true);
 
         if (door != null) door.BeginPush(settings.HoldToDefendSeconds);   // AnimatronicDoorAudio knocks
         NightDialogue.Trigger(GameAudioLibrary.NightTrigger.BearlyAtDoor);
         Dice.Log("at the check point, checking the door. Hold it closed for " + settings.HoldToDefendSeconds + "s!");
+    }
+
+    // one frame of walking: turn toward the point, step toward it, Idle when there
+    private void UpdateWalk()
+    {
+        Vector3 flat = walkTarget - transform.position;
+        flat.y = 0f;
+        if (flat.sqrMagnitude > 0.0001f)
+        {
+            Quaternion look = Quaternion.LookRotation(flat) * Quaternion.Euler(0f, settings.FaceYawOffset, 0f);
+            transform.rotation = settings.WalkTurnSpeed <= 0f
+                ? look
+                : Quaternion.RotateTowards(transform.rotation, look, settings.WalkTurnSpeed * Time.deltaTime);
+        }
+
+        transform.position = Vector3.MoveTowards(transform.position, walkTarget, settings.WalkSpeed * Time.deltaTime);
+        if ((transform.position - walkTarget).sqrMagnitude > 0.0001f) return;
+
+        // arrived
+        walking = false;
+        SetRunning(false);
+        if (doorCheckOnArrival)
+        {
+            doorCheckOnArrival = false;
+            BeginDoorCheck();
+        }
+    }
+
+    private void StopWalking()
+    {
+        walking = false;
+        doorCheckOnArrival = false;
     }
 
     // failed: lights off, in the dark to the attack point, lights on -> jumpscare
@@ -136,18 +201,20 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
     protected override void Tick()
     {
         base.Tick();
-        if (standingAtDoor && settings.FacePlayer && settings.KeepFacingPlayer) FacePlayer();
+        if (walking) UpdateWalk();
+        else if (standingAtDoor && settings.FacePlayer && settings.KeepFacingPlayer) FacePlayer();
     }
 
     // leave as soon as the player has held the door closed long enough
     protected override bool ShouldEndAttackEarly()
     {
-        return HasHeldLongEnough();
+        return !walking && standingAtDoor && HasHeldLongEnough();
     }
 
     protected override bool IsDefenseSuccessful()
     {
         StopReveal();
+        StopWalking();
         standingAtDoor = false;
 
         bool defended = HasHeldLongEnough();
@@ -167,6 +234,7 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
     {
         // always go back to the spawn (rest) point, even if Return To Spawn When Defended is unticked
         // in the attack settings. EndAttack (called right after this) then starts the cooldown.
+        StopWalking();
         TeleportTo(RestPosition);
         transform.rotation = SpawnRotation;
         SetVisible(true);
@@ -185,6 +253,7 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
     private void OnDisable()
     {
         StopReveal();
+        StopWalking();
         standingAtDoor = false;
         if (door != null && door.IsBeingPushed) door.EndPush();
     }
@@ -193,6 +262,7 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
     {
         base.OnReset();
         StopReveal();
+        StopWalking();
         standingAtDoor = false;
         if (door != null) door.EndPush();
         SetVisible(true);

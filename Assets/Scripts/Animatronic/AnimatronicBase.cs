@@ -218,15 +218,21 @@ public abstract class AnimatronicBase : MonoBehaviour
         Jumpscared?.Invoke();
     }
 
-    // Sheepy / Bearly scream from GameAudioLibrary (2D, loud). KeyKey plays his own (KeyKeySettings > Jumpscare Clip).
+    // Jumpscare scream from GameAudioLibrary (2D, loud). Sheepy's is played quieter (Sheepy Jumpscare Volume).
     private void PlayJumpscareSound()
     {
         GameAudioLibrary lib = GameSfx.Lib;
         if (lib == null) return;
         AudioClip clip = null;
-        if (Id == AnimatronicId.Sheepy) clip = lib.sheepyJumpscare;
+        float volume = lib.jumpscareVolume;
+        if (Id == AnimatronicId.Sheepy)
+        {
+            clip = lib.sheepyJumpscare;
+            volume *= lib.sheepyJumpscareVolume;
+        }
         else if (Id == AnimatronicId.Bearly) clip = lib.bearlyJumpscare;
-        GameSfx.Play2D(clip, lib.jumpscareVolume);
+        else if (Id == AnimatronicId.KeyKey) clip = lib.keyKeyJumpscare;
+        GameSfx.Play2D(clip, volume);
     }
 
     // Testing: right-click the component header in Play mode -> Test Jumpscare / Test Reset
@@ -361,6 +367,13 @@ public abstract class AnimatronicBase : MonoBehaviour
     {
         if (Agent != null && Agent.isOnNavMesh) Agent.Warp(position);
         else transform.position = OnFloor(position);
+    }
+
+    // Where TeleportTo would put the pivot for this point (feet on the floor), without moving there.
+    // For characters that walk to a point themselves instead of teleporting.
+    protected Vector3 FloorPosition(Vector3 point)
+    {
+        return OnFloor(point);
     }
 
     // how far the pivot is above the bottom of the model (the feet), measured once at the start

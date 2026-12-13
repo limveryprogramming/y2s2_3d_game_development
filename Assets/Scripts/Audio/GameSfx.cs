@@ -7,7 +7,8 @@ using UnityEngine.SceneManagement;
 // (like SheepyHourAnnouncer), so a door sound keeps playing while the next room loads.
 //
 // Every time a scene loads it also:
-// - switches the music (GameAudioLibrary > Room Music in the rooms, the menu music back in MainMenu),
+// - switches the music (GameAudioLibrary > Room Music in the rooms, Menu Music back in MainMenu),
+// - in the rooms, plays GameAudioLibrary > Room Occasional once every now and then (e.g. a distant laugh),
 // - starts that scene's ambience loops (GameAudioLibrary > Scene Loops, e.g. the freezer air conditioner),
 // - adds the small sound listeners to the scene's objects, so nothing has to be set up in the scenes:
 //   SceneDoor -> SceneDoorAudio, AnimatronicDoor -> AnimatronicDoorAudio, ElectricDevice -> ElectricDeviceAudio,
@@ -17,10 +18,13 @@ using UnityEngine.SceneManagement;
 public class GameSfx : MonoBehaviour
 {
     private static GameSfx instance;
+    private const string MenuScene = "MainMenu";
 
     private AudioSource oneShot2D;     // UI / door / jumpscare sounds that are not in the room
     private AudioSource voice;         // Boss / player lines, one at a time
     private readonly List<AudioSource> sceneLoops = new List<AudioSource>();
+    private AudioSource occasional;    // Room Occasional (background, Music slider)
+    private Coroutine occasionalRoutine;
 
     public static GameAudioLibrary Lib
     {
@@ -169,6 +173,7 @@ public class GameSfx : MonoBehaviour
         if (lib == null) return;
 
         ApplyMusic(lib, scene.name);
+        ApplyOccasional(lib, scene.name);
         ApplySceneLoops(lib, scene.name);
         AttachListeners();
     }
@@ -178,8 +183,38 @@ public class GameSfx : MonoBehaviour
         AudioManager audio = AudioManager.Instance;
         if (audio == null) return;
 
-        if (lib.roomMusic != null && Contains(lib.roomMusicScenes, sceneName)) audio.PlayBgm(lib.roomMusic);
-        else if (sceneName == "MainMenu") audio.PlayDefaultBgm();
+        if (Contains(lib.roomMusicScenes, sceneName))
+        {
+            if (lib.roomMusic != null) audio.PlayBgm(lib.roomMusic);
+            else audio.StopBgm();
+        }
+        else if (sceneName == MenuScene) audio.PlayDefaultBgm();
+        else audio.StopBgm();   // the menu music belongs to the main menu only (e.g. not in the Tutorial lot)
+    }
+
+    private void ApplyOccasional(GameAudioLibrary lib, string sceneName)
+    {
+        if (occasionalRoutine != null) StopCoroutine(occasionalRoutine);
+        occasionalRoutine = null;
+        if (occasional != null) occasional.Stop();
+
+        if (lib.roomOccasional == null || !Contains(lib.roomMusicScenes, sceneName)) return;
+        if (occasional == null) occasional = Make2DSource(gameObject);
+        occasionalRoutine = StartCoroutine(OccasionalLoop(lib));
+    }
+
+    private System.Collections.IEnumerator OccasionalLoop(GameAudioLibrary lib)
+    {
+        while (true)
+        {
+            float min = Mathf.Max(1f, lib.roomOccasionalGap.x);
+            float max = Mathf.Max(min, lib.roomOccasionalGap.y);
+            yield return new WaitForSeconds(Random.Range(min, max));
+
+            AudioManager audio = AudioManager.Instance;
+            occasional.outputAudioMixerGroup = audio != null ? audio.BgmMixerGroup : null;
+            occasional.PlayOneShot(lib.roomOccasional, lib.roomOccasionalVolume * AudioManager.EffectiveBgmVolume);
+        }
     }
 
     private void ApplySceneLoops(GameAudioLibrary lib, string sceneName)

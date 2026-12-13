@@ -54,6 +54,13 @@ public class KeyKeyAnimatronic : AnimatronicBase
     [Tooltip("Scene object that plays KeyKey's voice clips (optional).")]
     [SerializeField] private AudioSource voice;
 
+    [Tooltip("The eye mesh(es) that turn black as KeyKey gets angry (Settings > Calm / Angry Color). " +
+             "Only these change colour, the rest of the body keeps its own. Empty = the child named Eye Object Name.")]
+    [SerializeField] private Renderer[] eyeRenderers;
+
+    [Tooltip("Used when Eye Renderers is empty: the child mesh with this name is KeyKey's eyes.")]
+    [SerializeField] private string eyeObjectName = "pSphere7";
+
     [Tooltip("Editor only: when pressing Play in this scene, jump the night objective to Cook so KeyKey orders right away.")]
     [SerializeField] private bool editorTestStartAtCook = false;
 
@@ -205,7 +212,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
         // a collision between them: "touching" is measured as a distance instead
         Collider body = GetComponent<Collider>();
         touchDistance = (body != null ? Mathf.Max(body.bounds.extents.x, body.bounds.extents.z) : 0f) + TouchMargin;
-        renderers = GetComponentsInChildren<Renderer>();
+        renderers = FindEyeRenderers();
         colorBlock = new MaterialPropertyBlock();
         stations = FindObjectsByType<FoodInteractablesScript>();
         fryers = FindObjectsByType<FryerScript>();
@@ -857,7 +864,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
 
         FacePlayer();
         Log("JUMPSCARE! KeyKey got the player.");
-        PlayVoice(settings.JumpscareClip);
+        // the scream comes from GameAudioLibrary > KeyKey Jumpscare (AnimatronicBase), like Sheepy / Bearly
         TriggerJumpscare();
     }
 
@@ -892,6 +899,20 @@ public class KeyKeyAnimatronic : AnimatronicBase
         transform.rotation = target;
     }
 
+    // the eye meshes from the Inspector, or the child named eyeObjectName
+    private Renderer[] FindEyeRenderers()
+    {
+        if (eyeRenderers != null && Array.Exists(eyeRenderers, r => r != null)) return eyeRenderers;
+
+        foreach (Renderer r in GetComponentsInChildren<Renderer>(true))
+        {
+            if (r.name == eyeObjectName) return new[] { r };
+        }
+        Debug.LogWarning(name + ": no eye renderer found (set Eye Renderers), KeyKey's eyes will not change colour.", this);
+        return null;
+    }
+
+    // only the eyes: calm colour at 0 anger, fully the angry colour (black) at max anger
     private void ApplyAngerColor()
     {
         if (renderers == null) return;

@@ -25,8 +25,11 @@ MonoBehaviour:
   sheepyRetreatLaugh: {fileID: 8300000, guid: b3010cd8b9e14772912e255185d08af4, type: 3}
   sheepyJumpscare: {fileID: 8300000, guid: aacd3217f5d849788e1467ea0abba7ad, type: 3}
   bearlyJumpscare: {fileID: 8300000, guid: 1538bb92d07740138acb2c3ab5442d37, type: 3}
+  keyKeyJumpscare: {fileID: 8300000, guid: 1538bb92d07740138acb2c3ab5442d37, type: 3}
   animatronicVolume: 1
   jumpscareVolume: 1
+  sheepyJumpscareVolume: 0.3
+  sheepyVolume: 0.5
   leverPull: {fileID: 8300000, guid: 82d31345802f495abd65c7c0046bae5c, type: 3}
   electricHum: {fileID: 8300000, guid: b5b478f621ed4abb8c58bbb558d5dbd5, type: 3}
   powerOn: {fileID: 8300000, guid: 0341232afca1413d9ff6f0df5412065c, type: 3}
@@ -40,12 +43,16 @@ MonoBehaviour:
   blackoutSting: {fileID: 8300000, guid: ce261fed95244fb8b16e9022c8141579, type: 3}
   lightsVolume: 0.9
   rain: {fileID: 8300000, guid: d1d6d64457c24f7bb965bc72bc9a78f7, type: 3}
-  roomMusic: {fileID: 8300000, guid: 3f26d48a277145e2b14cb089d8f34a96, type: 3}
+  menuMusic: {fileID: 8300000, guid: 3f26d48a277145e2b14cb089d8f34a96, type: 3}
+  roomMusic: {fileID: 0}
   roomMusicScenes:
   - Hallway
   - Kitchen
   - StoreRoom
   - FreezerRoom
+  roomOccasional: {fileID: 8300000, guid: b3010cd8b9e14772912e255185d08af4, type: 3}
+  roomOccasionalGap: {x: 40, y: 80}
+  roomOccasionalVolume: 0.7
   sceneLoops:
   - scene: FreezerRoom
     clip: {fileID: 8300000, guid: c2899901d9f541c89bab8b75d96afa40, type: 3}
@@ -75,25 +82,84 @@ MonoBehaviour:
     night: 1
     trigger: 0
     scene: Tutorial
-    speaker: Boss
+    speaker: Manager
     speakerColor: {r: 0.6, g: 0.85, b: 1, a: 1}
     subtitle: 
     clip: {fileID: 8300000, guid: 19834e8a23ccf7c46977b6e915b0249a, type: 3}
+    cues:
+    - time: 0.5
+      text: "Oh! You must be our new intern."
+    - time: 3.9
+      text: "Welcome to the restaurant!"
+    - time: 5.95
+      text: "I'm the manager here."
+    - time: 7.8
+      text: "First of all, congratulations on getting this internship."
+    - time: 11.85
+      text: "I hope you'll enjoy working with us."
+    - time: 14.5
+      text: "Your job is pretty simple."
+    - time: 16.7
+      text: "You'll be preparing food, serving customers, and following the orders given by our assistant, Key Key."
+    - time: 23.15
+      text: "Don't worry if you don't know how to make everything."
+    - time: 26.0
+      text: "Key Key will guide you through each recipe step by step."
+    - time: 30.0
+      text: "We also have a few special employees here, Sheepy and Bearly."
+    - time: 34.45
+      text: "They're our restaurant mascots."
+    - time: 37.05
+      text: "You'll probably see them around the restaurant."
+    - time: 39.8
+      text: "Anyway, your working hours will be from evening until early morning."
+    - time: 44.25
+      text: "Just follow the instructions and everything should be fine."
+    - time: 48.2
+      text: "Oh, and one more thing!"
+    - time: 50.55
+      text: "Your internship allowance will be given after you've completed five nights of work."
+    - time: 55.7
+      text: "Good luck, and have a wonderful first night!"
   nightLines:
   - night: 2
     trigger: 0
-    scene: 
-    speaker: Boss
-    speakerColor: {r: 0.6, g: 0.85, b: 1, a: 1}
-    subtitle: 
-    clip: {fileID: 8300000, guid: fc5a6e2e87c4b0d4d8b4e3d56abe2f21, type: 3}
-  - night: 2
-    trigger: 1
-    scene: FreezerRoom
+    scene:
     speaker: You
     speakerColor: {r: 1, g: 1, b: 1, a: 1}
-    subtitle: 
+    subtitle:
     clip: {fileID: 8300000, guid: 928c9cc7d4201b64a8978a211a2d003a, type: 3}
+    cues:
+    - time: 0.1
+      text: Boss? I think I just saw Sheepy in the Freezer Room.
+    - time: 3.65
+      text: But... I thought it was supposed to be just a restaurant mascot?
+    - time: 7.6
+      text: Why is it in there?
+    - time: 9.05
+      text: And... it looked like it was moving!
+  - night: 2
+    trigger: 0
+    scene:
+    speaker: Boss
+    speakerColor: {r: 0.6, g: 0.85, b: 1, a: 1}
+    subtitle:
+    clip: {fileID: 8300000, guid: fc5a6e2e87c4b0d4d8b4e3d56abe2f21, type: 3}
+    cues:
+    - time: 0.15
+      text: What? You saw Sheepy in the Freezer Room?
+    - time: 4.75
+      text: '...Well, it might just be a system malfunction.'
+    - time: 8.25
+      text: Listen, you don't need to worry too much about it.
+    - time: 11.65
+      text: Just make sure your work is done properly.
+    - time: 14.75
+      text: However, if you see it in the Freezer Room again, keep an eye on it.
+    - time: 19.45
+      text: Alright, don't waste any more time.
+    - time: 22.4
+      text: Get back to your orders.
   - night: 3
     trigger: 0
     scene: 

@@ -174,6 +174,13 @@ public abstract class AnimatronicPhaseLogic : AnimatronicBase
         get { return AttackStartPosition; }
     }
 
+    // How it gets to the approach point / attack position. Default: teleport.
+    // Override to walk there instead (e.g. Bearly).
+    protected virtual void MoveToPoint(Vector3 position)
+    {
+        TeleportTo(position);
+    }
+
     // stand at a stop and roll again from there
     private void GoToStop(int index, Vector3 position)
     {
@@ -182,7 +189,7 @@ public abstract class AnimatronicPhaseLogic : AnimatronicBase
         float moveCooldown = attackSettings.MoveCooldownSeconds;
         timer = moveCooldown > 0f ? moveCooldown : Dice.RollInterval;   // no rolling right after moving
         StopMovement();
-        TeleportTo(position);
+        MoveToPoint(position);
         Dice.ResetGuarantee();   // the guarantee countdown starts again for the next roll
         Dice.Log("moved to the approach point, no rolling for " + moveCooldown + "s, then rolls to move on");
         OnApproachStarted();
@@ -209,7 +216,7 @@ public abstract class AnimatronicPhaseLogic : AnimatronicBase
 
         if (attackSettings.TeleportToAttack)
         {
-            TeleportTo(AttackPosition);
+            MoveToPoint(AttackPosition);
             timer = attackSettings.AttackDuration;
             Dice.ResetGuarantee();   // the guarantee counts from the start of this attack
         }

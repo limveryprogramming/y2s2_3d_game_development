@@ -122,14 +122,19 @@ public class HallwayShiftScreen : MonoBehaviour
 
         yield return new WaitForSecondsRealtime(holdSeconds);
 
-        // the Boss's call for tonight (Night 2-5): the screen stays black until it has finished.
-        // Played once per night, so a retry after a jumpscare goes straight on.
-        GameAudioLibrary.NightLine call = NightDialogue.Take(GameAudioLibrary.NightTrigger.ShiftStart);
-        if (call != null)
+        // tonight's call (Night 2-5): every ShiftStart line plays in list order, one after the other
+        // (e.g. Night 2: the player reports Sheepy, then the Boss answers). The screen stays black until
+        // the last one has finished. Played once per night, so a retry after a jumpscare goes straight on.
+        GameAudioLibrary.NightLine call;
+        bool hadCall = false;
+        while ((call = NightDialogue.Take(GameAudioLibrary.NightTrigger.ShiftStart)) != null)
         {
+            if (hadCall) yield return new WaitForSecondsRealtime(callEndPause);
             NightDialogue.Say(call);
-            yield return new WaitForSecondsRealtime(NightDialogue.Seconds(call) + callEndPause);
+            yield return new WaitForSecondsRealtime(NightDialogue.Seconds(call));
+            hadCall = true;
         }
+        if (hadCall) yield return new WaitForSecondsRealtime(callEndPause);
 
         yield return Fade(1f, 0f);
 

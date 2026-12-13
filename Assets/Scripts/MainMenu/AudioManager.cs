@@ -47,6 +47,8 @@ public class AudioManager : MonoBehaviour
 
     public AudioMixerGroup SfxMixerGroup => sfxSource != null ? sfxSource.outputAudioMixerGroup : null;
 
+    public AudioMixerGroup BgmMixerGroup => bgmSource != null ? bgmSource.outputAudioMixerGroup : null;
+
     public static AudioMixerGroup EffectiveSfxGroup => Instance != null ? Instance.SfxMixerGroup : null;
 
     // When an AudioMixer is active, the mixer group handles attenuation so individual sources stay at 1.0.
@@ -91,7 +93,8 @@ public class AudioManager : MonoBehaviour
     {
         // the mixer only accepts SetFloat after Awake, so apply here
         Apply();
-        if (defaultBgm != null) PlayBgm(defaultBgm);
+        // the menu music only plays in the main menu (the Tutorial scene has an AudioManager too)
+        if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "MainMenu") PlayDefaultBgm();
     }
 
     private void OnDestroy()
@@ -129,9 +132,18 @@ public class AudioManager : MonoBehaviour
     }
 
     // back to the menu music (GameSfx calls this when the MainMenu loads after a night)
+    // GameAudioLibrary > Menu Music wins over Default Bgm when it is set
     public void PlayDefaultBgm()
     {
-        PlayBgm(defaultBgm);
+        GameAudioLibrary lib = GameAudioLibrary.Default;
+        PlayBgm(lib != null && lib.menuMusic != null ? lib.menuMusic : defaultBgm);
+    }
+
+    public void StopBgm()
+    {
+        if (bgmSource == null) return;
+        bgmSource.Stop();
+        bgmSource.clip = null;
     }
 
     public void PlaySfx(AudioClip clip)

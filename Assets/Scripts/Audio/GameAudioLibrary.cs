@@ -71,8 +71,14 @@ public class GameAudioLibrary : ScriptableObject
     public AudioClip sheepyRetreatLaugh;
     public AudioClip sheepyJumpscare;
     public AudioClip bearlyJumpscare;
+    [Tooltip("KeyKey's jumpscare scream (currently the same clip as Bearly's).")]
+    public AudioClip keyKeyJumpscare;
     [Range(0f, 1.5f)] public float animatronicVolume = 1f;
     [Range(0f, 1.5f)] public float jumpscareVolume = 1f;
+    [Tooltip("Extra volume for Sheepy's jumpscare only (times Jumpscare Volume).")]
+    [Range(0f, 1.5f)] public float sheepyJumpscareVolume = 0.3f;
+    [Tooltip("Extra volume for Sheepy's running and retreat laugh (times Animatronic Volume).")]
+    [Range(0f, 1.5f)] public float sheepyVolume = 0.5f;
 
     // ---------- power switch / lights ----------
 
@@ -101,9 +107,17 @@ public class GameAudioLibrary : ScriptableObject
     [Header("Ambience")]
     [Tooltip("Rain loop for RainController when it has no Rain Loop source of its own.")]
     public AudioClip rain;
-    [Tooltip("Background music in the rooms below (replaces the menu music there, uses the Music slider).")]
+    [Tooltip("Main menu music (uses the Music slider). Empty = AudioManager's Default Bgm.")]
+    public AudioClip menuMusic;
+    [Tooltip("Background music in the rooms below (replaces the menu music there, uses the Music slider). " +
+             "Empty = no music loop in those rooms (the menu music stops there).")]
     public AudioClip roomMusic;
     public string[] roomMusicScenes = { "Hallway", "Kitchen", "StoreRoom", "FreezerRoom" };
+    [Tooltip("Background sound played once every now and then in the Room Music Scenes (uses the Music slider).")]
+    public AudioClip roomOccasional;
+    [Tooltip("Random wait between two plays of Room Occasional (seconds, min / max).")]
+    public Vector2 roomOccasionalGap = new Vector2(40f, 80f);
+    [Range(0f, 1.5f)] public float roomOccasionalVolume = 0.7f;
     [Tooltip("Extra looping ambience per scene (e.g. the freezer's air conditioner).")]
     public SceneLoop[] sceneLoops = Array.Empty<SceneLoop>();
     [Tooltip("Played when 6 AM is clocked out (Hallway clock-out card).")]
@@ -177,6 +191,16 @@ public class GameAudioLibrary : ScriptableObject
         [Tooltip("Shown as a subtitle while the clip plays. Empty = voice only.")]
         [TextArea] public string subtitle;
         public AudioClip clip;
+        [Tooltip("Optional: subtitle split into timed parts that follow the voice. When set, these are shown instead of Subtitle.")]
+        public SubtitleCue[] cues = Array.Empty<SubtitleCue>();
+    }
+
+    [Serializable]
+    public class SubtitleCue
+    {
+        [Tooltip("Seconds into the clip when this part starts.")]
+        [Min(0f)] public float time;
+        [TextArea] public string text;
     }
 
     // ---------- mixer & modular kitchen audio ----------

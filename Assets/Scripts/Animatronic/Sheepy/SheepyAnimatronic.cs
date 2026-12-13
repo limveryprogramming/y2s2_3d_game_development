@@ -204,7 +204,7 @@ public class SheepyAnimatronic : AnimatronicBase
         SetMode(Mode.Chasing);
 
         GameAudioLibrary lib = GameSfx.Lib;
-        if (lib != null) GameSfx.PlayAt(lib.animatronicMove, transform.position, lib.animatronicVolume, 2f, 25f);
+        if (lib != null) GameSfx.PlayAt(lib.animatronicMove, transform.position, lib.animatronicVolume * lib.sheepyVolume, 2f, 25f);
     }
 
     // ---------- chasing: "green light", run toward the player ----------
@@ -254,7 +254,7 @@ public class SheepyAnimatronic : AnimatronicBase
         SetMode(Mode.Retreating);
 
         GameAudioLibrary lib = GameSfx.Lib;
-        if (lib != null) GameSfx.PlayAt(lib.sheepyRetreatLaugh, transform.position, lib.animatronicVolume, 2f, 25f);
+        if (lib != null) GameSfx.PlayAt(lib.sheepyRetreatLaugh, transform.position, lib.animatronicVolume * lib.sheepyVolume, 2f, 25f);
         NightDialogue.Trigger(GameAudioLibrary.NightTrigger.SheepySeen);
 
         // stand still like a statue first, then start backing away
