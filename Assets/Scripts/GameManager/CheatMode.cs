@@ -16,7 +16,7 @@ using UnityEngine.SceneManagement;
 //   food on | off     - food dropped on the floor is not ruined and does not disappear
 //   power on | off    - the StoreRoom power device turns on / off instantly with one click
 //   skip              - finish the current objective step
-//   skipnight         - win this night, go to the main menu save screen (next night)
+//   skipnight         - win this night: Hallway CLOCK OUT card (the ending on the final night), then the main menu
 //   night <number>    - start that night from the beginning (e.g. "night 3")
 //   status            - show the night, the step and the clock
 public class CheatMode : MonoBehaviour
@@ -206,14 +206,15 @@ public class CheatMode : MonoBehaviour
         return false;
     }
 
-    // Win the night right now and go to the main menu (save screen -> next night)
+    // Win the night right now: the Hallway clocks out the normal way (CLOCK OUT card -> Done ->
+    // GameProgress.CompleteNight), so the final night still shows the cheque ending and victory music.
     private void SkipNight()
     {
         Print("night " + GameProgress.CurrentNight + " won");
         SetOpen(false);
-        // Done fires StageChanged -> GameProgress.CompleteNight (night + 1, save screen pending)
-        NightObjective.ForceStage(ObjectiveStage.Done);
-        SceneManager.LoadScene(MainMenuScene);
+        NightObjective.ForceStage(ObjectiveStage.Exit);
+        HallwayShiftScreen.ClockOutOnNextLoad = true;
+        SceneManager.LoadScene(NightStartScene);
     }
 
     private void JumpToNight(int night)

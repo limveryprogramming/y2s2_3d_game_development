@@ -122,6 +122,9 @@ public class GameAudioLibrary : ScriptableObject
     public SceneLoop[] sceneLoops = Array.Empty<SceneLoop>();
     [Tooltip("Played when 6 AM is clocked out (Hallway clock-out card).")]
     public AudioClip clockOutBell;
+    [Tooltip("Victory music for the ending (after the final night is clocked out): starts with the cheque picture " +
+             "and keeps playing (Music slider) until the main menu music takes over.")]
+    public AudioClip endingMusic;
 
     [Serializable]
     public class SceneLoop

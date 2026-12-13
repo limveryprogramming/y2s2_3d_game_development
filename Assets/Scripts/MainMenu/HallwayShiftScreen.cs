@@ -67,6 +67,16 @@ public class HallwayShiftScreen : MonoBehaviour
 
     public bool IsShowing { get; private set; }
 
+    // CheatMode "skipnight": the Hallway loads at the Exit step and clocks out right away,
+    // so a skipped night still shows CLOCK OUT (and the ending on the final night).
+    public static bool ClockOutOnNextLoad { get; set; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetOnPlay()
+    {
+        ClockOutOnNextLoad = false;
+    }
+
     private PlayerController player;
 
     private void Awake()
@@ -88,7 +98,10 @@ public class HallwayShiftScreen : MonoBehaviour
 
     private void Start()
     {
-        if (NightObjective.Stage == ObjectiveStage.Exit && !HasClockOutDoor())
+        bool forceClockOut = ClockOutOnNextLoad;
+        ClockOutOnNextLoad = false;
+
+        if (NightObjective.Stage == ObjectiveStage.Exit && (forceClockOut || !HasClockOutDoor()))
         {
             // no ClockOutDoor in the Hallway: clock out as soon as the player walks in (old behaviour)
             StartCoroutine(ClockOutRoutine());
@@ -198,6 +211,11 @@ public class HallwayShiftScreen : MonoBehaviour
     private IEnumerator EndingRoutine()
     {
         if (nightText != null) nightText.text = "";
+
+        // victory music (Music slider): keeps playing into the main menu until its menu music takes over
+        GameAudioLibrary lib = GameSfx.Lib;
+        if (lib != null && lib.endingMusic != null && AudioManager.Instance != null) AudioManager.Instance.PlayBgm(lib.endingMusic);
+        else Debug.LogWarning(name + ": no victory music (GameAudioLibrary > Ending Music is empty).", this);
 
         Sprite sprite = endingSprite != null ? endingSprite : Resources.Load<Sprite>(EndingResourcePath);
         if (sprite == null)

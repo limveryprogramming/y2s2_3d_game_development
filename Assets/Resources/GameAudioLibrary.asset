@@ -162,32 +162,83 @@ MonoBehaviour:
       text: Get back to your orders.
   - night: 3
     trigger: 0
-    scene: 
-    speaker: Boss
-    speakerColor: {r: 0.6, g: 0.85, b: 1, a: 1}
-    subtitle: 
-    clip: {fileID: 8300000, guid: dd75f8c5b260fba4d82c5509c60a3648, type: 3}
-  - night: 3
-    trigger: 2
-    scene: StoreRoom
+    scene:
     speaker: You
     speakerColor: {r: 1, g: 1, b: 1, a: 1}
-    subtitle: 
+    subtitle:
     clip: {fileID: 8300000, guid: a43b28fffb07e264f893eea6c1eb1878, type: 3}
+    cues:
+    - time: 0.05
+      text: Hello? Boss? Are you there?
+    - time: 2.65
+      text: I think something is wrong with the animatronics.
+    - time: 5.65
+      text: I saw Sheepy moving around in the Freezer Room again,
+    - time: 9
+      text: and I'm pretty sure nobody was controlling it.
+    - time: 11.5
+      text: Is this really normal?
+    - time: 13.3
+      text: I'm starting to feel a little uncomfortable working here.
+  - night: 3
+    trigger: 0
+    scene:
+    speaker: Boss
+    speakerColor: {r: 0.6, g: 0.85, b: 1, a: 1}
+    subtitle:
+    clip: {fileID: 8300000, guid: dd75f8c5b260fba4d82c5509c60a3648, type: 3}
+    cues:
+    - time: 0.1
+      text: Ah... You're still worried about that?
+    - time: 3.35
+      text: Listen, those machines are old.
+    - time: 6.3
+      text: Sometimes their programming behaves strangely.
+    - time: 9.8
+      text: There's nothing to worry about.
+    - time: 12.25
+      text: Just focus on preparing the orders.
+    - time: 15.15
+      text: You're doing a great job so far, and I wouldn't want you to lose this opportunity.
+    - time: 20.3
+      text: Remember, five nights.
+    - time: 22.95
+      text: That's all you need to finish.
+    - time: 25.35
+      text: Keep up the good work!
   - night: 4
     trigger: 0
-    scene: 
-    speaker: Boss
-    speakerColor: {r: 0.6, g: 0.85, b: 1, a: 1}
-    subtitle: 
-    clip: {fileID: 8300000, guid: 7827e2a4afe1a9146832a123e1e3e12a, type: 3}
-  - night: 4
-    trigger: 2
-    scene: Kitchen
+    scene:
     speaker: You
     speakerColor: {r: 1, g: 1, b: 1, a: 1}
-    subtitle: 
+    subtitle:
     clip: {fileID: 8300000, guid: 99ff8d2bdbe2857479606e38171ea0f2, type: 3}
+  - night: 4
+    trigger: 0
+    scene:
+    speaker: Boss
+    speakerColor: {r: 0.6, g: 0.85, b: 1, a: 1}
+    subtitle:
+    clip: {fileID: 8300000, guid: 7827e2a4afe1a9146832a123e1e3e12a, type: 3}
+    cues:
+    - time: 0.1
+      text: Wait... Bearly is trying to enter the Storage Room?
+    - time: 4.6
+      text: '...Alright, listen.'
+    - time: 6.7
+      text: I'm not entirely sure what's going on either.
+    - time: 9.95
+      text: But you need to find a way to stop it from getting inside the Storage Room.
+    - time: 14.45
+      text: Whatever you do, don't let it in.
+    - time: 17.25
+      text: I know you might be scared right now, but you've already completed four nights.
+    - time: 22.3
+      text: There's only one night left.
+    - time: 24.75
+      text: Once you finish, you'll receive your internship allowance.
+    - time: 28.8
+      text: Please, just hang in there a little longer.
   - night: 5
     trigger: 0
     scene: 
@@ -195,6 +246,27 @@ MonoBehaviour:
     speakerColor: {r: 0.6, g: 0.85, b: 1, a: 1}
     subtitle: 
     clip: {fileID: 8300000, guid: 2d3675cb011f7bc4aa2d7b83ab126bad, type: 3}
+    cues:
+    - time: 0.1
+      text: Well, well... Look who's back.
+    - time: 3.55
+      text: I knew you wouldn't give up so easily.
+    - time: 6.55
+      text: Tonight is your final shift.
+    - time: 9.1
+      text: Just complete the remaining orders, and you'll finally get what you came here for.
+    - time: 14.1
+      text: I know things have been... unusual lately.
+    - time: 17.9
+      text: But don't let that bother you.
+    - time: 20.25
+      text: Just follow Key Key's instructions and finish your work.
+    - time: 24.2
+      text: After tonight, you'll never have to come back here again.
+    - time: 28
+      text: Now, get to work.
+    - time: 30.2
+      text: Your final night starts now.
   dialogueVolume: 1
   sfxMixerGroup: {fileID: 0}
   fryer:
