@@ -1,104 +1,93 @@
 using UnityEngine;
 
 /// <summary>
-/// Modular audio driver for FoodInteractablesScript (Bowl / Prep stations):
+/// Modular OOP audio driver for FoodInteractablesScript (Bowl / Prep stations):
 /// plays flour/seasoning pour sounds, food-in-bowl thuds, battering loop (for timed recipes),
 /// battering completion, and bowl clear/dump sounds.
 /// </summary>
-public class BowlAudio : MonoBehaviour
+public class BowlAudio : KitchenAudioDriver<FoodInteractablesScript>
 {
     [Header("References (empty = auto-found)")]
     [SerializeField] private FoodInteractablesScript station;
-    [Tooltip("Leave empty to use Resources/KitchenAudioLibrary automatically.")]
-    [SerializeField] private KitchenAudioLibrary libraryOverride;
-    [SerializeField] private float loopFadeSpeed = 6f;
 
-    private AudioSource oneShotSource;
     private AudioSource batteringLoopSource;
 
-    private KitchenAudioLibrary Library => libraryOverride != null ? libraryOverride : KitchenAudioLibrary.Default;
-
-    private void Awake()
+    protected override FoodInteractablesScript Target
     {
-        if (station == null) station = GetComponentInParent<FoodInteractablesScript>();
-
-        oneShotSource = CreateSource("BowlAudio_OneShot", loop: false);
-        batteringLoopSource = CreateSource("BowlAudio_BatteringLoop", loop: true);
+        get => station;
+        set => station = value;
     }
 
-    private void OnEnable()
+    private BowlAudioModule Module => Library != null ? Library.bowl : null;
+
+    protected override void InitializeExtraSources()
     {
-        if (station == null) return;
-        station.SeasoningAdded += HandleSeasoningAdded;
-        station.FoodPlaced += HandleFoodPlaced;
-        station.Cooked += HandleCooked;
-        station.Burnt += HandleBurnt;
-        station.BowlCleared += HandleBowlCleared;
+        batteringLoopSource = CreateChildSource("BowlAudio_BatteringLoop", loop: true);
     }
 
-    private void OnDisable()
+    protected override void Subscribe(FoodInteractablesScript target)
     {
-        if (station != null)
-        {
-            station.SeasoningAdded -= HandleSeasoningAdded;
-            station.FoodPlaced -= HandleFoodPlaced;
-            station.Cooked -= HandleCooked;
-            station.Burnt -= HandleBurnt;
-            station.BowlCleared -= HandleBowlCleared;
-        }
+        target.SeasoningAdded += HandleSeasoningAdded;
+        target.FoodPlaced += HandleFoodPlaced;
+        target.Cooked += HandleCooked;
+        target.Burnt += HandleBurnt;
+        target.BowlCleared += HandleBowlCleared;
+    }
 
-        if (batteringLoopSource != null && batteringLoopSource.isPlaying)
-        {
-            batteringLoopSource.Stop();
-            batteringLoopSource.volume = 0f;
-        }
+    protected override void Unsubscribe(FoodInteractablesScript target)
+    {
+        target.SeasoningAdded -= HandleSeasoningAdded;
+        target.FoodPlaced -= HandleFoodPlaced;
+        target.Cooked -= HandleCooked;
+        target.Burnt -= HandleBurnt;
+        target.BowlCleared -= HandleBowlCleared;
+    }
+
+    protected override void StopAllLoops()
+    {
+        StopLoop(batteringLoopSource);
     }
 
     private void Update()
     {
-        KitchenAudioLibrary lib = Library;
-        if (station == null || lib == null)
+        BowlAudioModule module = Module;
+        if (station == null || module == null)
         {
-            FryerAudio.UpdateLoop(batteringLoopSource, null, false, 0f, loopFadeSpeed, null);
+            StopAllLoops();
             return;
         }
 
         bool loopActive = station.IsCooking && station.CurrentRecipeCookTime > 0f;
-        FryerAudio.UpdateLoop(
-            batteringLoopSource,
-            lib.batteringLoop,
-            loopActive,
-            1f,
-            loopFadeSpeed,
-            lib.ResolveMixerGroup());
+        DriveLoop(batteringLoopSource, module.batteringLoop, loopActive, 1f, module.loopFadeSpeed);
     }
 
     private void HandleSeasoningAdded(FoodInteractablesScript _, FoodData seasoning)
     {
-        KitchenAudioLibrary lib = Library;
-        if (lib == null) return;
-        PlayCue(lib.GetSeasoningCue(seasoning));
+        BowlAudioModule module = Module;
+        if (module != null) PlayCue(module.GetSeasoningCue(seasoning));
     }
 
-    private void HandleFoodPlaced(FoodData _) => PlayCue(Library != null ? Library.placeInBowl : null);
-    private void HandleCooked(RecipeData _) => PlayCue(Library != null ? Library.batterComplete : null);
-    private void HandleBurnt(RecipeData _) => PlayCue(Library != null ? Library.foodBurnt : null);
-    private void HandleBowlCleared() => PlayCue(Library != null ? Library.clearBowl : null);
-
-    private void PlayCue(SoundCue cue)
+    private void HandleFoodPlaced(FoodData _)
     {
-        KitchenAudioLibrary lib = Library;
-        if (lib == null || cue == null) return;
-        cue.PlayOneShot(oneShotSource, 1f, lib.ResolveMixerGroup());
+        BowlAudioModule module = Module;
+        if (module != null) PlayCue(module.placeInBowl);
     }
 
-    private AudioSource CreateSource(string childName, bool loop)
+    private void HandleCooked(RecipeData _)
     {
-        GameObject child = new GameObject(childName);
-        child.transform.SetParent(transform, false);
-        AudioSource src = child.AddComponent<AudioSource>();
-        src.playOnAwake = false;
-        src.loop = loop;
-        return src;
+        BowlAudioModule module = Module;
+        if (module != null) PlayCue(module.batterComplete);
+    }
+
+    private void HandleBurnt(RecipeData _)
+    {
+        BowlAudioModule module = Module;
+        if (module != null) PlayCue(module.foodBurnt);
+    }
+
+    private void HandleBowlCleared()
+    {
+        BowlAudioModule module = Module;
+        if (module != null) PlayCue(module.clearBowl);
     }
 }

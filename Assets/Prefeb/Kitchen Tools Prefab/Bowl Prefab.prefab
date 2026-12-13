@@ -2805,9 +2805,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dd885d49591fca74498b3a38fd4d95cc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BowlAudio
+  libraryOverride: {fileID: 0}
   station: {fileID: 4768276427819063992}
-  libraryOverride: {fileID: 11400000, guid: 8b658fa46aa3453428e79b709adfb498, type: 2}
-  loopFadeSpeed: 6
 --- !u!1001 &1911837012066020925
 PrefabInstance:
   m_ObjectHideFlags: 0

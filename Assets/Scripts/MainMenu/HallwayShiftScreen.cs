@@ -35,6 +35,8 @@ public class HallwayShiftScreen : MonoBehaviour
     [Header("Timing (real seconds)")]
     [SerializeField] private float holdSeconds = 2f;
     [SerializeField] private float fadeSeconds = 1f;
+    [Tooltip("Extra black seconds after the Boss's call has finished, before the fade.")]
+    [SerializeField] private float callEndPause = 0.5f;
 
     [Header("End of the night")]
     [SerializeField] private string mainMenuScene = "MainMenu";
@@ -65,6 +67,16 @@ public class HallwayShiftScreen : MonoBehaviour
 
     public bool IsShowing { get; private set; }
 
+    // CheatMode "skipnight": the Hallway loads at the Exit step and clocks out right away,
+    // so a skipped night still shows CLOCK OUT (and the ending on the final night).
+    public static bool ClockOutOnNextLoad { get; set; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetOnPlay()
+    {
+        ClockOutOnNextLoad = false;
+    }
+
     private PlayerController player;
 
     private void Awake()
@@ -86,7 +98,10 @@ public class HallwayShiftScreen : MonoBehaviour
 
     private void Start()
     {
-        if (NightObjective.Stage == ObjectiveStage.Exit && !HasClockOutDoor())
+        bool forceClockOut = ClockOutOnNextLoad;
+        ClockOutOnNextLoad = false;
+
+        if (NightObjective.Stage == ObjectiveStage.Exit && (forceClockOut || !HasClockOutDoor()))
         {
             // no ClockOutDoor in the Hallway: clock out as soon as the player walks in (old behaviour)
             StartCoroutine(ClockOutRoutine());
@@ -119,6 +134,21 @@ public class HallwayShiftScreen : MonoBehaviour
         SetPlayerFrozen(true);
 
         yield return new WaitForSecondsRealtime(holdSeconds);
+
+        // tonight's call (Night 2-5): every ShiftStart line plays in list order, one after the other
+        // (e.g. Night 2: the player reports Sheepy, then the Boss answers). The screen stays black until
+        // the last one has finished. Played once per night, so a retry after a jumpscare goes straight on.
+        GameAudioLibrary.NightLine call;
+        bool hadCall = false;
+        while ((call = NightDialogue.Take(GameAudioLibrary.NightTrigger.ShiftStart)) != null)
+        {
+            if (hadCall) yield return new WaitForSecondsRealtime(callEndPause);
+            NightDialogue.Say(call);
+            yield return new WaitForSecondsRealtime(NightDialogue.Seconds(call));
+            hadCall = true;
+        }
+        if (hadCall) yield return new WaitForSecondsRealtime(callEndPause);
+
         yield return Fade(1f, 0f);
 
         SetVisible(0f);
@@ -148,6 +178,7 @@ public class HallwayShiftScreen : MonoBehaviour
         IsShowing = true;
         SetText(clockOutFormat);
         SetPlayerFrozen(true);
+        if (GameSfx.Lib != null) GameSfx.Play2D(GameSfx.Lib.clockOutBell);
 
         yield return Fade(0f, 1f);
         yield return new WaitForSecondsRealtime(holdSeconds);
@@ -180,6 +211,11 @@ public class HallwayShiftScreen : MonoBehaviour
     private IEnumerator EndingRoutine()
     {
         if (nightText != null) nightText.text = "";
+
+        // victory music (Music slider): keeps playing into the main menu until its menu music takes over
+        GameAudioLibrary lib = GameSfx.Lib;
+        if (lib != null && lib.endingMusic != null && AudioManager.Instance != null) AudioManager.Instance.PlayBgm(lib.endingMusic);
+        else Debug.LogWarning(name + ": no victory music (GameAudioLibrary > Ending Music is empty).", this);
 
         Sprite sprite = endingSprite != null ? endingSprite : Resources.Load<Sprite>(EndingResourcePath);
         if (sprite == null)

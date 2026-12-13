@@ -74,6 +74,12 @@ public class RainController : MonoBehaviour
             ApplyRate();
             rain.Play(true);
         }
+        // no Rain Loop source of its own: a 2D loop with GameAudioLibrary > Rain (it falls everywhere around the player)
+        if (rainLoop == null && GameSfx.Lib != null && GameSfx.Lib.rain != null)
+        {
+            rainLoop = GameSfx.MakeLoop(gameObject, GameSfx.Lib.rain, 0f, false);
+            ApplyRate();   // sets the volume from the intensity
+        }
         if (rainLoop != null && !rainLoop.isPlaying) rainLoop.Play();
     }
 
@@ -119,7 +125,8 @@ public class RainController : MonoBehaviour
         ParticleSystem.EmissionModule emission = rain.emission;
         emission.rateOverTime = amount * maxDropsPerSecond;
 
-        if (rainLoop != null) rainLoop.volume = amount * maxLoopVolume;
+        // the rain is a background sound: the Background Music slider controls it
+        if (rainLoop != null) rainLoop.volume = amount * maxLoopVolume * AudioManager.EffectiveBgmVolume;
     }
 
     private void Follow()

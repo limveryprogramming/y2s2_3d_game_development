@@ -10,6 +10,15 @@ public class BearlySettings : ScriptableObject
     [Min(0f)]
     [SerializeField] private float holdToDefendSeconds = 2f;
 
+    [Header("Walking")]
+    [Tooltip("Walk speed (m/s) to the approach point and the check point. 0 = teleport like before.")]
+    [Min(0f)]
+    [SerializeField] private float walkSpeed = 1.5f;
+
+    [Tooltip("How fast he turns toward the point he walks to (degrees per second). 0 = turn instantly.")]
+    [Min(0f)]
+    [SerializeField] private float walkTurnSpeed = 360f;
+
     [Header("Appear In The Dark")]
     [Tooltip("Lights stay off this long while he moves to the attack point. 0 = no blackout.")]
     [Min(0f)]
@@ -27,6 +36,8 @@ public class BearlySettings : ScriptableObject
     [SerializeField] private float faceYawOffset = 0f;
 
     public float HoldToDefendSeconds { get { return holdToDefendSeconds; } }
+    public float WalkSpeed { get { return walkSpeed; } }
+    public float WalkTurnSpeed { get { return walkTurnSpeed; } }
     public float LightsOffSeconds { get { return lightsOffSeconds; } }
     public float RevealToJumpscareSeconds { get { return revealToJumpscareSeconds; } }
     public bool FacePlayer { get { return facePlayer; } }

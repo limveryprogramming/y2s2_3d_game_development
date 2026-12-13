@@ -14,10 +14,20 @@ public static class RoomBlackout
 
     private static readonly List<Light> switchedOff = new List<Light>();
 
+    // switch click (+ a scary sting when the lights go off), from GameAudioLibrary > Lights
+    private static void PlaySound(bool off)
+    {
+        GameAudioLibrary lib = GameSfx.Lib;
+        if (lib == null) return;
+        GameSfx.Play2D(off ? lib.lightsOff : lib.lightsOn, lib.lightsVolume);
+        if (off) GameSfx.Play2D(lib.blackoutSting, lib.lightsVolume);
+    }
+
     public static void Set(bool on)
     {
         if (IsOn == on) return;
         IsOn = on;
+        PlaySound(on);
 
         PowerLights[] powerLights = Object.FindObjectsByType<PowerLights>(FindObjectsSortMode.None);
         if (powerLights.Length > 0)

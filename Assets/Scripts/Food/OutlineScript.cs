@@ -187,6 +187,12 @@ public class Outline : MonoBehaviour {
         continue;
       }
 
+      // The model needs Read/Write enabled (model Import Settings > Model > Read/Write) to build smooth normals.
+      // Without it Unity logs errors on every access: skip the mesh (its outline just has hard edges).
+      if (!IsReadable(meshFilter.sharedMesh, meshFilter)) {
+        continue;
+      }
+
       // Retrieve or generate smooth normals
       var index = bakeKeys.IndexOf(meshFilter.sharedMesh);
       var smoothNormals = (index >= 0) ? bakeValues[index].data : SmoothNormals(meshFilter.sharedMesh);
@@ -210,12 +216,28 @@ public class Outline : MonoBehaviour {
         continue;
       }
 
+      if (!IsReadable(skinnedMeshRenderer.sharedMesh, skinnedMeshRenderer)) {
+        continue;
+      }
+
       // Clear UV3
       skinnedMeshRenderer.sharedMesh.uv4 = new Vector2[skinnedMeshRenderer.sharedMesh.vertexCount];
 
       // Combine submeshes
       CombineSubmeshes(skinnedMeshRenderer.sharedMesh, skinnedMeshRenderer.sharedMaterials);
     }
+  }
+
+  static bool IsReadable(Mesh mesh, Component owner) {
+    if (mesh == null) {
+      return false;
+    }
+    if (!mesh.isReadable) {
+      Debug.LogWarning("Outline: mesh '" + mesh.name + "' on " + owner.name
+        + " is not Read/Write enabled, skipped. Tick Read/Write in its model's Import Settings.", owner);
+      return false;
+    }
+    return true;
   }
 
   List<Vector3> SmoothNormals(Mesh mesh) {

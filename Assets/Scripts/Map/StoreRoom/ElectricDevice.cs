@@ -145,6 +145,9 @@ public class ElectricDevice : MonoBehaviour
 
         bool holding = looking && interactAction != null && interactAction.IsPressed();
 
+        // cheat: one click turns the power fully on / off
+        if (holding && CheatMode.InstantPower) CheatFinish();
+
         if (IsTurningOff)
         {
             UpdateTurnOff(holding);
@@ -285,6 +288,22 @@ public class ElectricDevice : MonoBehaviour
         StopUsing();
         SetCharge(chargeSeconds);
         IsFullyCharged = true;
+    }
+
+    // Cheat mode: finish the current job right now (charge to 100%, or in Turn Off mode drain to 0%),
+    // firing the same events as doing it by hand. Returns false if there was nothing left to do.
+    public bool CheatFinish()
+    {
+        if (IsTurningOff)
+        {
+            if (IsFullyOff) return false;
+            CompleteTurnOff();
+            return true;
+        }
+
+        if (IsFullyCharged) return false;
+        Complete();
+        return true;
     }
 
     // Put the device back to empty (for example when the night restarts)

@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -38,7 +39,11 @@ public class MenuIntroCinematic : MonoBehaviour
     [SerializeField] private AnimationClip cameraClip;
     [SerializeField, Min(0f)] private float fallbackSeconds = 5f;
     [Tooltip("Playback speed of the camera clip and Also Animate clips (0.5 = half speed, twice as long).")]
-    [SerializeField, Range(0.1f, 2f)] private float playbackSpeed = 0.5f;
+    [SerializeField, Range(0.05f, 2f)] private float playbackSpeed = 0.5f;
+    [Tooltip("The intro starts on a plain black screen for this many seconds: no car, no voice yet.")]
+    [SerializeField, Min(0f)] private float openingBlackSeconds = 3f;
+    [Tooltip("Then the black fades away over this many seconds while the car starts driving.")]
+    [SerializeField, Min(0f)] private float openingFadeSeconds = 2f;
     [Tooltip("Other animated models played in step with the camera (e.g. the car).")]
     [SerializeField] private AnimatedObject[] alsoAnimate;
 
@@ -54,6 +59,8 @@ public class MenuIntroCinematic : MonoBehaviour
     [SerializeField] private CinemachineCamera endShotVcam;
     [Tooltip("How long the end shot lasts before the cut to the player (the clips' length).")]
     [SerializeField, Min(0f)] private float endShotSeconds = 2f;
+    [Tooltip("Stay on the end shot (the sign) until the Boss's call (GameAudioLibrary > Car Intro Line) has finished.")]
+    [SerializeField] private bool holdEndShotForVoice = true;
     [Tooltip("Animators played from the start when the end shot begins (e.g. LookSign's zoom in, " +
              "Neon Glow Light's flicker). Keep them switched off in the scene: this turns them on.")]
     [SerializeField] private Animator[] endShotAnimators;
@@ -86,9 +93,11 @@ public class MenuIntroCinematic : MonoBehaviour
 
     private static bool playedThisSession;
 
-    private bool[] hiddenWasActive;
+    // objects this script switched off for the intro (switched back on after it)
+    private readonly List<GameObject> hiddenByIntro = new List<GameObject>();
     private Renderer[] hiddenPlayerParts;
     private bool skipRequested;
+    private bool waitingOpening;   // the opening black screen: the car does not move yet
     private float clipTime;
 
     public bool IsPlaying { get; private set; }
@@ -154,9 +163,27 @@ public class MenuIntroCinematic : MonoBehaviour
         StartCoroutine(PlayIntro());
     }
 
+    // Opening: Opening Black Seconds of plain black (nothing moves or talks), then the black fades away.
+    // Returns when the black part is over (the fade runs on while the car starts).
+    private IEnumerator OpeningBlack()
+    {
+        if (openingBlackSeconds <= 0f && openingFadeSeconds <= 0f) yield break;
+        ScreenFader fader = ScreenFader.Instance;
+        if (fader == null) yield break;
+
+        // arrived through a door / New Game: the screen is still black, the fader waits longer and fades slower
+        bool arriving = ScreenFader.IsBusy;
+        if (arriving) fader.SetNextArrival(openingBlackSeconds, openingFadeSeconds);
+        else fader.SetBlack();   // scene opened directly (e.g. Play in the editor)
+
+        if (openingBlackSeconds > 0f) yield return new WaitForSeconds(openingBlackSeconds);
+
+        if (!arriving) StartCoroutine(fader.FadeIn(openingFadeSeconds));
+    }
+
     private void Update()
     {
-        if (!IsPlaying) return;
+        if (!IsPlaying || waitingOpening) return;
 
         if (allowSkip)
         {
@@ -194,8 +221,17 @@ public class MenuIntroCinematic : MonoBehaviour
         // pose the node first, then the brain cuts (no blend) to the highest priority camera
         SampleClip();
         introVcam.enabled = true;
+
+        waitingOpening = true;
+        yield return OpeningBlack();
+        waitingOpening = false;
+
         Debug.Log("[MenuIntro] intro playing (" + (Duration / Mathf.Max(0.01f, playbackSpeed)).ToString("F1") + "s"
             + (cameraClip == null || cameraNode == null ? ", no clip: camera stays still" : "") + ")", this);
+
+        // the Boss's first call (Night 1 line, GameAudioLibrary > Car Intro Line) starts with the car.
+        // It plays on GameSfx's voice, so it keeps going after the intro ends (or is skipped) until it has finished.
+        NightDialogue.SayCarIntro();
 
         while (!skipRequested && clipTime < Duration)
             yield return null;
@@ -272,8 +308,9 @@ public class MenuIntroCinematic : MonoBehaviour
         yield return null;
         if (brain != null) EndCut(brain, savedBlend, savedCustom);
 
+        // at least End Shot Seconds, longer while the Boss is still talking
         float t = 2f * Time.deltaTime;
-        while (t < endShotSeconds)
+        while (t < endShotSeconds || (holdEndShotForVoice && GameSfx.IsVoicePlaying))
         {
             t += Time.deltaTime;
             yield return null;
@@ -342,21 +379,54 @@ public class MenuIntroCinematic : MonoBehaviour
         }
 
         if (hideDuringIntro == null) return;
-        if (locked) hiddenWasActive = new bool[hideDuringIntro.Length];
-        for (int i = 0; i < hideDuringIntro.Length; i++)
+        if (locked)
         {
-            GameObject go = hideDuringIntro[i];
-            if (go == null) continue;
-            if (locked)
+            hiddenByIntro.Clear();
+            foreach (GameObject go in hideDuringIntro) Hide(go);
+        }
+        else
+        {
+            foreach (GameObject go in hiddenByIntro)
             {
-                hiddenWasActive[i] = go.activeSelf;
-                go.SetActive(false);
+                if (go != null) go.SetActive(true);
             }
-            else if (hiddenWasActive != null && hiddenWasActive[i])
+            hiddenByIntro.Clear();
+        }
+    }
+
+    // Hides one object for the intro. The subtitles (PlayerUI's HintText) must stay visible during the
+    // Boss's call, so an object that holds HintText is not switched off itself: only its other parts are.
+    private void Hide(GameObject go)
+    {
+        if (go == null || !go.activeSelf) return;
+
+        Transform hint = FindHint(go.transform);
+        if (hint == null)
+        {
+            go.SetActive(false);
+            hiddenByIntro.Add(go);
+            return;
+        }
+
+        foreach (Transform child in go.transform)
+        {
+            if (child == hint) continue;
+            if (hint.IsChildOf(child)) Hide(child.gameObject);
+            else if (child.gameObject.activeSelf)
             {
-                go.SetActive(true);
+                child.gameObject.SetActive(false);
+                hiddenByIntro.Add(child.gameObject);
             }
         }
+    }
+
+    private static Transform FindHint(Transform root)
+    {
+        foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+        {
+            if (t.name == "HintText") return t;
+        }
+        return null;
     }
 
     private void SetPlayerBodyHidden(bool hidden)

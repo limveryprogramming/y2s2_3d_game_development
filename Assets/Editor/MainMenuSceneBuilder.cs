@@ -128,13 +128,13 @@ public static class MainMenuSceneBuilder
         }
         so.FindProperty("continueButton").objectReferenceValue = null;
 
-        // Recipe: a copy of the Settings button that calls OnRecipe
-        Transform recipe = mainPanel.transform.Find("RecipeButton");
+        // Credits: a copy of the Settings button that calls OnRecipe (opens the credits panel)
+        Transform recipe = mainPanel.transform.Find("CreditsButton");
         if (recipe == null && settings != null)
         {
             recipe = Object.Instantiate(settings.gameObject, mainPanel.transform).transform;
-            recipe.name = "RecipeButton";
-            SetLabel(recipe, upper ? "RECIPE" : "Recipe");
+            recipe.name = "CreditsButton";
+            SetLabel(recipe, upper ? "CREDITS" : "Credits");
             SetOnlyListener(recipe.GetComponent<Button>(), menu.OnRecipe);
         }
 
@@ -160,10 +160,10 @@ public static class MainMenuSceneBuilder
 
     private static GameObject BuildRecipePanel(Transform canvas, MainMenu menu, Transform buttonTemplate, bool upper)
     {
-        Transform old = canvas.Find("RecipePanel");
+        Transform old = canvas.Find("CreditsPanel");
         if (old != null) Object.DestroyImmediate(old.gameObject);
 
-        var panel = Rect("RecipePanel", canvas, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        var panel = Rect("CreditsPanel", canvas, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         // above the menu, below the fade of NightTransition
         Transform transition = canvas.Find("NightTransition");
         panel.SetSiblingIndex(transition != null ? transition.GetSiblingIndex() : canvas.childCount - 1);
@@ -172,15 +172,22 @@ public static class MainMenuSceneBuilder
 
         RectTransform titleRt = Rect("Title", panel, new Vector2(0f, 0.85f), new Vector2(1f, 0.97f), Vector2.zero, Vector2.zero);
         var title = titleRt.gameObject.AddComponent<TextMeshProUGUI>();
-        title.text = upper ? "RECIPE" : "Recipe";
+        title.text = upper ? "CREDITS" : "Credits";
         title.fontSize = 64f;
         title.fontStyle = FontStyles.Bold;
         title.alignment = TextAlignmentOptions.Center;
         title.color = Color.white;
         title.raycastTarget = false;
 
-        // put the recipe pages / images in here
-        Rect("Content", panel, new Vector2(0.1f, 0.18f), new Vector2(0.9f, 0.83f), Vector2.zero, Vector2.zero);
+        // credits list
+        RectTransform content = Rect("Content", panel, new Vector2(0.1f, 0.18f), new Vector2(0.9f, 0.83f), Vector2.zero, Vector2.zero);
+        RectTransform creditsRt = Rect("CreditsText", content, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        var credits = creditsRt.gameObject.AddComponent<TextMeshProUGUI>();
+        credits.text = "PROGRAMMER:\nLIM ZHEN XING\nSIA CHI KHENG\nGOH JIAN XUN\n\n3D ARTIST:\nMAXIMUS CHONG\nNICHOLAS";
+        credits.fontSize = 44f;
+        credits.alignment = TextAlignmentOptions.Top;
+        credits.color = Color.white;
+        credits.raycastTarget = false;
 
         if (buttonTemplate != null)
         {

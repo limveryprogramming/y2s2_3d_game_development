@@ -35,10 +35,10 @@ MonoBehaviour:
   chaseRepathInterval: 0.1
   jumpscareDistance: 1.2
   calmColor: {r: 1, g: 1, b: 1, a: 1}
-  angryColor: {r: 1, g: 0, b: 0, a: 1}
+  angryColor: {r: 0, g: 0, b: 0, a: 1}
   tipClip: {fileID: 0}
-  angryClip: {fileID: 0}
-  happyClip: {fileID: 0}
-  chaseClip: {fileID: 0}
-  jumpscareClip: {fileID: 0}
+  angryClip: {fileID: 8300000, guid: 376ee3f8a4a64946ba7c6d53ce14723e, type: 3}
+  happyClip: {fileID: 8300000, guid: 7c4faa3b668146bcaa5d838a37872cf5, type: 3}
+  chaseClip: {fileID: 8300000, guid: 96632ef5770d49559d6923bf023878b6, type: 3}
+  jumpscareClip: {fileID: 8300000, guid: 56af7fb9a7c242aab126b1beb8973248, type: 3}
   pitchRange: {x: 0.9, y: 1.1}

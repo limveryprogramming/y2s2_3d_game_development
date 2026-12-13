@@ -58,8 +58,10 @@ public class KeyKeySettings : ScriptableObject
     [Min(0.3f)] [SerializeField] private float jumpscareDistance = 1.2f;
 
     [Header("Feedback")]
+    [Tooltip("KeyKey's eye colour at 0 anger.")]
     [SerializeField] private Color calmColor = Color.white;
-    [SerializeField] private Color angryColor = Color.red;
+    [Tooltip("KeyKey's eye colour at max anger (the eyes blend towards it with every anger point).")]
+    [SerializeField] private Color angryColor = Color.black;
     [SerializeField] private AudioClip tipClip;
     [SerializeField] private AudioClip angryClip;
     [SerializeField] private AudioClip happyClip;

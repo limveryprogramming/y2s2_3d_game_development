@@ -10,6 +10,8 @@ using UnityEngine;
 //
 // It only listens to KeyKeyAnimatronic's events, KeyKey does not know this script exists.
 //
+// Recorded lines (GameAudioLibrary > KeyKey: order / complete per dish, "Good. Next!", dish served, chase)
+// are used first when the line has one. Otherwise the mood clips below, otherwise:
 // Voice: with no clip assigned below, KeyKey "babbles" (short robot syllables made in code, like an
 // animatronic voice box) for as long as the line. Drag real recorded clips into the mood slots to use them instead.
 //
@@ -104,7 +106,9 @@ public class KeyKeyDialogue : MonoBehaviour
 
     private void HandleOrderStarted(RecipeData[] steps)
     {
-        Say("Order up! I want " + keyKey.OrderDishNames + ". Do exactly what I tell you!", Mood.Talk, true);
+        GameAudioLibrary.DishLines dish = SingleDishLines();
+        Say("Order up! I want " + keyKey.OrderDishNames + ". Do exactly what I tell you!", Mood.Talk, true,
+            dish != null ? dish.order : null);
         // the first tip (TipGiven) comes right after and is queued behind this line
     }
 
@@ -117,12 +121,14 @@ public class KeyKeyDialogue : MonoBehaviour
     {
         RecipeData[] steps = keyKey.OrderSteps;
         if (steps != null && step >= steps.Length - 1) return;   // last step: OrderCompleted praises instead
-        Say("Good. Next!", Mood.Happy, false);
+        Say("Good. Next!", Mood.Happy, false, Lib != null ? Lib.keyKeyGoodNext : null);
     }
 
     private void HandleOrderCompleted()
     {
-        Say("Perfect! That is how you make " + keyKey.OrderDishNames + "!", Mood.Happy, true);
+        GameAudioLibrary.DishLines dish = SingleDishLines();
+        Say("Perfect! That is how you make " + keyKey.OrderDishNames + "!", Mood.Happy, true,
+            dish != null ? dish.complete : null);
     }
 
     // one dish of a multi-dish order (Night 5) is done; the tip for the next dish comes right after
@@ -131,7 +137,8 @@ public class KeyKeyDialogue : MonoBehaviour
         string line = next == served
             ? "Good " + FoodName(served) + "! Now one more."
             : "Good " + FoodName(served) + "! Now make the " + FoodName(next) + ".";
-        Say(line, Mood.Happy, true);
+        AudioClip recorded = Lib == null ? null : (next == served ? Lib.keyKeyDishServedSame : Lib.keyKeyDishServedNext);
+        Say(line, Mood.Happy, true, recorded);
     }
 
     private static string FoodName(FoodData food)
@@ -147,7 +154,7 @@ public class KeyKeyDialogue : MonoBehaviour
 
     private void HandleChaseStarted()
     {
-        Say("THAT IS IT! YOU ARE RUINING MY KITCHEN!", Mood.Furious, true);
+        Say("THAT IS IT! YOU ARE RUINING MY KITCHEN!", Mood.Furious, true, Lib != null ? Lib.keyKeyChased : null);
     }
 
     private void HandleJumpscared()
@@ -156,26 +163,40 @@ public class KeyKeyDialogue : MonoBehaviour
         if (voice != null) voice.Stop();
     }
 
+    // ---------- recorded lines ----------
+
+    private static GameAudioLibrary Lib
+    {
+        get { return GameSfx.Lib; }
+    }
+
+    // the recorded order / complete lines of tonight's dish, null when the order mixes dishes (Night 5)
+    private GameAudioLibrary.DishLines SingleDishLines()
+    {
+        return Lib != null ? Lib.FindDish(keyKey.SingleDishFood) : null;
+    }
+
     // ---------- talking ----------
 
-    private void Say(string text, Mood mood, bool interrupt)
+    // recordedLine: a recorded clip of exactly this line (GameAudioLibrary > KeyKey), used instead of the mood clip / babble
+    private void Say(string text, Mood mood, bool interrupt, AudioClip recordedLine = null)
     {
         if (string.IsNullOrEmpty(text)) return;
 
-        AudioClip recorded = ClipFor(mood);
+        AudioClip recorded = recordedLine != null ? recordedLine : ClipFor(mood);
         float seconds = Subtitles.ReadingSeconds(text);
         if (recorded != null) seconds = Mathf.Max(seconds, recorded.length + 0.5f);
 
-        Subtitles.Say(speakerName, text, speakerColor, seconds, interrupt, () => Speak(text, mood));
+        Subtitles.Say(speakerName, text, speakerColor, seconds, interrupt, () => Speak(text, mood, recordedLine));
     }
 
     // called by Subtitles when the line appears on screen
-    private void Speak(string text, Mood mood)
+    private void Speak(string text, Mood mood, AudioClip recordedLine)
     {
         if (voice == null) return;
 
         voice.Stop();
-        AudioClip clip = ClipFor(mood);
+        AudioClip clip = recordedLine != null ? recordedLine : ClipFor(mood);
         if (clip == null)
         {
             if (babble != null) Destroy(babble);
@@ -183,7 +204,7 @@ public class KeyKeyDialogue : MonoBehaviour
             clip = babble;
         }
         voice.pitch = 1f;
-        voice.PlayOneShot(clip, volume);
+        voice.PlayOneShot(clip, volume * AudioManager.EffectiveSfxVolume);   // Sound Effects slider
     }
 
     private AudioClip ClipFor(Mood mood)

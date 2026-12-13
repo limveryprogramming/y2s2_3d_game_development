@@ -2,70 +2,89 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Modular audio driver for player food/tool interactions:
+/// Modular OOP audio driver for player food/tool interactions:
 /// pickup (with optional per-FoodData overrides), drop, knife cut, paper bag store/take-out, and floor ruin.
-/// Auto-attached by PlayerCameraPointerScript at runtime.
+/// Auto-attached by PlayerCameraPointerScript at runtime or pre-attached on Player prefab.
 /// </summary>
-public class PlayerInteractionAudio : MonoBehaviour
+public class PlayerInteractionAudio : KitchenAudioDriver<PlayerCameraPointerScript>
 {
     [Header("References (empty = auto-found)")]
     [SerializeField] private PlayerCameraPointerScript pointer;
-    [Tooltip("Leave empty to use Resources/KitchenAudioLibrary automatically.")]
-    [SerializeField] private KitchenAudioLibrary libraryOverride;
 
-    private AudioSource oneShotSource;
     private readonly Dictionary<PaperBag, int> lastBagCounts = new Dictionary<PaperBag, int>();
 
-    private KitchenAudioLibrary Library => libraryOverride != null ? libraryOverride : KitchenAudioLibrary.Default;
-
-    private void Awake()
+    protected override PlayerCameraPointerScript Target
     {
-        if (pointer == null) pointer = GetComponent<PlayerCameraPointerScript>();
-
-        GameObject child = new GameObject("PlayerInteractionAudio_OneShot");
-        child.transform.SetParent(transform, false);
-        oneShotSource = child.AddComponent<AudioSource>();
-        oneShotSource.playOnAwake = false;
-        oneShotSource.loop = false;
+        get => pointer;
+        set => pointer = value;
     }
 
-    private void OnEnable()
+    private PlayerKitchenAudioModule Module => Library != null ? Library.kitchenPlayer : null;
+
+    protected override PlayerCameraPointerScript FindTarget()
+    {
+        return GetComponent<PlayerCameraPointerScript>();
+    }
+
+    protected override void OnBeforeSubscribe()
     {
         lastBagCounts.Clear();
+    }
 
-        if (pointer != null)
-        {
-            pointer.ItemPickedUp += HandleItemPickedUp;
-            pointer.ItemDropped += HandleItemDropped;
-        }
+    protected override void Subscribe(PlayerCameraPointerScript target)
+    {
+        target.ItemPickedUp += HandleItemPickedUp;
+        target.ItemDropped += HandleItemDropped;
+    }
+
+    protected override void Unsubscribe(PlayerCameraPointerScript target)
+    {
+        target.ItemPickedUp -= HandleItemPickedUp;
+        target.ItemDropped -= HandleItemDropped;
+    }
+
+    protected override void SubscribeGlobalEvents()
+    {
         KnifeScript.AnyCut += HandleKnifeCut;
         PaperBag.AnyContentsChanged += HandleBagChanged;
         FoodScript.DroppedOnFloor += HandleDroppedOnFloor;
     }
 
-    private void OnDisable()
+    protected override void UnsubscribeGlobalEvents()
     {
-        if (pointer != null)
-        {
-            pointer.ItemPickedUp -= HandleItemPickedUp;
-            pointer.ItemDropped -= HandleItemDropped;
-        }
         KnifeScript.AnyCut -= HandleKnifeCut;
         PaperBag.AnyContentsChanged -= HandleBagChanged;
         FoodScript.DroppedOnFloor -= HandleDroppedOnFloor;
+    }
+
+    protected override void StopAllLoops()
+    {
         lastBagCounts.Clear();
     }
 
     private void HandleItemPickedUp(GameObject item)
     {
-        KitchenAudioLibrary lib = Library;
-        if (lib == null) return;
-        PlayCue(lib.GetPickupCue(item));
+        PlayerKitchenAudioModule module = Module;
+        if (module != null) PlayCue(module.GetPickupCue(item));
     }
 
-    private void HandleItemDropped(GameObject _) => PlayCue(Library != null ? Library.dropItem : null);
-    private void HandleKnifeCut(RecipeData _) => PlayCue(Library != null ? Library.knifeCut : null);
-    private void HandleDroppedOnFloor(FoodData _) => PlayCue(Library != null ? Library.foodDroppedOnFloor : null);
+    private void HandleItemDropped(GameObject _)
+    {
+        PlayerKitchenAudioModule module = Module;
+        if (module != null) PlayCue(module.dropItem);
+    }
+
+    private void HandleKnifeCut(RecipeData _)
+    {
+        PlayerKitchenAudioModule module = Module;
+        if (module != null) PlayCue(module.knifeCut);
+    }
+
+    private void HandleDroppedOnFloor(FoodData _)
+    {
+        PlayerKitchenAudioModule module = Module;
+        if (module != null) PlayCue(module.foodDroppedOnFloor);
+    }
 
     private void HandleBagChanged(PaperBag bag, int count, int _)
     {
@@ -74,24 +93,21 @@ public class PlayerInteractionAudio : MonoBehaviour
         bool hadPrev = lastBagCounts.TryGetValue(bag, out int prevCount);
         lastBagCounts[bag] = count;
 
-        // Suppress initial scene-load HeldFoodCarrier.SpawnBag -> SetContents synchronization sound
+        // Suppress initial scene-load HeldFoodCarrier.SpawnBag -> SetContents synchronization sound.
         if (Time.timeSinceLevelLoad < 0.25f || !hadPrev)
         {
             if (Time.timeSinceLevelLoad >= 0.25f && !hadPrev && count > 0)
             {
-                PlayCue(Library != null ? Library.bagStore : null);
+                PlayerKitchenAudioModule initialModule = Module;
+                if (initialModule != null) PlayCue(initialModule.bagStore);
             }
             return;
         }
 
-        if (count > prevCount) PlayCue(Library != null ? Library.bagStore : null);
-        else if (count < prevCount) PlayCue(Library != null ? Library.bagTakeOut : null);
-    }
+        PlayerKitchenAudioModule module = Module;
+        if (module == null) return;
 
-    private void PlayCue(SoundCue cue)
-    {
-        KitchenAudioLibrary lib = Library;
-        if (lib == null || cue == null) return;
-        cue.PlayOneShot(oneShotSource, 1f, lib.ResolveMixerGroup());
+        if (count > prevCount) PlayCue(module.bagStore);
+        else if (count < prevCount) PlayCue(module.bagTakeOut);
     }
 }
