@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 1890832681436922120}
   - component: {fileID: 7539040591971497609}
   - component: {fileID: 4416032187705512331}
+  - component: {fileID: 3815920467301558214}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -96,3 +97,20 @@ MonoBehaviour:
   nightManager: {fileID: 7539040591971497609}
   restartDelay: 3
   failScreen: {fileID: 0}
+--- !u!114 &3815920467301558214
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 572954614462047903}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2b4edc13cab2444d9fb7f68cfc8c2ef8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FreezerNightGate
+  nightMenu: {fileID: 11400000, guid: a76e78ed1fe248a6a20fc3f2e5c4a7b4, type: 2}
+  freezerFoods:
+  - {fileID: 11400000, guid: 6b68cfe87c2b1bc44a23a4c79c90a951, type: 2}
+  freezerScene: FreezerRoom
+  closedReason: Nothing to fetch from the freezer tonight

@@ -118,7 +118,7 @@ public class SceneDoor : MonoBehaviour
     private void Awake()
     {
         IsLocked = lockMode == LockMode.ByObjective ? !ShouldBeOpen(NightObjective.Stage) : startLocked;
-        if (LockedBecauseLeft) IsLocked = true;
+        if (LockedBecauseLeft || ClosedTonight) IsLocked = true;
         requirements = GetComponents<ISceneDoorRequirement>();
         openOverride = GetComponent<ISceneDoorOpenOverride>();
         animatronicDoor = GetComponentInParent<AnimatronicDoor>();
@@ -245,6 +245,12 @@ public class SceneDoor : MonoBehaviour
         get { return lockAfterLeft && SceneTravel.HasLeft(targetScene); }
     }
 
+    // true when this door leads to the FreezerRoom on a night whose menu needs nothing from it (e.g. Night 1)
+    private bool ClosedTonight
+    {
+        get { return FreezerNightGate.IsClosedTonight(targetScene); }
+    }
+
     private bool ShouldBeOpen(ObjectiveStage stage)
     {
         if (NightObjective.IsBefore(stage, openFromStage)) return false;
@@ -254,11 +260,11 @@ public class SceneDoor : MonoBehaviour
 
     private void HandleStageChanged(ObjectiveStage stage)
     {
-        SetLocked(!ShouldBeOpen(stage) || LockedBecauseLeft);
+        SetLocked(!ShouldBeOpen(stage) || LockedBecauseLeft || ClosedTonight);
     }
 
     public void Lock() => SetLocked(true);
-    public void Unlock() => SetLocked(LockedBecauseLeft);   // a room already left tonight stays locked
+    public void Unlock() => SetLocked(LockedBecauseLeft || ClosedTonight);   // a room already left / closed tonight stays locked
 
     public void SetLocked(bool locked)
     {
@@ -344,6 +350,7 @@ public class SceneDoor : MonoBehaviour
 
     private string GetLockedReason()
     {
+        if (ClosedTonight) return FreezerNightGate.ClosedReason;
         if (LockedBecauseLeft) return leftReason;
         if (!string.IsNullOrEmpty(lockedReason)) return lockedReason;
         if (lockMode != LockMode.ByObjective) return "";

@@ -51,8 +51,11 @@ public class PlayerCameraPointerScript : MonoBehaviour
     private bool holdTriggered;
     private GameObject holdTarget;
 
-    // the paper bag on the Hold Point. Once taken it is never dropped; it hides while food is in the hand.
+    // the paper bag on the Hold Point. It hides while food is in the hand; empty hand + left-click on nothing puts it down.
     private PaperBag carriedBag;
+    // the bag's scale / rotation before it was taken, given back when it is put down
+    private Vector3 bagRestScale = Vector3.one;
+    private Quaternion bagRestRotation = Quaternion.identity;
     // Unscaled world-root proxy that follows holdPoint so held items never inherit Player's non-uniform scale (e.g. 2, 3, 2 in Kitchen)
     private Transform holdAnchor;
 
@@ -82,11 +85,15 @@ public class PlayerCameraPointerScript : MonoBehaviour
         }
     }
 
-    // While GetFood is not finished, holding left-click on food with the bag puts it into the bag
-    // (FreezerRoom). After that (Kitchen, Cook) food is picked up into the hand as usual.
+    // Only in the FreezerRoom, while GetFood is not finished, holding left-click on food with the bag puts it
+    // into the bag. Everywhere else (Kitchen, Hallway, Cook) food is picked up into the hand as usual.
     bool CollectingFood
     {
-        get { return carriedBag != null && !NightObjective.HasCompleted(ObjectiveStage.GetFood); }
+        get
+        {
+            return carriedBag != null && FreezerNightGate.InFreezerScene &&
+                   !NightObjective.HasCompleted(ObjectiveStage.GetFood);
+        }
     }
 
     // Put a food object straight into the hand (used when food is carried into a new scene).
@@ -102,7 +109,7 @@ public class PlayerCameraPointerScript : MonoBehaviour
         PickUpFood(food, false, true);
     }
 
-    // Takes the bag for good: no collider, no physics, not hit by rays, never dropped.
+    // Takes the bag: no collider, no physics, not hit by rays, until DropBag puts it down again.
     // It is NOT parented to the Player (its scale is 2, 3, 2 and would stretch the bag); PlaceBag moves it
     // in front of the camera every frame instead.
     bool AttachBag(PaperBag bag)
@@ -119,6 +126,8 @@ public class PlayerCameraPointerScript : MonoBehaviour
         if (currentTarget == go) currentTarget = null;
 
         go.transform.SetParent(null);
+        bagRestScale = go.transform.localScale;
+        bagRestRotation = go.transform.rotation;
         bagFaceRotation = FaceCameraRotation(go);
         go.transform.localScale = Vector3.one * BagScale(go);
 
@@ -381,6 +390,12 @@ public class PlayerCameraPointerScript : MonoBehaviour
                 DropFood();
                 holdTriggered = true;
             }
+            else if (carriedBag != null && !IsLookingAtDoor())
+            {
+                // empty hand, carrying the bag, nothing to pick up = put the bag down where the player looks
+                DropBag();
+                holdTriggered = true;
+            }
         }
 
         if (isHolding && leftClickAction.IsPressed())
@@ -640,6 +655,54 @@ public class PlayerCameraPointerScript : MonoBehaviour
     {
         HoldPose.GetTargetPose(item, out Vector3 restPos, out Quaternion restRot);
         SimpleTween.TweenLocalPunch(item, deltaPos, deltaRot, inDuration, outDuration, restPos, restRot);
+    }
+
+    // Puts the carried bag back into the world (floor / table the camera looks at) so it can be picked up again
+    void DropBag()
+    {
+        PaperBag bag = carriedBag;
+        if (bag == null) return;
+        carriedBag = null;
+
+        GameObject go = bag.gameObject;
+        go.SetActive(true);
+
+        // where the camera looks (any solid surface, not the player itself), else a point in front of the camera
+        Transform cam = playerCam.transform;
+        Vector3 point = cam.position + cam.forward * airDropDistance;
+        float nearest = float.MaxValue;
+        foreach (RaycastHit h in Physics.RaycastAll(cam.position, cam.forward, rayDistance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+        {
+            if (h.collider.transform.IsChildOf(transform) || h.distance >= nearest) continue;
+            nearest = h.distance;
+            point = h.point;
+        }
+        // let it land on whatever is under that point (so it never floats in the air)
+        if (Physics.Raycast(point + Vector3.up * 0.3f, Vector3.down, out RaycastHit ground, 20f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            point = ground.point;
+
+        float yaw = cam.eulerAngles.y;
+        go.transform.localScale = bagRestScale;
+        go.transform.SetPositionAndRotation(point, Quaternion.Euler(0f, yaw, 0f) * Quaternion.Euler(0f, -bagRestRotation.eulerAngles.y, 0f) * bagRestRotation);
+
+        // the pivot may be in the middle of the bag: lift it so its bottom sits on the surface
+        Renderer[] renderers = go.GetComponentsInChildren<Renderer>();
+        if (renderers.Length > 0)
+        {
+            float bottom = renderers[0].bounds.min.y;
+            foreach (Renderer r in renderers) bottom = Mathf.Min(bottom, r.bounds.min.y);
+            go.transform.position += Vector3.up * (point.y - bottom);
+        }
+
+        // pickupable again (same setup as PaperBag.MakePickupable: only the root collider, kinematic body)
+        go.layer = interactablesLayer;
+        foreach (Transform t in go.GetComponentsInChildren<Transform>()) if (t != go.transform) t.gameObject.layer = interactablesLayer;
+        if (go.TryGetComponent(out Collider rootCollider)) rootCollider.enabled = true;
+        if (!go.TryGetComponent(out Rigidbody body)) body = go.AddComponent<Rigidbody>();
+        body.isKinematic = true;
+
+        Debug.Log("[Bag] " + go.name + " was put down (" + bag.Count + "/" + bag.Capacity + ")", go);
+        ItemDropped?.Invoke(go);
     }
 
     void DropFood()

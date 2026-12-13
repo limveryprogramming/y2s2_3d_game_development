@@ -84,7 +84,9 @@ public class KitchenManager : MonoBehaviour
     // Freezer food placed in the Kitchen only shows up once it was fetched from the FreezerRoom
     private void HideFreezerFoods()
     {
-        if (freezerFoods == null || freezerFoods.Length == 0 || NightObjective.HasCompleted(ObjectiveStage.GetFood)) return;
+        if (freezerFoods == null || freezerFoods.Length == 0) return;
+        // fetched already tonight = show it; a night without freezer food in the menu keeps it hidden all night
+        if (NightObjective.HasCompleted(ObjectiveStage.GetFood) && FreezerNightGate.IsNeededTonight) return;
 
         foreach (FoodScript food in FindObjectsByType<FoodScript>(FindObjectsSortMode.None))
         {
@@ -108,7 +110,7 @@ public class KitchenManager : MonoBehaviour
 
     private void HandleStageChanged(ObjectiveStage stage)
     {
-        if (hiddenFoods.Count > 0 && NightObjective.HasCompleted(ObjectiveStage.GetFood)) ShowFreezerFoods();
+        if (hiddenFoods.Count > 0 && NightObjective.HasCompleted(ObjectiveStage.GetFood) && FreezerNightGate.IsNeededTonight) ShowFreezerFoods();
 
         // KeyKey's order finished (Cook done) after 6 AM was already reached: the door can open now
         if (reached6AM) TryEndShift();
@@ -145,15 +147,13 @@ public class KitchenManager : MonoBehaviour
         ShiftOver?.Invoke();
     }
 
-    // Cook is finished by KeyKey's order. KeyKey missing or switched off tonight (dice level 0) = nothing to wait for.
+    // Cook is finished by KeyKey's order. KeyKey missing or switched off = nothing to wait for.
     private bool OrderDone
     {
         get
         {
             if (NightObjective.HasCompleted(ObjectiveStage.Cook)) return true;
-            if (keyKey == null || !keyKey.gameObject.activeInHierarchy) return true;
-            AnimatronicDice dice = keyKey.GetComponent<AnimatronicDice>();
-            return dice != null && dice.Level == 0;
+            return keyKey == null || !keyKey.gameObject.activeInHierarchy;
         }
     }
 }
