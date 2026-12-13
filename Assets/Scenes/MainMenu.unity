@@ -555,7 +555,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4281479730
+    rgba: 4286239160
   m_fontColor: {r: 0.72, g: 0.82, b: 0.48, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -1319,7 +1319,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4281479730
+    rgba: 4286239160
   m_fontColor: {r: 0.72, g: 0.82, b: 0.48, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -1457,7 +1457,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4281479730
+    rgba: 4286239160
   m_fontColor: {r: 0.72, g: 0.82, b: 0.48, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -2006,7 +2006,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4281479730
+    rgba: 4286239160
   m_fontColor: {r: 0.72, g: 0.82, b: 0.48, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -2170,7 +2170,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &437317954
 RectTransform:
   m_ObjectHideFlags: 0
@@ -2582,7 +2582,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4286239160
   m_fontColor: {r: 0.72, g: 0.82, b: 0.48, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -2595,7 +2595,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -2933,7 +2933,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4281479730
+    rgba: 4286239160
   m_fontColor: {r: 0.72, g: 0.82, b: 0.48, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -3413,6 +3413,143 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 684167151}
   m_CullTransparentMesh: 1
+--- !u!1 &688229167
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 688229168}
+  - component: {fileID: 688229170}
+  - component: {fileID: 688229169}
+  m_Layer: 5
+  m_Name: Text (TMP)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &688229168
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 688229167}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 806040109}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: -689, y: 399}
+  m_SizeDelta: {x: 200, y: 50}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &688229169
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 688229167}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_text: "Back \nto \nKey Key's"
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 2f2e9d2b68cb5f54d91f8f8766b4f4a1, type: 2}
+  m_sharedMaterial: {fileID: -3094922214457852301, guid: 2f2e9d2b68cb5f54d91f8f8766b4f4a1, type: 2}
+  m_fontSharedMaterials: []
+  m_fontMaterial: {fileID: 0}
+  m_fontMaterials: []
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4286239128
+  m_fontColor: {r: 0.59607846, g: 0.81960785, b: 0.47843137, a: 1}
+  m_enableVertexGradient: 0
+  m_colorMode: 3
+  m_fontColorGradient:
+    topLeft: {r: 1, g: 1, b: 1, a: 1}
+    topRight: {r: 1, g: 1, b: 1, a: 1}
+    bottomLeft: {r: 1, g: 1, b: 1, a: 1}
+    bottomRight: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColorGradientPreset: {fileID: 0}
+  m_spriteAsset: {fileID: 0}
+  m_tintAllSprites: 0
+  m_StyleSheet: {fileID: 0}
+  m_TextStyleHashCode: -1183493901
+  m_overrideHtmlColors: 0
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 100
+  m_fontSizeBase: 100
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 18
+  m_fontSizeMax: 72
+  m_fontStyle: 1
+  m_HorizontalAlignment: 1
+  m_VerticalAlignment: 256
+  m_textAlignment: 65535
+  m_characterSpacing: 0
+  m_characterHorizontalScale: 1
+  m_wordSpacing: 0
+  m_lineSpacing: 0
+  m_lineSpacingMax: 0
+  m_paragraphSpacing: 0
+  m_charWidthMaxAdj: 0
+  m_TextWrappingMode: 1
+  m_wordWrappingRatios: 0.4
+  m_overflowMode: 0
+  m_linkedTextComponent: {fileID: 0}
+  parentLinkedComponent: {fileID: 0}
+  m_enableKerning: 0
+  m_ActiveFontFeatures: 6e72656bu
+  m_enableExtraPadding: 0
+  checkPaddingRequired: 0
+  m_isRichText: 1
+  m_EmojiFallbackSupport: 1
+  m_parseCtrlCharacters: 1
+  m_isOrthographic: 1
+  m_isCullingEnabled: 0
+  m_horizontalMapping: 0
+  m_verticalMapping: 0
+  m_uvLineOffset: 0
+  m_geometrySortingOrder: 0
+  m_IsTextObjectScaleStatic: 0
+  m_VertexBufferAutoSizeReduction: 0
+  m_useMaxVisibleDescender: 1
+  m_pageToDisplay: 1
+  m_margin: {x: 0, y: 0, z: -201.05591, w: 0}
+  m_isUsingLegacyAnimationComponent: 0
+  m_isVolumetricText: 0
+  m_hasFontAssetChanged: 0
+  m_baseMaterial: {fileID: 0}
+  m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!222 &688229170
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 688229167}
+  m_CullTransparentMesh: 1
 --- !u!1 &695577464
 GameObject:
   m_ObjectHideFlags: 0
@@ -3554,7 +3691,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4286239160
   m_fontColor: {r: 0.72, g: 0.82, b: 0.48, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -3686,6 +3823,7 @@ RectTransform:
   - {fileID: 944115717}
   - {fileID: 1894151039}
   - {fileID: 233996403}
+  - {fileID: 688229168}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -4020,10 +4158,10 @@ RectTransform:
   - {fileID: 515558644}
   m_Father: {fileID: 2057308834}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 150}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 550, y: -75}
+  m_SizeDelta: {x: 1100, y: 150}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &850756946
 MonoBehaviour:
@@ -4219,7 +4357,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4286239160
   m_fontColor: {r: 0.72, g: 0.82, b: 0.48, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -4232,7 +4370,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -4604,7 +4742,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4286239160
   m_fontColor: {r: 0.72, g: 0.82, b: 0.48, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -4617,7 +4755,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -4693,7 +4831,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &944115717
 RectTransform:
   m_ObjectHideFlags: 0
@@ -5410,7 +5548,9 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 2100000, guid: 83ad27c06367d5e489944d700a0e5565, type: 2}
     m_RemovedComponents: []
-    m_RemovedGameObjects: []
+    m_RemovedGameObjects:
+    - {fileID: -1867513200823177679, guid: 68d67447beaf42f4fa94a065fca47f29, type: 3}
+    - {fileID: 5369226853200740240, guid: 68d67447beaf42f4fa94a065fca47f29, type: 3}
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 68d67447beaf42f4fa94a065fca47f29, type: 3}
@@ -5543,10 +5683,10 @@ RectTransform:
   - {fileID: 1468093168}
   m_Father: {fileID: 2057308834}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 150}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 550, y: -423}
+  m_SizeDelta: {x: 1100, y: 150}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &973077272
 MonoBehaviour:
@@ -5979,7 +6119,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0}
   m_AnchorMax: {x: 0.5, y: 0}
-  m_AnchoredPosition: {x: 0, y: 110}
+  m_AnchoredPosition: {x: 0, y: 200}
   m_SizeDelta: {x: 300, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1073764407
@@ -6254,7 +6394,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4286239160
   m_fontColor: {r: 0.72, g: 0.82, b: 0.48, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -6579,7 +6719,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4281479730
+    rgba: 4286239160
   m_fontColor: {r: 0.72, g: 0.82, b: 0.48, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -7458,7 +7598,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4281479730
+    rgba: 4286239160
   m_fontColor: {r: 0.72, g: 0.82, b: 0.48, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -7595,7 +7735,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4286239160
   m_fontColor: {r: 0.72, g: 0.82, b: 0.48, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -8579,7 +8719,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4286239160
   m_fontColor: {r: 0.72, g: 0.82, b: 0.48, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -8881,7 +9021,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4281479730
+    rgba: 4286239160
   m_fontColor: {r: 0.72, g: 0.82, b: 0.48, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -9085,7 +9225,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4286239160
   m_fontColor: {r: 0.72, g: 0.82, b: 0.48, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -9098,7 +9238,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -9222,7 +9362,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4286239160
   m_fontColor: {r: 0.72, g: 0.82, b: 0.48, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -9359,7 +9499,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4286239160
   m_fontColor: {r: 0.72, g: 0.82, b: 0.48, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -9496,7 +9636,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4286239160
   m_fontColor: {r: 0.72, g: 0.82, b: 0.48, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -9834,14 +9974,14 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1786202761}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.9587027, z: 0, w: -0.28441024}
-  m_LocalPosition: {x: 1.4451704, y: 1, z: -6.7999997}
+  m_LocalRotation: {x: 0, y: -0.67559016, z: 0, w: 0.7372774}
+  m_LocalPosition: {x: 0.88, y: 1, z: -7.67}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 961760480}
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: -85, z: 0}
 --- !u!1 &1833266940
 GameObject:
   m_ObjectHideFlags: 0
@@ -9956,10 +10096,10 @@ RectTransform:
   - {fileID: 208531849}
   m_Father: {fileID: 2057308834}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 150}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 550, y: -249}
+  m_SizeDelta: {x: 1100, y: 150}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1838104777
 MonoBehaviour:
@@ -10156,7 +10296,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4281479730
+    rgba: 4286239160
   m_fontColor: {r: 0.72, g: 0.82, b: 0.48, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -10293,7 +10433,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4286239160
   m_fontColor: {r: 0.72, g: 0.82, b: 0.48, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -10588,6 +10728,7 @@ GameObject:
   - component: {fileID: 1873955183}
   - component: {fileID: 1873955182}
   - component: {fileID: 1873955181}
+  - component: {fileID: 1873955184}
   m_Layer: 0
   m_Name: KeyKeySpotlight
   m_TagString: Untagged
@@ -10607,6 +10748,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e66b1167d28de73478748ca696f4ead4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MenuLightFlicker
+  mode: 0
+  burstEvery: {x: 0.6, y: 2.2}
+  burstLength: {x: 0.25, y: 1.1}
+  strobeStep: {x: 0.03, y: 0.09}
+  flashBoost: 1.6
+  idleLevel: 0.35
   hum: 0.08
   humSpeed: 6
   dropEvery: {x: 3, y: 9}
@@ -10686,12 +10833,41 @@ Transform:
   m_GameObject: {fileID: 1873955180}
   serializedVersion: 2
   m_LocalRotation: {x: 0.44613478, y: 0.28296584, z: -0.15109582, w: 0.8355023}
-  m_LocalPosition: {x: 0.468946, y: 4.298866, z: -8.075917}
+  m_LocalPosition: {x: -0.0962244, y: 4.298866, z: -8.945917}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1873955184
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1873955180}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &1894151038
 GameObject:
   m_ObjectHideFlags: 0
@@ -10837,7 +11013,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4281479730
+    rgba: 4286239160
   m_fontColor: {r: 0.72, g: 0.82, b: 0.48, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -11068,7 +11244,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4281479730
+    rgba: 4286239160
   m_fontColor: {r: 0.72, g: 0.82, b: 0.48, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -11281,7 +11457,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4281479730
+    rgba: 4286239160
   m_fontColor: {r: 0.72, g: 0.82, b: 0.48, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -12000,6 +12176,7 @@ GameObject:
   - component: {fileID: 2106184291}
   - component: {fileID: 2106184290}
   - component: {fileID: 2106184289}
+  - component: {fileID: 2106184292}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -12075,12 +12252,56 @@ Transform:
   m_GameObject: {fileID: 2106184288}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1, z: -10}
+  m_LocalPosition: {x: 0.47, y: 2.24, z: -8.25}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2106184292
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2106184288}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a79441f348de89743a2939f4d699eac1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalCameraData
+  m_RenderShadows: 1
+  m_RequiresDepthTextureOption: 2
+  m_RequiresOpaqueTextureOption: 2
+  m_CameraType: 0
+  m_Cameras: []
+  m_RendererIndex: -1
+  m_VolumeLayerMask:
+    serializedVersion: 2
+    m_Bits: 1
+  m_VolumeTrigger: {fileID: 0}
+  m_VolumeFrameworkUpdateModeOption: 2
+  m_RenderPostProcessing: 0
+  m_Antialiasing: 0
+  m_AntialiasingQuality: 2
+  m_StopNaN: 0
+  m_Dithering: 0
+  m_ClearDepth: 1
+  m_AllowXRRendering: 1
+  m_AllowHDROutput: 1
+  m_UseScreenCoordOverride: 0
+  m_ScreenSizeOverride: {x: 0, y: 0, z: 0, w: 0}
+  m_ScreenCoordScaleBias: {x: 0, y: 0, z: 0, w: 0}
+  m_RequiresDepthTexture: 0
+  m_RequiresColorTexture: 0
+  m_TaaSettings:
+    m_Quality: 3
+    m_FrameInfluence: 0.1
+    m_JitterScale: 1
+    m_MipBias: 0
+    m_VarianceClampScale: 0.9
+    m_ContrastAdaptiveSharpening: 0
+  m_Version: 2
 --- !u!1 &2115932023
 GameObject:
   m_ObjectHideFlags: 0
@@ -12148,7 +12369,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4281479730
+    rgba: 4286239160
   m_fontColor: {r: 0.72, g: 0.82, b: 0.48, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3

@@ -1,11 +1,29 @@
 using UnityEngine;
 
 // summary
-// Makes a light hum unevenly and now and then drop out for a moment, like an old bulb.
-// Used on the spotlight that lights KeyKey in the main menu.
+// Makes a light misbehave like a broken bulb. Used on the spotlight above KeyKey in the main menu.
+// - Flash (default): the light keeps strobing in bursts (fast on / off), with short dark gaps between bursts.
+// - Flicker: the light hums unevenly and now and then drops out for a moment.
 [RequireComponent(typeof(Light))]
 public class MenuLightFlicker : MonoBehaviour
 {
+    public enum Mode { Flash, Flicker }
+
+    [SerializeField] private Mode mode = Mode.Flash;
+
+    [Header("Flash")]
+    [Tooltip("Seconds between the starts of two strobe bursts (min, max).")]
+    [SerializeField] private Vector2 burstEvery = new Vector2(0.6f, 2.2f);
+    [Tooltip("Seconds one strobe burst lasts (min, max).")]
+    [SerializeField] private Vector2 burstLength = new Vector2(0.25f, 1.1f);
+    [Tooltip("Seconds the light stays on / off inside a burst (min, max).")]
+    [SerializeField] private Vector2 strobeStep = new Vector2(0.03f, 0.09f);
+    [Tooltip("Intensity of a flash compared to the normal intensity.")]
+    [SerializeField, Min(0f)] private float flashBoost = 1.6f;
+    [Tooltip("Intensity left between bursts (0 = dark, 1 = normal light).")]
+    [SerializeField, Range(0f, 1f)] private float idleLevel = 0.35f;
+
+    [Header("Flicker")]
     [Tooltip("How far the light wobbles around its intensity (0.1 = +-10%).")]
     [SerializeField, Range(0f, 0.5f)] private float hum = 0.08f;
     [SerializeField] private float humSpeed = 6f;
@@ -18,14 +36,24 @@ public class MenuLightFlicker : MonoBehaviour
 
     private Light lamp;
     private float baseIntensity;
+
+    // flicker
     private float nextDrop;
     private float dropEnd;
+
+    // flash
+    private float nextBurst;
+    private float burstEnd;
+    private float nextStep;
+    private bool flashOn;
 
     private void Awake()
     {
         lamp = GetComponent<Light>();
         baseIntensity = lamp.intensity;
-        nextDrop = Time.unscaledTime + Random.Range(dropEvery.x, dropEvery.y);
+        float now = Time.unscaledTime;
+        nextDrop = now + Random.Range(dropEvery.x, dropEvery.y);
+        nextBurst = now + Random.Range(0.2f, 0.8f);
     }
 
     private void OnDisable()
@@ -34,6 +62,33 @@ public class MenuLightFlicker : MonoBehaviour
     }
 
     private void Update()
+    {
+        lamp.intensity = baseIntensity * (mode == Mode.Flash ? FlashLevel() : FlickerLevel());
+    }
+
+    private float FlashLevel()
+    {
+        float now = Time.unscaledTime;
+        if (now >= nextBurst)
+        {
+            burstEnd = now + Random.Range(burstLength.x, burstLength.y);
+            nextBurst = burstEnd + Random.Range(burstEvery.x, burstEvery.y);
+            nextStep = now;
+            flashOn = false;
+        }
+
+        if (now >= burstEnd) return idleLevel;
+
+        // inside a burst: toggle on / off at random short steps
+        if (now >= nextStep)
+        {
+            flashOn = !flashOn;
+            nextStep = now + Random.Range(strobeStep.x, strobeStep.y);
+        }
+        return flashOn ? flashBoost : 0f;
+    }
+
+    private float FlickerLevel()
     {
         float now = Time.unscaledTime;
         if (now >= nextDrop)
@@ -44,6 +99,6 @@ public class MenuLightFlicker : MonoBehaviour
 
         float k = 1f + (Mathf.PerlinNoise(now * humSpeed, 0.37f) - 0.5f) * 2f * hum;
         if (now < dropEnd) k *= Random.value < 0.5f ? dropLevel : 1f;   // stutter while dropping out
-        lamp.intensity = baseIntensity * k;
+        return k;
     }
 }
