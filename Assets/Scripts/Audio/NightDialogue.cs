@@ -5,9 +5,10 @@ using UnityEngine.SceneManagement;
 // summary
 // The Boss / player lines of each night (GameAudioLibrary > Night Lines).
 // Game scripts call NightDialogue.Trigger(...) at the moments that can have a line:
-// - ShiftStart:   HallwayShiftScreen, when the "NIGHT X" card fades out
+// - ShiftStart:   HallwayShiftScreen: the screen stays black (NIGHT X card) while the Boss talks, then fades out
 // - SheepySeen:   SheepyAnimatronic, when the player looks at it while it runs at them
 // - BearlyAtDoor: BearlyAnimatronic, when he starts pushing a door
+// The Night 1 call is not a Night Line: it starts with the car intro in the Tutorial lot (GameAudioLibrary > Car Intro Line).
 // Every line plays ONCE per night: dying and retrying the night does not repeat it.
 // The line is spoken 2D (Boss on the phone / the player's own thoughts) with a subtitle when it has one.
 public static class NightDialogue
@@ -22,10 +23,19 @@ public static class NightDialogue
         playedNight = -1;
     }
 
+    // plays every line for this trigger (this night, this scene) that has not played yet tonight
     public static void Trigger(GameAudioLibrary.NightTrigger trigger)
     {
+        GameAudioLibrary.NightLine line;
+        while ((line = Take(trigger)) != null) Say(line);
+    }
+
+    // the next unplayed line for this trigger, marked as played; null when there is none.
+    // Use with Say() when the caller has to wait for the line (HallwayShiftScreen keeps the screen black meanwhile).
+    public static GameAudioLibrary.NightLine Take(GameAudioLibrary.NightTrigger trigger)
+    {
         GameAudioLibrary lib = GameSfx.Lib;
-        if (lib == null || lib.nightLines == null) return;
+        if (lib == null || lib.nightLines == null) return null;
 
         int night = GameProgress.CurrentNight;
         if (night != playedNight)
@@ -41,13 +51,34 @@ public static class NightDialogue
             if (line == null || line.night != night || line.trigger != trigger) continue;
             if (!string.IsNullOrEmpty(line.scene) && line.scene != scene) continue;
             if (!played.Add(i)) continue;
-
-            Say(line, lib.dialogueVolume);
+            return line;
         }
+        return null;
     }
 
-    private static void Say(GameAudioLibrary.NightLine line, float volume)
+    // how long the line lasts (clip length, or the subtitle's reading time when there is no clip)
+    public static float Seconds(GameAudioLibrary.NightLine line)
     {
+        if (line == null) return 0f;
+        if (line.clip != null) return line.clip.length;
+        return string.IsNullOrEmpty(line.subtitle) ? 0f : Subtitles.ReadingSeconds(line.subtitle);
+    }
+
+    // Tutorial: the Boss's first call, started with the car intro (GameAudioLibrary > Car Intro Line)
+    public static float SayCarIntro()
+    {
+        GameAudioLibrary lib = GameSfx.Lib;
+        if (lib == null || lib.carIntroLine == null || lib.carIntroLine.clip == null) return 0f;
+        Say(lib.carIntroLine);
+        return Seconds(lib.carIntroLine);
+    }
+
+    public static void Say(GameAudioLibrary.NightLine line)
+    {
+        if (line == null) return;
+        GameAudioLibrary lib = GameSfx.Lib;
+        float volume = lib != null ? lib.dialogueVolume : 1f;
+
         Debug.Log("[NightDialogue] night " + line.night + " " + line.trigger
             + (line.clip != null ? " (" + line.clip.name + ")" : " (no clip)"));
 

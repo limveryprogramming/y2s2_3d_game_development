@@ -108,9 +108,6 @@ public class GameAudioLibrary : ScriptableObject
     public SceneLoop[] sceneLoops = Array.Empty<SceneLoop>();
     [Tooltip("Played when 6 AM is clocked out (Hallway clock-out card).")]
     public AudioClip clockOutBell;
-    [Tooltip("Main menu: the car driving in during the intro cinematic.")]
-    public AudioClip introCar;
-    [Range(0f, 1.5f)] public float introCarVolume = 0.8f;
 
     [Serializable]
     public class SceneLoop
@@ -155,6 +152,9 @@ public class GameAudioLibrary : ScriptableObject
     // ---------- night dialogue ----------
 
     [Header("Night dialogue (Boss / player)")]
+    [Tooltip("Tutorial lot: starts with the car intro and keeps playing after it ends (Night and Trigger are not used here).")]
+    public NightLine carIntroLine = new NightLine();
+    [Tooltip("ShiftStart lines: the Hallway stays black (NIGHT X card) until the line has finished, then fades in.")]
     public NightLine[] nightLines = Array.Empty<NightLine>();
     [Range(0f, 1.5f)] public float dialogueVolume = 1f;
 

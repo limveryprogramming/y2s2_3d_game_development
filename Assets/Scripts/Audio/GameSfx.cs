@@ -96,6 +96,12 @@ public class GameSfx : MonoBehaviour
         instance.voice.Play();
     }
 
+    // a Boss / player line is still being spoken
+    public static bool IsVoicePlaying
+    {
+        get { return instance != null && instance.voice.isPlaying; }
+    }
+
     // a looping source on host (not playing yet). spatial = 3D sound coming from host.
     public static AudioSource MakeLoop(GameObject host, AudioClip clip, float volume, bool spatial)
     {

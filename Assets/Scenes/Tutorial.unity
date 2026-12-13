@@ -20844,7 +20844,7 @@ MonoBehaviour:
   cameraNode: {fileID: 1081285706}
   cameraClip: {fileID: 1827226128182048838, guid: 94f758e6975a0b948be493e25a6fa1fa, type: 3}
   fallbackSeconds: 6.666667
-  playbackSpeed: 0.5
+  playbackSpeed: 0.16666667
   alsoAnimate:
   - root: {fileID: 543450651860409274}
     clip: {fileID: 7400000, guid: 3da19439b8bdbaa4abc901b11c29abb6, type: 2}

@@ -51,8 +51,6 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: c2899901d9f541c89bab8b75d96afa40, type: 3}
     volume: 0.5
   clockOutBell: {fileID: 8300000, guid: f16dbb8fc2274e21803f29cf68a3418e, type: 3}
-  introCar: {fileID: 8300000, guid: b82a332e824a4cf4b1c96727e8a45c87, type: 3}
-  introCarVolume: 0.8
   keyKeyDishes:
   - dish: {fileID: 11400000, guid: d906c29ef6109b64382c3c7743f69b76, type: 2}
     order: {fileID: 0}
@@ -73,14 +71,15 @@ MonoBehaviour:
   keyKeyDishServedSame: {fileID: 0}
   keyKeyDishServedNext: {fileID: 0}
   keyKeyChased: {fileID: 0}
-  nightLines:
-  - night: 1
+  carIntroLine:
+    night: 1
     trigger: 0
-    scene: 
+    scene: Tutorial
     speaker: Boss
     speakerColor: {r: 0.6, g: 0.85, b: 1, a: 1}
     subtitle: 
     clip: {fileID: 8300000, guid: 19834e8a23ccf7c46977b6e915b0249a, type: 3}
+  nightLines:
   - night: 2
     trigger: 0
     scene: 

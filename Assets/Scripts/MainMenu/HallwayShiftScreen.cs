@@ -35,6 +35,8 @@ public class HallwayShiftScreen : MonoBehaviour
     [Header("Timing (real seconds)")]
     [SerializeField] private float holdSeconds = 2f;
     [SerializeField] private float fadeSeconds = 1f;
+    [Tooltip("Extra black seconds after the Boss's call has finished, before the fade.")]
+    [SerializeField] private float callEndPause = 0.5f;
 
     [Header("End of the night")]
     [SerializeField] private string mainMenuScene = "MainMenu";
@@ -119,13 +121,22 @@ public class HallwayShiftScreen : MonoBehaviour
         SetPlayerFrozen(true);
 
         yield return new WaitForSecondsRealtime(holdSeconds);
+
+        // the Boss's call for tonight (Night 2-5): the screen stays black until it has finished.
+        // Played once per night, so a retry after a jumpscare goes straight on.
+        GameAudioLibrary.NightLine call = NightDialogue.Take(GameAudioLibrary.NightTrigger.ShiftStart);
+        if (call != null)
+        {
+            NightDialogue.Say(call);
+            yield return new WaitForSecondsRealtime(NightDialogue.Seconds(call) + callEndPause);
+        }
+
         yield return Fade(1f, 0f);
 
         SetVisible(0f);
         SetPlayerFrozen(false);
         IsShowing = false;
         ShiftStarted?.Invoke();
-        NightDialogue.Trigger(GameAudioLibrary.NightTrigger.ShiftStart);   // the Boss's call for tonight
     }
 
     // ---------- end of the night ----------

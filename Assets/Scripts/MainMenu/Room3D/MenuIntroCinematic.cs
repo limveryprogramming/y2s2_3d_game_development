@@ -54,6 +54,8 @@ public class MenuIntroCinematic : MonoBehaviour
     [SerializeField] private CinemachineCamera endShotVcam;
     [Tooltip("How long the end shot lasts before the cut to the player (the clips' length).")]
     [SerializeField, Min(0f)] private float endShotSeconds = 2f;
+    [Tooltip("Stay on the end shot (the sign) until the Boss's call (GameAudioLibrary > Car Intro Line) has finished.")]
+    [SerializeField] private bool holdEndShotForVoice = true;
     [Tooltip("Animators played from the start when the end shot begins (e.g. LookSign's zoom in, " +
              "Neon Glow Light's flicker). Keep them switched off in the scene: this turns them on.")]
     [SerializeField] private Animator[] endShotAnimators;
@@ -197,20 +199,12 @@ public class MenuIntroCinematic : MonoBehaviour
         Debug.Log("[MenuIntro] intro playing (" + (Duration / Mathf.Max(0.01f, playbackSpeed)).ToString("F1") + "s"
             + (cameraClip == null || cameraNode == null ? ", no clip: camera stays still" : "") + ")", this);
 
-        // the car driving in (GameAudioLibrary > Intro Car), cut off when the intro is skipped
-        AudioSource carSound = null;
-        GameAudioLibrary lib = GameSfx.Lib;
-        if (lib != null && lib.introCar != null)
-        {
-            carSound = GameSfx.MakeLoop(gameObject, lib.introCar, lib.introCarVolume, false);
-            carSound.loop = false;
-            carSound.Play();
-        }
+        // the Boss's first call (Night 1 line, GameAudioLibrary > Car Intro Line) starts with the car.
+        // It plays on GameSfx's voice, so it keeps going after the intro ends (or is skipped) until it has finished.
+        NightDialogue.SayCarIntro();
 
         while (!skipRequested && clipTime < Duration)
             yield return null;
-
-        if (carSound != null && skipRequested) carSound.Stop();
 
         CinemachineBrain brain = FindBrain();
 
@@ -284,8 +278,9 @@ public class MenuIntroCinematic : MonoBehaviour
         yield return null;
         if (brain != null) EndCut(brain, savedBlend, savedCustom);
 
+        // at least End Shot Seconds, longer while the Boss is still talking
         float t = 2f * Time.deltaTime;
-        while (t < endShotSeconds)
+        while (t < endShotSeconds || (holdEndShotForVoice && GameSfx.IsVoicePlaying))
         {
             t += Time.deltaTime;
             yield return null;
