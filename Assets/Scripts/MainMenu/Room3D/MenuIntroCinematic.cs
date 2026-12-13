@@ -10,9 +10,8 @@ using UnityEngine.InputSystem;
 //
 // Scene setup (one real Camera only: the Main Camera with a CinemachineBrain):
 // - "CarIntroCam": an empty placed exactly like the car. Its child is the camera FBX (one node, the Maya
-//   camera, its Camera component switched off). Camera Clip is sampled on that child here, every frame,
-//   so the Maya move happens relative to the car (no Animator: an Animator on the animated node itself
-//   would overwrite the car's placement with Maya's world position).
+//   camera, its Camera component switched off). Camera Clip is sampled on that child here, every frame
+//   (ClipSampler: an Animator without a controller, driven by hand), so the Maya move happens relative to the car.
 // - IntroVcam: a CinemachineCamera, Tracking Target = the camera node,
 //   Position Control = Hard Lock to Target, Rotation Control = Hard Look At the car (CarLookTarget),
 //   Priority higher than the player's CinemachineCamera.
@@ -99,6 +98,7 @@ public class MenuIntroCinematic : MonoBehaviour
     private bool skipRequested;
     private bool waitingOpening;   // the opening black screen: the car does not move yet
     private float clipTime;
+    private List<ClipSampler> samplers;
 
     public bool IsPlaying { get; private set; }
 
@@ -198,17 +198,33 @@ public class MenuIntroCinematic : MonoBehaviour
         SampleClip();
     }
 
+    // AnimationClip.SampleAnimation does nothing in a build for these (non-legacy) clips,
+    // so every clip is driven through a ClipSampler (a manual PlayableGraph on an Animator).
     private void SampleClip()
     {
+        if (samplers == null) CreateSamplers();
+        foreach (ClipSampler s in samplers) s.Sample(clipTime);
+    }
+
+    private void CreateSamplers()
+    {
+        samplers = new List<ClipSampler>();
         if (cameraClip != null && cameraNode != null)
-            cameraClip.SampleAnimation(cameraNode.gameObject, Mathf.Min(clipTime, cameraClip.length));
+            samplers.Add(new ClipSampler(cameraNode.gameObject, cameraClip));
 
         if (alsoAnimate == null) return;
         foreach (AnimatedObject o in alsoAnimate)
         {
             if (o == null || o.root == null || o.clip == null) continue;
-            o.clip.SampleAnimation(o.root.gameObject, Mathf.Min(clipTime, o.clip.length));
+            samplers.Add(new ClipSampler(o.root.gameObject, o.clip));
         }
+    }
+
+    private void OnDestroy()
+    {
+        if (samplers == null) return;
+        foreach (ClipSampler s in samplers) s.Destroy();
+        samplers = null;
     }
 
     private IEnumerator PlayIntro()

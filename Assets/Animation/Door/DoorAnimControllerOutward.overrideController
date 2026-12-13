@@ -1,0 +1,13 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!221 &22100000
+AnimatorOverrideController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: DoorAnimControllerOutward
+  m_Controller: {fileID: 9100000, guid: 24c45d697eb927f40bf495796c027ae0, type: 2}
+  m_Clips:
+  - m_OriginalClip: {fileID: 7400000, guid: d8ea5f1e74b037d45a172718695e61ec, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: aa710c145a4c4459a86ab7f2a4f5b525, type: 2}

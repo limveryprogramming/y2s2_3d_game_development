@@ -1253,11 +1253,14 @@ MonoBehaviour:
   startFormat: 'NIGHT {0}
 
     <size=55%>{1}</size>'
-  clockOutFormat: 'CLOCK OUT
+  shiftCompleteFormat: 'SHIFT COMPLETE
 
-    <size=55%>{1}</size>'
+    <size=55%>NIGHT {0}</size>'
+  subtitleBottom: 120
+  subtitleFontSize: 36
   holdSeconds: 2
   fadeSeconds: 1
+  callEndPause: 0.5
   mainMenuScene: MainMenu
   freezePlayer: 1
   finalNight: 5
@@ -1312,6 +1315,10 @@ PrefabInstance:
     - target: {fileID: 277800965296327858, guid: c48d855b483fe234e9ba3cb1f6caf7a6, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2605446442130178606, guid: c48d855b483fe234e9ba3cb1f6caf7a6, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 1169
       objectReference: {fileID: 0}
     - target: {fileID: 4180098085258390680, guid: c48d855b483fe234e9ba3cb1f6caf7a6, type: 3}
       propertyPath: m_Name

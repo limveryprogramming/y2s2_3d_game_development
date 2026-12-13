@@ -2,6 +2,7 @@ using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 // summary
 // New-player controls checklist, on the PlayerUI prefab (PlayerUI > ControlsTutorial panel),
@@ -15,7 +16,8 @@ using UnityEngine.InputSystem;
 //
 // Input comes from PlayerInputActions (the same actions PlayerController, doors and devices use).
 // Each line turns green and is crossed out when the player does it. When every line is done the
-// panel fades out and is never shown again (saved in PlayerPrefs). Not finished = shown again in the next scene.
+// panel fades out and is never shown again (saved in PlayerPrefs).
+// Only shown in the Show In Scenes list (default: the Tutorial lot); the game scenes never show it.
 // Waits while the PlayerUI canvas is hidden (menu intro, tablet open) and while the Hallway "NIGHT 1" card is up.
 // The panel and its texts are in the prefab: edit them there. Built by Tools > Main Menu > Use Player UI.
 public class ControlsTutorial : MonoBehaviour
@@ -30,6 +32,9 @@ public class ControlsTutorial : MonoBehaviour
     [Tooltip("In this order: Move, Look, Interact, Hold Interact.")]
     [SerializeField] private TMP_Text[] lines = new TMP_Text[4];
     [SerializeField] private Color doneColor = new Color(0.45f, 0.9f, 0.45f);
+
+    [Tooltip("The panel only shows in these scenes. Every other scene (Hallway, Kitchen...) never shows it.")]
+    [SerializeField] private string[] showInScenes = { "Tutorial" };
 
     [Header("Timing")]
     [SerializeField, Min(0f)] private float delayBeforeShow = 0.5f;
@@ -70,6 +75,7 @@ public class ControlsTutorial : MonoBehaviour
     private void Start()
     {
         if (panel == null || move == null || (IsFinished && !alwaysShow)) return;
+        if (System.Array.IndexOf(showInScenes, SceneManager.GetActiveScene().name) < 0) return;
         StartCoroutine(Run());
     }
 

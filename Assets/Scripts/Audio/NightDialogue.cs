@@ -5,7 +5,8 @@ using UnityEngine.SceneManagement;
 // summary
 // The Boss / player lines of each night (GameAudioLibrary > Night Lines).
 // Game scripts call NightDialogue.Trigger(...) at the moments that can have a line:
-// - ShiftStart:   HallwayShiftScreen: the screen stays black (NIGHT X card) while the Boss talks, then fades out
+// - ShiftStart:   HallwayShiftScreen: played on the black SHIFT COMPLETE card of the night BEFORE
+//                 (a Night 2 line plays when Night 1 clocks out), before the save menu
 // - SheepySeen:   SheepyAnimatronic, when the player looks at it while it runs at them
 // - BearlyAtDoor: BearlyAnimatronic, when he starts pushing a door
 // The Night 1 call is not a Night Line: it starts with the car intro in the Tutorial lot (GameAudioLibrary > Car Intro Line).
@@ -54,6 +55,20 @@ public static class NightDialogue
             return line;
         }
         return null;
+    }
+
+    // every line for this trigger and night, in list order, WITHOUT marking them as played.
+    // Used by HallwayShiftScreen: the next night's ShiftStart call plays on the clock-out card before the save.
+    public static List<GameAudioLibrary.NightLine> LinesFor(GameAudioLibrary.NightTrigger trigger, int night)
+    {
+        List<GameAudioLibrary.NightLine> result = new List<GameAudioLibrary.NightLine>();
+        GameAudioLibrary lib = GameSfx.Lib;
+        if (lib == null || lib.nightLines == null) return result;
+        foreach (GameAudioLibrary.NightLine line in lib.nightLines)
+        {
+            if (line != null && line.night == night && line.trigger == trigger) result.Add(line);
+        }
+        return result;
     }
 
     // how long the line lasts (clip length, or the subtitle's reading time when there is no clip)

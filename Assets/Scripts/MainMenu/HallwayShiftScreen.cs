@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -14,7 +15,9 @@ using UnityEngine.UI;
 // - Exit step (the player comes back to the Hallway after turning the power off):
 //     the player holds the clock-out door (ClockOutDoor calls ClockOut()). Without a ClockOutDoor in the
 //     scene it happens as soon as the player walks in.
-//     Fade to black, "CLOCK OUT" + the time, the Exit step is completed
+//     Fade to black, "SHIFT COMPLETE" + the night, then the NEXT night's call (the ShiftStart Night Lines of
+//     night + 1, e.g. the Sheepy talk before Night 2) plays on the black card with its subtitles,
+//     then the Exit step is completed
 //     (NightObjective -> Done -> GameProgress.CompleteNight) and the main menu loads
 //     (it opens the save menu by itself).
 //     On the final night (Final Night, default 5) the CLOCK OUT card goes plain black, the ending picture
@@ -30,7 +33,12 @@ public class HallwayShiftScreen : MonoBehaviour
 
     [Header("Text")]
     [SerializeField] private string startFormat = "NIGHT {0}\n<size=55%>{1}</size>";      // {0} night, {1} clock
-    [SerializeField] private string clockOutFormat = "CLOCK OUT\n<size=55%>{1}</size>";   // {0} night, {1} clock
+    [SerializeField] private string shiftCompleteFormat = "SHIFT COMPLETE\n<size=55%>NIGHT {0}</size>";   // {0} night, {1} clock
+
+    [Header("Subtitles on the black card")]
+    [Tooltip("The call's subtitles are drawn on the card (PlayerUI's HintText is under it). Height from the bottom, in canvas units.")]
+    [SerializeField] private float subtitleBottom = 120f;
+    [SerializeField] private float subtitleFontSize = 36f;
 
     [Header("Timing (real seconds)")]
     [SerializeField] private float holdSeconds = 2f;
@@ -135,20 +143,6 @@ public class HallwayShiftScreen : MonoBehaviour
 
         yield return new WaitForSecondsRealtime(holdSeconds);
 
-        // tonight's call (Night 2-5): every ShiftStart line plays in list order, one after the other
-        // (e.g. Night 2: the player reports Sheepy, then the Boss answers). The screen stays black until
-        // the last one has finished. Played once per night, so a retry after a jumpscare goes straight on.
-        GameAudioLibrary.NightLine call;
-        bool hadCall = false;
-        while ((call = NightDialogue.Take(GameAudioLibrary.NightTrigger.ShiftStart)) != null)
-        {
-            if (hadCall) yield return new WaitForSecondsRealtime(callEndPause);
-            NightDialogue.Say(call);
-            yield return new WaitForSecondsRealtime(NightDialogue.Seconds(call));
-            hadCall = true;
-        }
-        if (hadCall) yield return new WaitForSecondsRealtime(callEndPause);
-
         yield return Fade(1f, 0f);
 
         SetVisible(0f);
@@ -176,12 +170,16 @@ public class HallwayShiftScreen : MonoBehaviour
     private IEnumerator ClockOutRoutine()
     {
         IsShowing = true;
-        SetText(clockOutFormat);
+        SetText(shiftCompleteFormat);
         SetPlayerFrozen(true);
         if (GameSfx.Lib != null) GameSfx.Play2D(GameSfx.Lib.clockOutBell);
 
         yield return Fade(0f, 1f);
         yield return new WaitForSecondsRealtime(holdSeconds);
+
+        // the next night's call (Night 2-5 lines), on this black card BEFORE the save:
+        // every ShiftStart line of night + 1 plays in list order, one after the other.
+        yield return NextNightCallRoutine(GameProgress.CurrentNight + 1);
 
         // check before completing: CompleteNight() moves CurrentNight on to the next night
         bool isFinalNight = GameProgress.CurrentNight >= finalNight;
@@ -202,6 +200,54 @@ public class HallwayShiftScreen : MonoBehaviour
             SetPlayerFrozen(false);
             IsShowing = false;
         }
+    }
+
+    // ---------- next night's call ----------
+
+    private IEnumerator NextNightCallRoutine(int night)
+    {
+        List<GameAudioLibrary.NightLine> calls = NightDialogue.LinesFor(GameAudioLibrary.NightTrigger.ShiftStart, night);
+        if (calls.Count == 0) yield break;
+
+        TMP_Text subtitle = CreateSubtitleText();
+        for (int i = 0; i < calls.Count; i++)
+        {
+            if (i > 0) yield return WaitShowingSubtitle(subtitle, callEndPause);
+            NightDialogue.Say(calls[i]);
+            yield return WaitShowingSubtitle(subtitle, NightDialogue.Seconds(calls[i]));
+        }
+        yield return WaitShowingSubtitle(subtitle, callEndPause);
+        if (subtitle != null) Destroy(subtitle.gameObject);
+    }
+
+    // waits (real time) while copying the current subtitle line onto the card
+    private IEnumerator WaitShowingSubtitle(TMP_Text subtitle, float seconds)
+    {
+        for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime)
+        {
+            if (subtitle != null) subtitle.text = Subtitles.CurrentText ?? "";
+            yield return null;
+        }
+    }
+
+    // a copy of NightText (same font), along the bottom of the card
+    private TMP_Text CreateSubtitleText()
+    {
+        if (nightText == null) return null;
+        TMP_Text t = Instantiate(nightText, nightText.transform.parent);
+        t.name = "CallSubtitle";
+        t.text = "";
+        t.fontSize = subtitleFontSize;
+        t.enableAutoSizing = false;
+        t.alignment = TextAlignmentOptions.Bottom;
+        t.richText = true;
+        RectTransform rt = t.rectTransform;
+        rt.anchorMin = new Vector2(0.1f, 0f);
+        rt.anchorMax = new Vector2(0.9f, 0f);
+        rt.pivot = new Vector2(0.5f, 0f);
+        rt.sizeDelta = new Vector2(0f, 200f);
+        rt.anchoredPosition = new Vector2(0f, subtitleBottom);
+        return t;
     }
 
     // ---------- ending ----------

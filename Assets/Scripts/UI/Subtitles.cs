@@ -55,6 +55,12 @@ public class Subtitles : MonoBehaviour
         });
     }
 
+    // the line on screen right now (formatted, with the speaker), null when none
+    public static string CurrentText
+    {
+        get { return instance != null && instance.current != null ? instance.current.text : null; }
+    }
+
     // removes every line (e.g. on a jumpscare)
     public static void Clear()
     {

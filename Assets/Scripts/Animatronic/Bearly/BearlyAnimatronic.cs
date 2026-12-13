@@ -36,6 +36,9 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
     [Tooltip("Scene object. Empty = the AnimatronicDoor in this scene is found automatically.")]
     [SerializeField] private AnimatronicDoor door;
 
+    [Tooltip("Bearly is switched off in the scene before this step (default: after the Kitchen, at 6 AM).")]
+    [SerializeField] private ObjectiveStage appearFromStage = ObjectiveStage.TurnOffPower;
+
     public event Action LightsOut;      // the lights just went off (sound: power cut / footsteps)
     public event Action Revealed;       // the lights are back and Bearly is at the attack point (sound: sting)
 
@@ -50,6 +53,15 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
 
     protected override void Awake()
     {
+        // Bearly only shows up once the Kitchen is done (6 AM -> Turn Off Power). Before that he is not in
+        // any room at all (Hallway, StoreRoom while turning the power on, Kitchen).
+        if (NightObjective.IsBefore(NightObjective.Stage, appearFromStage))
+        {
+            Debug.Log("[Bearly] hidden until " + appearFromStage + " (now " + NightObjective.Stage + ")");
+            gameObject.SetActive(false);
+            return;
+        }
+
         base.Awake();
         if (!RequireSettings(settings, "Bearly Settings")) return;
         renderers = GetComponentsInChildren<Renderer>();
