@@ -75,8 +75,21 @@ public static class NightObjective
     {
         if (Stage != stage) return false;
 
-        SetStage(Next(stage));
+        ObjectiveStage next = Next(stage);
+        while (next != ObjectiveStage.Done && IsSkippedTonight(next))
+        {
+            Debug.Log("[Objective] " + next + " is not needed tonight, skipped");
+            next = Next(next);
+        }
+
+        SetStage(next);
         return true;
+    }
+
+    // A step that does not exist tonight, e.g. Get Food on a night whose menu needs nothing from the freezer
+    public static bool IsSkippedTonight(ObjectiveStage stage)
+    {
+        return stage == ObjectiveStage.GetFood && !FreezerNightGate.IsNeededTonight;
     }
 
     public static void ResetNight()

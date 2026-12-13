@@ -377,6 +377,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
     private void RemindToFetchFood()
     {
         if (string.IsNullOrEmpty(settings.FetchFoodReminder)) return;
+        if (!FreezerNightGate.IsNeededTonight) return;   // nothing to fetch from the freezer tonight
 
         reminderTimer -= Time.deltaTime;
         if (reminderTimer > 0f) return;
