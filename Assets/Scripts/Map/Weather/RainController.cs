@@ -119,7 +119,8 @@ public class RainController : MonoBehaviour
         ParticleSystem.EmissionModule emission = rain.emission;
         emission.rateOverTime = amount * maxDropsPerSecond;
 
-        if (rainLoop != null) rainLoop.volume = amount * maxLoopVolume;
+        // the rain is a background sound: the Background Music slider controls it
+        if (rainLoop != null) rainLoop.volume = amount * maxLoopVolume * AudioManager.EffectiveBgmVolume;
     }
 
     private void Follow()

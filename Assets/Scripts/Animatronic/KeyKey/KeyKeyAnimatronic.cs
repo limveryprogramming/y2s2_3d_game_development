@@ -893,6 +893,6 @@ public class KeyKeyAnimatronic : AnimatronicBase
     {
         if (voice == null || clip == null) return;
         voice.pitch = UnityEngine.Random.Range(settings.PitchRange.x, settings.PitchRange.y);
-        voice.PlayOneShot(clip);
+        voice.PlayOneShot(clip, AudioManager.EffectiveSfxVolume);   // Sound Effects slider
     }
 }

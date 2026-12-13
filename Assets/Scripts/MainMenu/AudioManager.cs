@@ -60,6 +60,16 @@ public class AudioManager : MonoBehaviour
         }
     }
 
+    // Same idea for background sounds outside the BGM source (e.g. the rain loop): scale by the BGM slider.
+    public static float EffectiveBgmVolume
+    {
+        get
+        {
+            if (Instance != null) return Instance.mixer != null ? 1f : Instance.BgmVolume;
+            return PlayerPrefs.GetFloat(KeyBgmVol, 0.6f);
+        }
+    }
+
     private float lastPreviewTime = -1f;
 
     private void Awake()

@@ -14,63 +14,74 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::KitchenAudioLibrary
   sfxMixerGroup: {fileID: 0}
   pourOil:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 2c5e91ae911349cd9ff9ac9a47732107, type: 3}
     volume: 1
     pitchRange: {x: 0.95, y: 1.05}
     spatialBlend: 1
     minDistance: 1.5
     maxDistance: 12
   oilSplash:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 2f0bb398b6ba4ec790fceb4327f778c7, type: 3}
     volume: 1
     pitchRange: {x: 0.95, y: 1.05}
     spatialBlend: 1
     minDistance: 1.5
     maxDistance: 12
   takeFoodOutOfOil:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 59d77352d3d44a46b3edcbc7ec8c7d08, type: 3}
     volume: 0.9
     pitchRange: {x: 0.95, y: 1.05}
     spatialBlend: 1
     minDistance: 1.5
     maxDistance: 12
   fryerPowerToggle:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 4c2ca5bd00b943d2873e3a5e22560361, type: 3}
+    - {fileID: 8300000, guid: 0e48d9ad5dc841c88d61d8e5e2689043, type: 3}
     volume: 0.85
     pitchRange: {x: 0.95, y: 1.05}
     spatialBlend: 1
     minDistance: 1.5
     maxDistance: 12
   fryFinished:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: f16dbb8fc2274e21803f29cf68a3418e, type: 3}
     volume: 0.85
     pitchRange: {x: 0.95, y: 1.05}
     spatialBlend: 1
     minDistance: 1.5
     maxDistance: 12
   foodBurnt:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 362ccf1207514c63855ce31ef916595c, type: 3}
     volume: 0.9
     pitchRange: {x: 0.95, y: 1.05}
     spatialBlend: 1
     minDistance: 1.5
     maxDistance: 12
   fryerDryFire:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 7ae92e25d7994ddd8e4e53ebbbe5126b, type: 3}
+    - {fileID: 8300000, guid: c0631c3642c74f20a7d39c642b6d2bd4, type: 3}
     volume: 1
     pitchRange: {x: 0.95, y: 1.05}
     spatialBlend: 1
     minDistance: 1.5
     maxDistance: 12
   fryerReject:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 362ccf1207514c63855ce31ef916595c, type: 3}
     volume: 0.9
     pitchRange: {x: 0.95, y: 1.05}
     spatialBlend: 1
     minDistance: 1.5
     maxDistance: 12
   ambientHotOilLoop:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: b0d11b0aa6284338a2e09ce384d59093, type: 3}
     volume: 0.75
     pitchRange: {x: 0.95, y: 1.05}
     spatialBlend: 1
@@ -80,99 +91,113 @@ MonoBehaviour:
   activeFryingVolumeScale: 1
   ambientFadeSpeed: 3.5
   activeFryingLoop:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 2f0bb398b6ba4ec790fceb4327f778c7, type: 3}
     volume: 0.85
     pitchRange: {x: 0.95, y: 1.05}
     spatialBlend: 1
     minDistance: 1.5
     maxDistance: 12
   addFlour:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 44a746d50f3e439aacd930159a7a9f0c, type: 3}
     volume: 0.9
     pitchRange: {x: 0.95, y: 1.05}
     spatialBlend: 1
     minDistance: 1.5
     maxDistance: 12
   addSeasoning:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 44a746d50f3e439aacd930159a7a9f0c, type: 3}
     volume: 0.9
-    pitchRange: {x: 0.95, y: 1.05}
+    pitchRange: {x: 1.15, y: 1.25}
     spatialBlend: 1
     minDistance: 1.5
     maxDistance: 12
   batteringLoop:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 44a746d50f3e439aacd930159a7a9f0c, type: 3}
     volume: 0.85
-    pitchRange: {x: 0.95, y: 1.05}
+    pitchRange: {x: 0.75, y: 0.8}
     spatialBlend: 1
     minDistance: 1.5
     maxDistance: 12
   batterComplete:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: f16dbb8fc2274e21803f29cf68a3418e, type: 3}
     volume: 0.95
-    pitchRange: {x: 0.95, y: 1.05}
+    pitchRange: {x: 1.25, y: 1.3}
     spatialBlend: 1
     minDistance: 1.5
     maxDistance: 12
   placeInBowl:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 4be3aa8ebb624b6b9b8133466a765894, type: 3}
     volume: 0.8
     pitchRange: {x: 0.95, y: 1.05}
     spatialBlend: 1
     minDistance: 1.5
     maxDistance: 12
   clearBowl:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 44a746d50f3e439aacd930159a7a9f0c, type: 3}
     volume: 0.85
-    pitchRange: {x: 0.95, y: 1.05}
+    pitchRange: {x: 0.85, y: 0.9}
     spatialBlend: 1
     minDistance: 1.5
     maxDistance: 12
   customSeasoningSounds: []
   pickupFood:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 59d77352d3d44a46b3edcbc7ec8c7d08, type: 3}
     volume: 0.85
     pitchRange: {x: 0.95, y: 1.05}
     spatialBlend: 0
     minDistance: 1.5
     maxDistance: 12
   pickupTool:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 59d77352d3d44a46b3edcbc7ec8c7d08, type: 3}
     volume: 0.85
     pitchRange: {x: 0.95, y: 1.05}
     spatialBlend: 0
     minDistance: 1.5
     maxDistance: 12
   dropItem:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 143263853e4a46bb900755d0f9e889e7, type: 3}
     volume: 0.8
     pitchRange: {x: 0.95, y: 1.05}
     spatialBlend: 0
     minDistance: 1.5
     maxDistance: 12
   knifeCut:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 047566b7154d44e3be99704306f4dc77, type: 3}
     volume: 0.95
     pitchRange: {x: 0.95, y: 1.05}
     spatialBlend: 0
     minDistance: 1.5
     maxDistance: 12
   bagStore:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: cc69f7b1035e4c25898c61a773c04b77, type: 3}
     volume: 0.85
     pitchRange: {x: 0.95, y: 1.05}
     spatialBlend: 0
     minDistance: 1.5
     maxDistance: 12
   bagTakeOut:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: cc69f7b1035e4c25898c61a773c04b77, type: 3}
     volume: 0.85
     pitchRange: {x: 0.95, y: 1.05}
     spatialBlend: 0
     minDistance: 1.5
     maxDistance: 12
   foodDroppedOnFloor:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 143263853e4a46bb900755d0f9e889e7, type: 3}
     volume: 0.9
     pitchRange: {x: 0.95, y: 1.05}
     spatialBlend: 0

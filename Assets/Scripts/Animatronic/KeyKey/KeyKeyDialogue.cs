@@ -183,7 +183,7 @@ public class KeyKeyDialogue : MonoBehaviour
             clip = babble;
         }
         voice.pitch = 1f;
-        voice.PlayOneShot(clip, volume);
+        voice.PlayOneShot(clip, volume * AudioManager.EffectiveSfxVolume);   // Sound Effects slider
     }
 
     private AudioClip ClipFor(Mood mood)
