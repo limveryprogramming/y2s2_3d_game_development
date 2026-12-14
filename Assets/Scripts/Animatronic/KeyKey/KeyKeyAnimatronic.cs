@@ -206,7 +206,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
     {
         base.Awake();
         if (!RequireSettings(settings, "KeyKey Settings")) return;
-        if (Agent != null) Agent.updateRotation = false;   // KeyKey turns itself (FacePlayer)
+        if (Agent != null) Agent.updateRotation = false;   // KeyKey turns itself (along its path, FacePlayer at the jumpscare)
 
         // KeyKey's collider is solid and the player uses a CharacterController, so Unity never reports
         // a collision between them: "touching" is measured as a distance instead
@@ -806,7 +806,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
         CurrentTip = null;
         chaseTime = 0f;
 
-        FacePlayer();
+        FaceFirstPathCorner(Player.position);   // already facing the way it is about to walk
         Mover.Go(settings.ChaseSpeed);
         PlayWalkAnimation(settings.ChaseAnimSpeed);
         Log("ANGER FULL! KeyKey walks at the player (jumpscare at " + Mathf.Max(JumpscareStandDistance() > 0f
@@ -834,7 +834,8 @@ public class KeyKeyAnimatronic : AnimatronicBase
             return;
         }
 
-        FacePlayer();
+        // face along the NavMesh path (around counters / corners), not straight at the player
+        FaceAlongPath(Player.position, settings.ChaseTurnSpeed);
         Mover.MoveTowards(Player.position, settings.ChaseRepathInterval);
     }
 
@@ -888,7 +889,7 @@ public class KeyKeyAnimatronic : AnimatronicBase
         }
     }
 
-    // turn (only around Y) to look at the player, right away (only while chasing)
+    // turn (only around Y) to look at the player, right away (at the jumpscare)
     private void FacePlayer()
     {
         Vector3 look = Player.position - transform.position;

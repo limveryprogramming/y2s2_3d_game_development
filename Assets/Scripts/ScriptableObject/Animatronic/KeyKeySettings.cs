@@ -52,6 +52,8 @@ public class KeyKeySettings : ScriptableObject
     [Min(0f)] [SerializeField] private float chaseAnimSpeed = 2f;
     [Tooltip("How often the path to the player is refreshed while chasing (seconds).")]
     [Min(0.02f)] [SerializeField] private float chaseRepathInterval = 0.1f;
+    [Tooltip("How fast KeyKey turns to follow its path while chasing (degrees per second). 0 = instantly.")]
+    [Min(0f)] [SerializeField] private float chaseTurnSpeed = 540f;
     [Tooltip("KeyKey jumpscares right away once it is this close to the player (metres, flat).\n" +
              "If the profile has an animated jumpscare camera clip, the distance where that camera's first frame\n" +
              "meets the player's eyes is used instead, so KeyKey does not slide onto the player.")]
@@ -100,6 +102,7 @@ public class KeyKeySettings : ScriptableObject
     public float ChaseSpeed { get { return chaseSpeed; } }
     public float ChaseAnimSpeed { get { return chaseAnimSpeed; } }
     public float ChaseRepathInterval { get { return chaseRepathInterval; } }
+    public float ChaseTurnSpeed { get { return chaseTurnSpeed; } }
     public float JumpscareDistance { get { return jumpscareDistance; } }
     public Color CalmColor { get { return calmColor; } }
     public Color AngryColor { get { return angryColor; } }

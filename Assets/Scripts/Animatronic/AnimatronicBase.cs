@@ -459,6 +459,38 @@ public abstract class AnimatronicBase : MonoBehaviour
             : Quaternion.RotateTowards(transform.rotation, target, degreesPerSecond * Time.deltaTime);
     }
 
+    // Turn to face the way it is moving along its NavMesh path (so it runs around corners, not at the
+    // player through walls). backwards = turn its back to the path (walking backwards the way it came).
+    // Standing still: keeps the current facing. No NavMesh: falls back to facing the target itself.
+    protected void FaceAlongPath(Vector3 fallbackTarget, float degreesPerSecond, bool backwards = false)
+    {
+        Vector3 dir = Mover.MoveDirection;
+        if (dir == Vector3.zero)
+        {
+            if (Agent != null && Agent.enabled && Agent.isOnNavMesh) return;
+            dir = fallbackTarget - transform.position;
+        }
+        if (backwards) dir = -dir;
+
+        TurnTowards(transform.position + dir, degreesPerSecond);
+    }
+
+    private NavMeshPath facingPath;
+
+    // Instantly face the first corner of the NavMesh path to the target (the target itself if there is no path).
+    // For the moment it starts moving, so it already faces the way it is about to go.
+    protected void FaceFirstPathCorner(Vector3 target)
+    {
+        Vector3 look = target;
+        if (Agent != null && Agent.enabled && Agent.isOnNavMesh)
+        {
+            if (facingPath == null) facingPath = new NavMeshPath();
+            if (Agent.CalculatePath(target, facingPath) && facingPath.corners.Length > 1)
+                look = facingPath.corners[1];
+        }
+        TurnTowards(look, 0f);
+    }
+
     protected void StopMovement()
     {
         Mover.Stop();

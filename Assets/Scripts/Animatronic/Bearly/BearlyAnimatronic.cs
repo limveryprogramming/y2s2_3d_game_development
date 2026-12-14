@@ -39,6 +39,17 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
     [Tooltip("Bearly is switched off in the scene before this step (default: after the Kitchen, at 6 AM).")]
     [SerializeField] private ObjectiveStage appearFromStage = ObjectiveStage.TurnOffPower;
 
+    [Tooltip("Ticked = Bearly is invisible until he is activated (e.g. by Activate Together With).")]
+    [SerializeField] private bool hideUntilActivated = false;
+
+    [Tooltip("Turn Bearly on at the same moment this animatronic in the same scene turns on\n" +
+             "(e.g. Kitchen: Sheepy, so both appear when the player walks into Sheepy's activation zone).\n" +
+             "Only used when Activate On Start is not ticked.")]
+    [SerializeField] private bool activateTogether = false;
+    [SerializeField] private AnimatronicId activateTogetherWith = AnimatronicId.Sheepy;
+
+    private AnimatronicBase partner;    // the animatronic we turn on together with (null = not used)
+
     public event Action LightsOut;      // the lights just went off (sound: power cut / footsteps)
     public event Action Revealed;       // the lights are back and Bearly is at the attack point (sound: sting)
 
@@ -77,6 +88,53 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
             Debug.Log("[Bearly] hidden until " + appearFromStage + " (now " + NightObjective.Stage + ")");
             gameObject.SetActive(false);
         }
+    }
+
+    protected override void Start()
+    {
+        base.Start();
+        if (IsActive) return;   // Activate On Start
+
+        if (hideUntilActivated) SetVisible(false);
+        if (activateTogether) LinkToPartner();
+    }
+
+    // find the partner animatronic in this scene and turn on when it turns on
+    private void LinkToPartner()
+    {
+        foreach (AnimatronicBase body in FindObjectsByType<AnimatronicBase>(FindObjectsInactive.Include))
+        {
+            if (body == this || body.gameObject.scene != gameObject.scene) continue;
+            if (!body.HasProfile || body.Id != activateTogetherWith) continue;
+            partner = body;
+            break;
+        }
+
+        if (partner == null)
+        {
+            Debug.LogWarning(name + ": no " + activateTogetherWith + " in this scene, Bearly is never activated.", this);
+            return;
+        }
+
+        if (partner.IsActive)
+        {
+            Activate();
+            return;
+        }
+
+        partner.Activated += HandlePartnerActivated;
+        Debug.Log("[Bearly] waiting for " + partner.name + " to be activated");
+    }
+
+    private void HandlePartnerActivated()
+    {
+        partner.Activated -= HandlePartnerActivated;
+        Activate();
+    }
+
+    private void OnDestroy()
+    {
+        if (partner != null) partner.Activated -= HandlePartnerActivated;
     }
 
     protected override void OnActivated()
@@ -285,7 +343,7 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
         StopWalking();
         standingAtDoor = false;
         if (door != null) door.EndPush();
-        SetVisible(true);
+        SetVisible(!hideUntilActivated);   // reset = not active anymore, so hidden again if he hides until activated
         SetRunning(false);
     }
 

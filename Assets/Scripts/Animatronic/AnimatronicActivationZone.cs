@@ -6,10 +6,17 @@ using UnityEngine;
 // Animatronic left empty: it uses the animatronic that shares the same parent
 // (for example the Sheepy inside the SheepySetup prefab).
 // The zone is drawn as an orange box in the Scene view so it is easy to see where the player has to walk.
+//
+// Required Stage: the zone only works once the night has reached this step.
+// E.g. Kitchen Sheepy = Cook: it only appears after the food was taken in the FreezerRoom
+// and the player walks into the zone back in the Kitchen. Go To Store Room = no limit.
 [RequireComponent(typeof(Collider))]
 public class AnimatronicActivationZone : MonoBehaviour
 {
     [SerializeField] private AnimatronicBase animatronic;
+
+    [Tooltip("The zone does nothing before the night reaches this step. Go To Store Room = always works.")]
+    [SerializeField] private ObjectiveStage requiredStage = ObjectiveStage.GoToStoreRoom;
 
     private Collider zoneCollider;
 
@@ -35,7 +42,8 @@ public class AnimatronicActivationZone : MonoBehaviour
     private void Start()
     {
         if (animatronic != null && !animatronic.IsActive)
-            Debug.Log("[" + animatronic.name + "] waiting for the player to walk into the activation zone \"" + name + "\"", this);
+            Debug.Log("[" + animatronic.name + "] waiting for the player to walk into the activation zone \"" + name + "\""
+                + (NightObjective.HasReached(requiredStage) ? "" : " (works from step " + requiredStage + ")"), this);
     }
 
     private void OnTriggerEnter(Collider other)
@@ -53,6 +61,7 @@ public class AnimatronicActivationZone : MonoBehaviour
     {
         if (!zoneCollider.enabled || animatronic == null) return;
         if (!other.CompareTag("Player")) return;
+        if (!NightObjective.HasReached(requiredStage)) return;  // too early in the night (e.g. food not taken yet)
 
         Debug.Log("[" + animatronic.name + "] player entered the activation zone");
         animatronic.Activate();     // does nothing if it is already active (Activate On Start)

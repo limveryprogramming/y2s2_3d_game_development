@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &3440152327782767616
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 951543921196483040, guid: 81389aecdfac4b42bce68772bd6ae445, type: 3}
+      propertyPath: m_Name
+      value: PostFX_Kitchen
+      objectReference: {fileID: 0}
+    - target: {fileID: 1216521765392047775, guid: 81389aecdfac4b42bce68772bd6ae445, type: 3}
+      propertyPath: sharedProfile
+      value:
+      objectReference: {fileID: 11400000, guid: 283ccde824ba4660b5529ed61620e39d, type: 2}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 81389aecdfac4b42bce68772bd6ae445, type: 3}

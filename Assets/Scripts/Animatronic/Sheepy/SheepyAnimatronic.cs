@@ -8,10 +8,10 @@ using UnityEngine.AI;
 // Resting:   Sheepy waits at its rest point. Every few seconds the dice is rolled.
 //            When the dice passes (and the player is not looking), an attack begins.
 // Attacking: Sheepy goes to the attack start point, then runs straight at the player.
-//            - player NOT looking: Sheepy runs toward the player, facing the player.
+//            - player NOT looking: Sheepy runs toward the player, facing along its NavMesh path (not straight at the player).
 //            - player starts looking: Sheepy keeps running for a short delay (0.2s by default)
 //                                     so the player actually sees it run, freezes for a moment, then slowly backs away in steps
-//                                     (back away a bit, pause, back away a bit, pause...), still facing the player,
+//                                     (back away a bit, pause, back away a bit, pause...), walking backwards along its path,
 //                                     walk back animation, slower than running.
 //            - player looks away again: Sheepy starts running at the player again.
 //            - backed all the way to the attack start point while still watched: the attack ends
@@ -190,11 +190,12 @@ public class SheepyAnimatronic : AnimatronicBase
                 break;
         }
 
-        // running: face where it runs; backing away: keep looking at the player
+        // running: face along its NavMesh path (around corners, not straight at the player through walls);
+        // backing away: its back leads along the path, so it walks backwards the way it came
         if (mode == Mode.Chasing)
-            TurnTowards(attackStarted ? Player.position : AttackStartPosition, settings.TurnSpeed);
+            FaceAlongPath(attackStarted ? Player.position : AttackStartPosition, settings.TurnSpeed);
         else if (mode == Mode.Retreating)
-            TurnTowards(Player.position, settings.TurnSpeed);
+            FaceAlongPath(Player.position, settings.TurnSpeed, true);
 
         UpdateAnimation();
     }
@@ -416,7 +417,7 @@ public class SheepyAnimatronic : AnimatronicBase
 
         LightsOff(first);
         TeleportTo(AttackStartPosition);
-        TurnTowards(Player.position, 0f);
+        FaceFirstPathCorner(Player.position);    // already facing the way it will run
         SetVisible(true);
         currentAnimState = 0;
         PlayAnimState(MoveStateHash);
