@@ -3455,6 +3455,18 @@ PrefabInstance:
       propertyPath: playerCamera
       value: 
       objectReference: {fileID: 1795370783}
+    - target: {fileID: 2712637561524850664, guid: ff1ee100d00713942b07340b1140c5b3, type: 3}
+      propertyPath: hideWhileResting
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2712637561524850664, guid: ff1ee100d00713942b07340b1140c5b3, type: 3}
+      propertyPath: localLights.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2712637561524850664, guid: ff1ee100d00713942b07340b1140c5b3, type: 3}
+      propertyPath: 'localLights.Array.data[0]'
+      value: 
+      objectReference: {fileID: 6289091056142394661}
     - target: {fileID: 5194776631250877809, guid: ff1ee100d00713942b07340b1140c5b3, type: 3}
       propertyPath: m_LocalPosition.x
       value: -48.63
@@ -3667,10 +3679,10 @@ CapsuleCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 2
-  m_Radius: 0.34
+  m_Radius: 0.32
   m_Height: 1.49
   m_Direction: 1
-  m_Center: {x: 0, y: 0.15, z: 0}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!4 &2112174334
 Transform:
   m_ObjectHideFlags: 0
@@ -9157,7 +9169,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1890832681436922120, guid: 4c475ca1ebba5d047b8f317528d7d082, type: 3}
       propertyPath: testNight
-      value: 1
+      value: 3
       objectReference: {fileID: 0}
     - target: {fileID: 1890832681436922120, guid: 4c475ca1ebba5d047b8f317528d7d082, type: 3}
       propertyPath: animatronics.Array.size
@@ -11080,7 +11092,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7911098343375430623, guid: a6d7fa6a63be57543ad4eb4cc3e43df3, type: 3}
       propertyPath: m_Name
-      value: kitchen light bulb
+      value: sheepyLights
+      objectReference: {fileID: 0}
+    - target: {fileID: 7911098343375430623, guid: a6d7fa6a63be57543ad4eb4cc3e43df3, type: 3}
+      propertyPath: m_IsActive
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

@@ -12,6 +12,13 @@ public class PlayerCameraPointerScript : MonoBehaviour
     public Image holdRing;
     public float holdDuration = 0.35f;
 
+    [Header("Food prep hold")]
+    [Tooltip("Seconds of holding left-click to prepare food: cutting with the knife, or putting food / flour / seasoning on a bowl or station. "
+             + "Longer than Hold Duration (pick up, fryer switch...).")]
+    [Min(0.05f)] public float prepHoldDuration = 1.5f;
+    [Tooltip("Ticked: letting go or looking away during a prep hold keeps its progress; holding the same item on the same target again continues from there.")]
+    public bool keepPrepProgress = true;
+
     [Header("Tweening")]
     [Tooltip("Seconds to glide a picked-up item into the hand.")]
     public float pickupTweenDuration = 0.18f;
@@ -50,6 +57,14 @@ public class PlayerCameraPointerScript : MonoBehaviour
     private bool isRightHoldingBowl;
     private bool holdTriggered;
     private GameObject holdTarget;
+    private float pressTimer;               // seconds since the button went down (tap detection, not the resumed progress)
+    private float currentHoldDuration;      // holdDuration, or prepHoldDuration for a prep hold
+    private bool isPrepHold;
+    private GameObject prepHeldItem;        // the item in the hand when the prep hold started
+
+    // saved prep progress per (target food / station, item in the hand), so an interrupted hold can be continued
+    private readonly System.Collections.Generic.Dictionary<(GameObject target, GameObject held), float> prepProgress =
+        new System.Collections.Generic.Dictionary<(GameObject target, GameObject held), float>();
 
     // the paper bag on the Hold Point. It hides while food is in the hand; empty hand + left-click on nothing puts it down.
     private PaperBag carriedBag;
@@ -321,6 +336,10 @@ public class PlayerCameraPointerScript : MonoBehaviour
         {
             holdTriggered = false;
             holdTimer = 0f;
+            pressTimer = 0f;
+            currentHoldDuration = holdDuration;
+            isPrepHold = false;
+            prepHeldItem = null;
 
             // carrying the bag in the FreezerRoom: hold left-click on food (ring fills) to put it in the bag.
             // The food is never picked up into the hand.
@@ -377,6 +396,9 @@ public class PlayerCameraPointerScript : MonoBehaviour
             {
                 isHolding = true;
                 holdTarget = currentTarget;
+
+                // cutting / putting food or seasoning on a station takes longer, and continues where it was left
+                if (lookingAtCuttable || lookingAtStation) BeginPrepHold();
             }
             else if (handFull && IsLookingAtDoor())
             {
@@ -409,14 +431,18 @@ public class PlayerCameraPointerScript : MonoBehaviour
             }
 
             holdTimer += Time.deltaTime;
+            pressTimer += Time.deltaTime;
 
             if (holdRing != null)
             {
-                holdRing.fillAmount = Mathf.Clamp01(holdTimer / holdDuration);
+                holdRing.fillAmount = Mathf.Clamp01(holdTimer / currentHoldDuration);
             }
 
-            if (holdTimer >= holdDuration)
+            if (holdTimer >= currentHoldDuration)
             {
+                if (isPrepHold) prepProgress.Remove((holdTarget, prepHeldItem));   // finished: nothing to continue
+                isPrepHold = false;
+
                 FryerScript fryer = FryerScript.FindFrom(holdTarget.GetComponent<Collider>());
 
                 if (CollectingFood && holdTarget.CompareTag("Food"))
@@ -499,7 +525,7 @@ public class PlayerCameraPointerScript : MonoBehaviour
         if (leftClickAction.WasReleasedThisFrame())
         {
             // Quick-click release while looking at a station or cuttable food still drops the held item
-            if (!holdTriggered && handFull && holdTimer < tapMaxTime)
+            if (!holdTriggered && handFull && pressTimer < tapMaxTime)
             {
                 handFull = false;
                 DropFood();
@@ -581,8 +607,41 @@ public class PlayerCameraPointerScript : MonoBehaviour
                doorHit.collider.GetComponentInParent<AnimatronicDoor>() != null;
     }
 
+    // A prep hold (knife cut, food / seasoning on a station) uses Prep Hold Duration and resumes saved progress
+    void BeginPrepHold()
+    {
+        isPrepHold = true;
+        prepHeldItem = heldItem;
+        currentHoldDuration = Mathf.Max(holdDuration, prepHoldDuration);
+        if (keepPrepProgress && prepProgress.TryGetValue((holdTarget, prepHeldItem), out float saved))
+        {
+            holdTimer = saved;
+            if (holdRing != null) holdRing.fillAmount = Mathf.Clamp01(holdTimer / currentHoldDuration);
+        }
+    }
+
+    // keep an interrupted prep hold's progress for next time; forget entries whose objects are gone
+    void SavePrepProgress()
+    {
+        if (!isPrepHold || !keepPrepProgress || holdTarget == null || prepHeldItem == null) return;
+        if (holdTimer <= 0f || holdTimer >= currentHoldDuration) return;
+
+        prepProgress[(holdTarget, prepHeldItem)] = holdTimer;
+
+        var stale = new System.Collections.Generic.List<(GameObject target, GameObject held)>();
+        foreach (var key in prepProgress.Keys)
+        {
+            if (key.target == null || key.held == null) stale.Add(key);
+        }
+        foreach (var key in stale) prepProgress.Remove(key);
+    }
+
     void ResetHold()
     {
+        SavePrepProgress();
+        isPrepHold = false;
+        prepHeldItem = null;
+        currentHoldDuration = holdDuration;
         isHolding = false;
         holdTarget = null;
         holdTimer = 0f;

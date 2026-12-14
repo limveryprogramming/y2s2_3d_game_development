@@ -4,15 +4,16 @@ using UnityEngine;
 // summary
 // Everything that belongs ONLY to the Kitchen (the shared GameManager prefab stays in the scene too).
 //
-// The Kitchen's task: finish KeyKey's order AND survive until 6:00 AM.
+// The Kitchen's task: finish KeyKey's order. Finishing it ends the shift right away (the clock jumps to 6:00 AM).
 // - Food from the FreezerRoom (Freezer Foods, e.g. Raw Chicken Drumstick) placed in the Kitchen is HIDDEN
 //   until GetFood is done, so the player must fetch it from the FreezerRoom first.
-// - The door back to the Hallway stays LOCKED until BOTH are true:
-//   KeyKey's order is done (= the Cook step is finished) and the night clock reaches 6:00 AM
+// - The door back to the Hallway stays LOCKED until KeyKey's order is done (= the Cook step is finished).
+//   Then the clock jumps to 6:00 AM (NightClock.FinishNow), the night is complete and the door opens
 //   (the door must use Lock Mode = Manual + Start Locked, so the objective does not open it early).
+//   Without KeyKey tonight the door opens at 6:00 AM as before.
 // - If the order is still not done at 6 AM, KeyKey walks to the player and jumpscares (KeyKeyAnimatronic),
 //   the night does not end until then.
-// - Both done: the door unlocks and the mission is TurnOffPower:
+// - Order done: the door unlocks and the mission is TurnOffPower:
 //   the player goes back to the StoreRoom, turns the power off (Bearly attacks there), then clocks out in the Hallway.
 // - Coming back into the Kitchen after 6 AM: the door is open right away.
 //
@@ -40,7 +41,7 @@ public class KitchenManager : MonoBehaviour
 
     public bool IsShiftOver { get; private set; }
 
-    public event Action ShiftOver;   // 6 AM reached, the player can leave
+    public event Action ShiftOver;   // order done (or 6 AM without KeyKey), the player can leave
 
     private void Awake()
     {
@@ -76,6 +77,7 @@ public class KitchenManager : MonoBehaviour
     private void Start()
     {
         if (NightClock.IsOver) HandleNightCompleted();     // came back after 6 AM
+        else if (NightObjective.HasCompleted(ObjectiveStage.Cook)) FinishShiftEarly();
         else if (exitDoor != null) exitDoor.Lock();
     }
 
@@ -112,8 +114,23 @@ public class KitchenManager : MonoBehaviour
     {
         if (hiddenFoods.Count > 0 && NightObjective.HasCompleted(ObjectiveStage.GetFood) && FreezerNightGate.IsNeededTonight) ShowFreezerFoods();
 
-        // KeyKey's order finished (Cook done) after 6 AM was already reached: the door can open now
-        if (reached6AM) TryEndShift();
+        // KeyKey's order finished (Cook done): the shift ends now, no need to wait for 6 AM
+        if (NightObjective.HasCompleted(ObjectiveStage.Cook)) FinishShiftEarly();
+        else if (reached6AM) TryEndShift();
+    }
+
+    // The order is done before 6 AM: jump the clock to 6:00 AM so every room treats the night as over
+    // (NightManager completes the night next frame, the StoreRoom uses its after-6-AM overtime), then open the door.
+    private void FinishShiftEarly()
+    {
+        if (IsShiftOver) return;
+        if (!NightClock.IsOver)
+        {
+            if (showDebugLog) Debug.Log("[Kitchen] order done at " + NightClock.ClockText + ", the shift ends now", this);
+            NightClock.FinishNow();
+        }
+        reached6AM = true;
+        TryEndShift();
     }
 
     // ---------- end of the shift ----------
@@ -124,7 +141,8 @@ public class KitchenManager : MonoBehaviour
         TryEndShift();
     }
 
-    // The door opens only when 6 AM is reached AND KeyKey's order is done (or KeyKey is not working tonight)
+    // The door opens once the shift is over: KeyKey's order is done (clock jumped to 6 AM),
+    // or 6 AM was reached with KeyKey not working tonight
     private void TryEndShift()
     {
         if (IsShiftOver) return;
@@ -143,7 +161,7 @@ public class KitchenManager : MonoBehaviour
         if (NightObjective.IsBefore(NightObjective.Stage, ObjectiveStage.TurnOffPower))
             NightObjective.ForceStage(ObjectiveStage.TurnOffPower);
 
-        if (showDebugLog) Debug.Log("[Kitchen] 6:00 AM and the order is done, the door to " + exitScene + " is open");
+        if (showDebugLog) Debug.Log("[Kitchen] the order is done, the door to " + exitScene + " is open");
         ShiftOver?.Invoke();
     }
 

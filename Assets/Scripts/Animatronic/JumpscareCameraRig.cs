@@ -1,5 +1,7 @@
 using Unity.Cinemachine;
 using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
 
 // summary
 // The camera that takes over the player's view during a jumpscare.
@@ -15,6 +17,9 @@ using UnityEngine;
 //   so the keys would move nothing. Init adds an empty child with that name under the Animator and rebinds,
 //   then the clip moves it exactly like the camera in Maya. If the camera came in its own FBX
 //   (settings.AnimatedCameraClip), that clip is played on the node here, in step with the jumpscare.
+//   It is played through a manually evaluated PlayableGraph on an Animator added to the node, NOT with
+//   AnimationClip.SampleAnimation: SampleAnimation only moves Generic (non-legacy) clips in the Editor,
+//   in a build the node stayed at the model's pivot, so the jumpscare camera looked broken there.
 //   Cinemachine does the rest:
 //   Hard Lock To Target (position) + Rotate With Follow Target (Maya's rotation) or Hard Look At (the face),
 //   then Camera Offset moves it straight back by settings.AnimatedPullBack if the Maya shot is too close.
@@ -38,6 +43,10 @@ public class JumpscareCameraRig : MonoBehaviour
     private float playTime;
     private float cameraClipTime;     // time in the separate camera clip (scaled, like the Animator)
     private float noiseSeed;
+
+    // plays settings.AnimatedCameraClip on the animated camera (Editor and build alike)
+    private PlayableGraph cameraGraph;
+    private AnimationClipPlayable cameraClipPlayable;
 
     public bool IsPlaying { get; private set; }
 
@@ -82,9 +91,10 @@ public class JumpscareCameraRig : MonoBehaviour
     public void SampleCameraClip(float time)
     {
         AnimationClip clip = settings.AnimatedCameraClip;
-        if (clip == null || animatedCamera == null) return;
+        if (clip == null || animatedCamera == null || !cameraGraph.IsValid()) return;
         cameraClipTime = Mathf.Clamp(time, 0f, clip.length);
-        clip.SampleAnimation(animatedCamera.gameObject, cameraClipTime);
+        cameraClipPlayable.SetTime(cameraClipTime);
+        cameraGraph.Evaluate(0f);   // writes the pose to the camera node right now
     }
 
     // Update runs before the Animator and the CinemachineBrain, so camera and body stay in step
@@ -113,6 +123,8 @@ public class JumpscareCameraRig : MonoBehaviour
             animator.Rebind();   // so the Animator finds the new node
         }
 
+        if (settings.AnimatedCameraClip != null) CreateCameraGraph();
+
         vcam.Follow = animatedCamera;
         vcam.Lens.FieldOfView = settings.AnimatedFieldOfView;
         gameObject.AddComponent<CinemachineHardLockToTarget>();
@@ -129,6 +141,28 @@ public class JumpscareCameraRig : MonoBehaviour
         // after the camera is aimed, so "back" is along the direction it looks
         pullBack = gameObject.AddComponent<CinemachineCameraOffset>();
         pullBack.ApplyAfter = CinemachineCore.Stage.Aim;
+    }
+
+    // An Animator on the camera node, driven by hand (time mode Manual): SampleCameraClip sets the time and evaluates.
+    // The clip's curves are relative to the camera node (it is the only node in its FBX), so it is the Animator's root.
+    private void CreateCameraGraph()
+    {
+        Animator cameraAnimator = animatedCamera.GetComponent<Animator>();
+        if (cameraAnimator == null) cameraAnimator = animatedCamera.gameObject.AddComponent<Animator>();
+        cameraAnimator.applyRootMotion = false;
+        cameraAnimator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+
+        cameraGraph = PlayableGraph.Create(animatronic.name + " JumpscareCamera");
+        cameraGraph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+        cameraClipPlayable = AnimationClipPlayable.Create(cameraGraph, settings.AnimatedCameraClip);
+        cameraClipPlayable.SetApplyFootIK(false);
+        AnimationPlayableOutput output = AnimationPlayableOutput.Create(cameraGraph, "Camera", cameraAnimator);
+        output.SetSourcePlayable(cameraClipPlayable);
+    }
+
+    private void OnDestroy()
+    {
+        if (cameraGraph.IsValid()) cameraGraph.Destroy();
     }
 
     public void Play()

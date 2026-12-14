@@ -40,7 +40,15 @@ public class SheepySettings : ScriptableObject
     [Tooltip("The player counts as watching if the look point, or a point this far above / below it, is visible.")]
     [Min(0f)] [SerializeField] private float lookCheckSpread = 0.8f;
 
+    [Header("Appear / Vanish In The Dark (only when Hide While Resting is ticked on SheepyAnimatronic)")]
+    [Tooltip("Seconds the lights stay off the FIRST time Sheepy appears in this room (the whole room goes dark).")]
+    [Min(0f)] [SerializeField] private float firstLightsOffSeconds = 1.2f;
+    [Tooltip("Seconds the lights stay off every other time Sheepy appears or vanishes.")]
+    [Min(0f)] [SerializeField] private float lightsOffSeconds = 0.6f;
+
     public bool TeleportBetweenRestAndAttack { get { return teleportBetweenRestAndAttack; } }
+    public float FirstLightsOffSeconds { get { return firstLightsOffSeconds; } }
+    public float LightsOffSeconds { get { return lightsOffSeconds; } }
     public float ApproachSpeed { get { return approachSpeed; } }
     public float ArriveDistance { get { return arriveDistance; } }
     public float RepathInterval { get { return repathInterval; } }

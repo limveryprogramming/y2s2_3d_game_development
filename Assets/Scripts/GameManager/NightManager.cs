@@ -123,6 +123,7 @@ public class NightManager : MonoBehaviour
 
     private float nextLogTime;
     private bool overtimeRequested;
+    private bool failed;    // a jumpscare already failed the night in this room (the room reloads)
 
     private void OnValidate()
     {
@@ -136,6 +137,9 @@ public class NightManager : MonoBehaviour
         }
     }
 
+    // every animatronic whose jumpscare fails the night (scheduled or not)
+    private readonly System.Collections.Generic.List<AnimatronicBase> listened = new System.Collections.Generic.List<AnimatronicBase>();
+
     private void Start()
     {
         if (schedule != null)
@@ -145,21 +149,37 @@ public class NightManager : MonoBehaviour
                 if (entry == null || entry.dice == null) continue;
 
                 entry.body = entry.dice.GetComponent<AnimatronicBase>();
-                if (entry.body != null) entry.body.Jumpscared += HandleJumpscare;
+                Listen(entry.body);
             }
+        }
+
+        // An animatronic in this room that is NOT in the schedule (e.g. Sheepy in the Kitchen) can still
+        // jumpscare the player: that must fail the night too, or NightFailRestart never reloads the room.
+        AnimatronicBase[] all = FindObjectsByType<AnimatronicBase>(FindObjectsInactive.Include);
+        foreach (AnimatronicBase body in all)
+        {
+            if (body.gameObject.scene != gameObject.scene || listened.Contains(body)) continue;
+            Listen(body);
+            Log(body.name + " is not in the schedule, but its jumpscare still fails the night");
         }
 
         if (startOnPlay) StartNight();
     }
 
+    private void Listen(AnimatronicBase body)
+    {
+        if (body == null || listened.Contains(body)) return;
+        body.Jumpscared += HandleJumpscare;
+        listened.Add(body);
+    }
+
     private void OnDestroy()
     {
-        if (schedule == null) return;
-
-        foreach (AnimatronicSchedule entry in schedule)
+        foreach (AnimatronicBase body in listened)
         {
-            if (entry != null && entry.body != null) entry.body.Jumpscared -= HandleJumpscare;
+            if (body != null) body.Jumpscared -= HandleJumpscare;
         }
+        listened.Clear();
     }
 
     private void Update()
@@ -353,7 +373,10 @@ public class NightManager : MonoBehaviour
 
     private void HandleJumpscare()
     {
-        if (!IsRunning) return;
+        // IsRunning is false after 6 AM (night complete). A jumpscare then still has to restart the room,
+        // otherwise the player is stuck on the jumpscare camera with no controls.
+        if (failed) return;
+        failed = true;
 
         IsRunning = false;
         IsOvertime = false;

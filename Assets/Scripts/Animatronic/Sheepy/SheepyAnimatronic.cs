@@ -1,3 +1,5 @@
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -16,6 +18,13 @@ using UnityEngine.AI;
 //                                     and Sheepy goes back to its rest point.
 // Touches the player: jumpscare (handled in AnimatronicBase).
 //
+// Hide While Resting (Kitchen): Sheepy is invisible while it rests.
+//            - Dice passes: lights off -> Sheepy appears at the attack start point in the dark -> lights on -> chase.
+//            - Backed all the way to the attack start point (e.g. RetreativePoint): lights off -> vanishes -> lights on.
+//            The first appearance in the room switches off the whole room (RoomBlackout, with the sting);
+//            later ones only switch off the Local Lights (e.g. sheepyLights). No Local Lights = whole room every time.
+//            Sheepy is frozen and cannot jumpscare while the lights are off.
+//
 // The rest point and attack start point come from the optional AnimatronicPoints component.
 // Without it, Sheepy rests and attacks from its starting position.
 //
@@ -33,7 +42,7 @@ using UnityEngine.AI;
 [RequireComponent(typeof(AnimatronicDice))]
 public class SheepyAnimatronic : AnimatronicBase
 {
-    private enum Mode { Resting, Chasing, Retreating }
+    private enum Mode { Resting, Chasing, Retreating, InTheDark }
 
     [Header("Sheepy")]
     [Tooltip("Sheepy's numbers (Create > Game > Animatronic > Sheepy Settings).")]
@@ -44,6 +53,14 @@ public class SheepyAnimatronic : AnimatronicBase
     [SerializeField] private Camera playerCamera;
     [Tooltip("The point the player has to see (empty = own position + 1m).")]
     [SerializeField] private Transform lookPoint;
+
+    [Header("Appear / Vanish In The Dark (scene)")]
+    [Tooltip("Ticked = Sheepy is invisible while resting. It appears (lights off -> on) when it attacks,\n" +
+             "and vanishes (lights off -> on) when it has backed all the way to the attack start point.")]
+    [SerializeField] private bool hideWhileResting = false;
+    [Tooltip("Lights switched off for the appear / vanish after the first one (e.g. sheepyLights). " +
+             "Every Light under these objects is used. Empty = the whole room every time.")]
+    [SerializeField] private Transform[] localLights;
 
     private static readonly int PlaybackSpeedHash = Animator.StringToHash("PlaybackSpeed");
     private static readonly int IdleStateHash = Animator.StringToHash("Idle");
@@ -71,6 +88,21 @@ public class SheepyAnimatronic : AnimatronicBase
 
     private readonly RaycastHit[] sightHits = new RaycastHit[8];
 
+    private Renderer[] bodyRenderers;
+    private Collider[] bodyColliders;
+    private bool[] colliderStartEnabled;
+    private bool visible = true;
+    private bool appearedOnce;                  // the first appearance in this room switches off the whole room
+    private Coroutine darkRoutine;
+    private bool roomBlackoutByMe;              // we switched RoomBlackout on and must switch it back
+    private readonly List<Light> localLightsOff = new List<Light>();   // the local lights we switched off
+
+    // hidden mode always teleports between the rest point and the attack start point (nobody sees it walk)
+    private bool Teleports
+    {
+        get { return settings.TeleportBetweenRestAndAttack || hideWhileResting; }
+    }
+
     protected override void Awake()
     {
         base.Awake();
@@ -80,6 +112,30 @@ public class SheepyAnimatronic : AnimatronicBase
 
         // Sheepy turns itself (UpdateFacing) so it always faces the player while running.
         if (Agent != null) Agent.updateRotation = false;
+
+        bodyRenderers = GetComponentsInChildren<Renderer>(true);
+        bodyColliders = GetComponentsInChildren<Collider>(true);
+        colliderStartEnabled = new bool[bodyColliders.Length];
+        for (int i = 0; i < bodyColliders.Length; i++) colliderStartEnabled[i] = bodyColliders[i].enabled;
+    }
+
+    protected override void Start()
+    {
+        base.Start();
+        // not activated yet: it must not stand visible at the rest point either
+        if (hideWhileResting) SetVisible(false);
+    }
+
+    private void OnDisable()
+    {
+        // turned off in the middle of a blackout (level 0, scene change): never leave the lights off
+        StopDark();
+    }
+
+    // touching the player in the dark / while hidden does nothing
+    protected override bool CanJumpscare()
+    {
+        return visible && mode != Mode.InTheDark;
     }
 
     protected override void OnActivated()
@@ -89,10 +145,13 @@ public class SheepyAnimatronic : AnimatronicBase
         SetMode(Mode.Resting);
         currentAnimState = 0;
         PlayAnimState(IdleStateHash);
+        if (hideWhileResting) SetVisible(false);
     }
 
     protected override void OnReset()
     {
+        StopDark();
+        SetVisible(!hideWhileResting);
         mode = Mode.Resting;
         attackStarted = false;
         attackReady = false;
@@ -104,7 +163,11 @@ public class SheepyAnimatronic : AnimatronicBase
 
     protected override void Tick()
     {
-        bool watched = IsWatchedByPlayer();
+        // the appear / vanish runs in its own coroutine, Sheepy stands still meanwhile
+        if (mode == Mode.InTheDark) return;
+
+        // an invisible Sheepy cannot be watched
+        bool watched = visible && IsWatchedByPlayer();
 
         if (watched != wasWatched)
         {
@@ -189,6 +252,13 @@ public class SheepyAnimatronic : AnimatronicBase
         attackReady = false;
         dice.Log("starts moving");
 
+        if (hideWhileResting)
+        {
+            // lights off -> appear at the attack start point -> lights on -> chase
+            darkRoutine = StartCoroutine(AppearInTheDark());
+            return;
+        }
+
         if (settings.TeleportBetweenRestAndAttack)
         {
             // appear at the attack start point
@@ -201,6 +271,11 @@ public class SheepyAnimatronic : AnimatronicBase
             attackStarted = false;
         }
 
+        StartChase();
+    }
+
+    private void StartChase()
+    {
         SetMode(Mode.Chasing);
 
         GameAudioLibrary lib = GameSfx.Lib;
@@ -292,7 +367,7 @@ public class SheepyAnimatronic : AnimatronicBase
         if (IsNear(target))
         {
             // back at the attack start point and still watched: the attack ends
-            if (retreatingToRest || settings.TeleportBetweenRestAndAttack) EndAttack();
+            if (retreatingToRest || Teleports) EndAttack();
             else retreatingToRest = true;   // keep backing away to the rest point
             return;
         }
@@ -311,11 +386,154 @@ public class SheepyAnimatronic : AnimatronicBase
     // the attack is over: go back to the rest point and wait for the next dice roll
     private void EndAttack()
     {
+        if (hideWhileResting)
+        {
+            // lights off -> vanish -> lights on
+            darkRoutine = StartCoroutine(VanishInTheDark());
+            return;
+        }
+
+        FinishEndAttack();
+    }
+
+    private void FinishEndAttack()
+    {
         TeleportTo(RestPosition);
         attackStarted = false;
         dice.ResetGuarantee();   // refresh the guarantee countdown
         dice.Log("attack ended, back at the rest point");
         SetMode(Mode.Resting);
+    }
+
+    // ---------- appear / vanish in the dark ----------
+
+    private IEnumerator AppearInTheDark()
+    {
+        SetMode(Mode.InTheDark);
+        bool first = !appearedOnce;
+        appearedOnce = true;
+        dice.Log(first ? "lights OFF (whole room), appearing" : "lights OFF, appearing");
+
+        LightsOff(first);
+        TeleportTo(AttackStartPosition);
+        TurnTowards(Player.position, 0f);
+        SetVisible(true);
+        currentAnimState = 0;
+        PlayAnimState(MoveStateHash);
+        SetPlaybackSpeed(0f);           // stands in the run pose when the lights come back
+
+        yield return new WaitForSeconds(first ? settings.FirstLightsOffSeconds : settings.LightsOffSeconds);
+
+        LightsOn();
+        darkRoutine = null;
+        attackStarted = true;
+        StartChase();
+    }
+
+    private IEnumerator VanishInTheDark()
+    {
+        SetMode(Mode.InTheDark);
+        dice.Log("lights OFF, vanishing");
+
+        LightsOff(false);
+        yield return new WaitForSeconds(settings.LightsOffSeconds);
+
+        SetVisible(false);
+        LightsOn();
+        darkRoutine = null;
+        FinishEndAttack();
+    }
+
+    // wholeRoom = RoomBlackout (with the sting). Otherwise only the local lights (falls back to the whole room).
+    // If the room is already dark (e.g. Bearly's blackout) nothing is switched, Sheepy just uses the darkness.
+    private void LightsOff(bool wholeRoom)
+    {
+        if (RoomBlackout.IsOn) return;
+
+        if (!wholeRoom && HasLocalLights())
+        {
+            localLightsOff.Clear();
+            foreach (Transform root in localLights)
+            {
+                if (root == null) continue;
+                foreach (Light l in root.GetComponentsInChildren<Light>())
+                {
+                    if (!l.enabled) continue;
+                    l.enabled = false;
+                    localLightsOff.Add(l);
+                }
+            }
+            PlayLightSound(false);
+            return;
+        }
+
+        RoomBlackout.Set(true);
+        roomBlackoutByMe = true;
+    }
+
+    private void LightsOn()
+    {
+        if (roomBlackoutByMe)
+        {
+            roomBlackoutByMe = false;
+            RoomBlackout.Set(false);
+        }
+
+        if (localLightsOff.Count > 0)
+        {
+            foreach (Light l in localLightsOff)
+            {
+                if (l != null) l.enabled = true;
+            }
+            localLightsOff.Clear();
+            PlayLightSound(true);
+        }
+    }
+
+    private bool HasLocalLights()
+    {
+        if (localLights == null) return false;
+        foreach (Transform root in localLights)
+        {
+            if (root != null) return true;
+        }
+        return false;
+    }
+
+    // switch click at Sheepy's position (no sting, that is only for the whole room)
+    private void PlayLightSound(bool on)
+    {
+        GameAudioLibrary lib = GameSfx.Lib;
+        if (lib == null) return;
+        GameSfx.PlayAt(on ? lib.lightsOn : lib.lightsOff, transform.position, lib.lightsVolume, 2f, 25f);
+    }
+
+    // cancel a running appear / vanish and give the lights back
+    private void StopDark()
+    {
+        if (darkRoutine != null) StopCoroutine(darkRoutine);
+        darkRoutine = null;
+        LightsOn();
+    }
+
+    // show / hide the model; colliders follow so an invisible Sheepy cannot be bumped into
+    private void SetVisible(bool show)
+    {
+        visible = show;
+        if (bodyRenderers != null)
+        {
+            foreach (Renderer r in bodyRenderers)
+            {
+                if (r != null) r.enabled = show;
+            }
+        }
+        if (bodyColliders != null)
+        {
+            for (int i = 0; i < bodyColliders.Length; i++)
+            {
+                if (bodyColliders[i] != null) bodyColliders[i].enabled = show && colliderStartEnabled[i];
+            }
+        }
     }
 
     // ---------- helpers ----------
@@ -342,6 +560,10 @@ public class SheepyAnimatronic : AnimatronicBase
             case Mode.Retreating:
                 Mover.Go(settings.RetreatSpeed);
                 retreatStepStart = transform.position;
+                break;
+
+            case Mode.InTheDark:
+                Mover.Halt();
                 break;
         }
     }

@@ -11,6 +11,7 @@ using UnityEngine;
 //    Turning it on with NO oil -> DryFired (KeyKey's anger goes straight to max and it chases the player).
 // 4. Food only cooks while the fire is on AND there is oil.
 //    A recipe with "Is Burnt" ticked (e.g. Overcook Chicken) fires Burnt instead of Cooked.
+// 5. Taking food out before it is done keeps its frying progress: putting the same piece back continues the timer.
 public class FryerScript : MonoBehaviour
 {
     public RecipeData[] validRecipes;
@@ -42,6 +43,8 @@ public class FryerScript : MonoBehaviour
     private List<GameObject> foodInOil = new List<GameObject>();
     private readonly Dictionary<GameObject, HashSet<Collider>> oilCollidersByFood = new Dictionary<GameObject, HashSet<Collider>>();
     private readonly HashSet<GameObject> freshlyFriedItems = new HashSet<GameObject>();
+    // frying progress of food taken out before it was done (food -> seconds already fried for that recipe)
+    private readonly Dictionary<GameObject, (RecipeData recipe, float timer)> savedProgress = new Dictionary<GameObject, (RecipeData recipe, float timer)>();
     private Collider oilTrigger;
     private int foodLayerMask;
     private float lastRejectTime = -10f;
@@ -231,6 +234,7 @@ public class FryerScript : MonoBehaviour
 
             if (slot.foodObj == null || !HasAnyColliderEnabled(slot.foodObj))
             {
+                SaveProgress(slot);
                 cookingItems.RemoveAt(i);
                 continue;
             }
@@ -299,11 +303,19 @@ public class FryerScript : MonoBehaviour
             return;
         }
 
+        // put back after being taken out early: continue where it stopped
+        float startTimer = 0f;
+        if (savedProgress.TryGetValue(foodRoot, out var saved))
+        {
+            if (saved.recipe == matchedRecipe) startTimer = saved.timer;
+            savedProgress.Remove(foodRoot);
+        }
+
         cookingItems.Add(new CookingSlot
         {
             foodObj = foodRoot,
             recipe = matchedRecipe,
-            timer = 0f
+            timer = startTimer
         });
     }
 
@@ -330,6 +342,7 @@ public class FryerScript : MonoBehaviour
         {
             if (cookingItems[i].foodObj == foodRoot)
             {
+                SaveProgress(cookingItems[i]);
                 cookingItems.RemoveAt(i);
                 break;
             }
@@ -370,6 +383,20 @@ public class FryerScript : MonoBehaviour
 
         if (slot.recipe.isBurnt) Burnt?.Invoke(slot.recipe);
         else Cooked?.Invoke(slot.recipe);
+    }
+
+    // remember how long this piece already fried, so putting it back continues the timer
+    private void SaveProgress(CookingSlot slot)
+    {
+        if (slot == null || slot.foodObj == null || slot.recipe == null || slot.timer <= 0f) return;
+        savedProgress[slot.foodObj] = (slot.recipe, slot.timer);
+
+        var stale = new List<GameObject>();
+        foreach (GameObject key in savedProgress.Keys)
+        {
+            if (key == null) stale.Add(key);
+        }
+        foreach (GameObject key in stale) savedProgress.Remove(key);
     }
 
     private void NotifyIfFreshlyFried(GameObject foodObj)

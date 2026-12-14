@@ -72,6 +72,19 @@ public static class NightClock
         ElapsedSeconds = Mathf.Min(ElapsedSeconds + seconds, NightLengthSeconds);
     }
 
+    // Jump straight to 6:00 AM (the shift ends early, e.g. KeyKey's order is done).
+    // NightManager sees IsOver on its next Update and completes the night.
+    public static void FinishNow()
+    {
+        if (!IsStarted)
+        {
+            IsStarted = true;
+            ShiftStarted?.Invoke();
+        }
+        ElapsedSeconds = NightLengthSeconds;
+        Debug.Log("[Clock] shift finished early, 6:00 AM");
+    }
+
     // back to 11 PM, shift not started (new night)
     public static void Reset()
     {

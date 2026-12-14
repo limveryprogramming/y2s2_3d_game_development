@@ -433,7 +433,19 @@ MonoBehaviour:
       maxDistance: 12
     dropItem:
       clips:
-      - {fileID: 8300000, guid: 143263853e4a46bb900755d0f9e889e7, type: 3}
+      - {fileID: 8300000, guid: af10b59d473b46b6a265a6d8d27a2d84, type: 3}
+      - {fileID: 8300000, guid: c113f3faf786403cb42047c8274cef19, type: 3}
+      - {fileID: 8300000, guid: 25aedb32102b49329e3f3f9e25b519c3, type: 3}
+      - {fileID: 8300000, guid: 26ef5c85e36644538b8897518144e3fb, type: 3}
+      - {fileID: 8300000, guid: 9b2a28ce5b254a78a5012372c51f7468, type: 3}
+      - {fileID: 8300000, guid: a565a1ef34394fceb809ca36ee8f3700, type: 3}
+      - {fileID: 8300000, guid: 5b16f51ed16a4421b91c6b433ab43099, type: 3}
+      - {fileID: 8300000, guid: 4b0e9ab49c16494db06d1cb13ddc7f72, type: 3}
+      - {fileID: 8300000, guid: 8f11666120e04ac3b6132fcbda9f7d65, type: 3}
+      - {fileID: 8300000, guid: 5eb75231a9ca4dd588d86e6fd0d9fa89, type: 3}
+      - {fileID: 8300000, guid: fd96ea305bb7436a9504ca7d666799ff, type: 3}
+      - {fileID: 8300000, guid: b833106b232340a888b4c5a63a280de7, type: 3}
+      - {fileID: 8300000, guid: 07ec73c9a5a646f5a76770f00c9c1ff7, type: 3}
       volume: 0.8
       pitchRange: {x: 0.95, y: 1.05}
       spatialBlend: 0
@@ -465,7 +477,10 @@ MonoBehaviour:
       maxDistance: 12
     foodDroppedOnFloor:
       clips:
-      - {fileID: 8300000, guid: 143263853e4a46bb900755d0f9e889e7, type: 3}
+      - {fileID: 8300000, guid: 635ff0ec54004af8952548535dd55d7e, type: 3}
+      - {fileID: 8300000, guid: 2b07cfa3bdaa4fd7900f9c1dcdda637c, type: 3}
+      - {fileID: 8300000, guid: 43d46bbc75f34ec1b848a79d274c255a, type: 3}
+      - {fileID: 8300000, guid: 7fde6c9216a3444abd814c6e0ef3f0f7, type: 3}
       volume: 0.9
       pitchRange: {x: 0.95, y: 1.05}
       spatialBlend: 0
