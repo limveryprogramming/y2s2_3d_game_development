@@ -272,7 +272,7 @@ MonoBehaviour:
   fryer:
     pourOil:
       clips:
-      - {fileID: 8300000, guid: 2c5e91ae911349cd9ff9ac9a47732107, type: 3}
+      - {fileID: 8300000, guid: 33b4d11aa91c1be4ab01ac73f714b3dc, type: 3}
       volume: 1
       pitchRange: {x: 0.95, y: 1.05}
       spatialBlend: 1
@@ -304,8 +304,7 @@ MonoBehaviour:
       minDistance: 1.5
       maxDistance: 12
     fryFinished:
-      clips:
-      - {fileID: 8300000, guid: f16dbb8fc2274e21803f29cf68a3418e, type: 3}
+      clips: []
       volume: 0.85
       pitchRange: {x: 0.95, y: 1.05}
       spatialBlend: 1
@@ -373,8 +372,7 @@ MonoBehaviour:
       minDistance: 1.5
       maxDistance: 12
     batterComplete:
-      clips:
-      - {fileID: 8300000, guid: f16dbb8fc2274e21803f29cf68a3418e, type: 3}
+      clips: []
       volume: 0.95
       pitchRange: {x: 1.25, y: 1.3}
       spatialBlend: 1

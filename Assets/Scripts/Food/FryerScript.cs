@@ -135,6 +135,7 @@ public class FryerScript : MonoBehaviour
         if (HasOil) return false;
 
         HasOil = true;
+        IsOn = false;
         if (dryFireEffect != null) dryFireEffect.SetActive(false);
         RefreshVisuals();
         Debug.Log("[Fryer] oil poured in");
@@ -168,7 +169,7 @@ public class FryerScript : MonoBehaviour
     public Vector3 GetVatDropPosition(Vector3 aimWorldPoint)
     {
         Vector3 localAim = transform.InverseTransformPoint(aimWorldPoint);
-        float targetLocalX = Mathf.Clamp(localAim.x, -0.32f, 0.32f);
+        float targetLocalX = Mathf.Clamp(localAim.x, -0.18f, 0.18f);
         float targetLocalZ = localAim.z < 0f ? -0.26f : 0.26f;
         return transform.TransformPoint(new Vector3(targetLocalX, 0.62f, targetLocalZ));
     }

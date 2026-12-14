@@ -703,10 +703,11 @@ public class KeyKeyAnimatronic : AnimatronicBase
 
         string input = "the " + FoodName(recipe.inputFood);
 
+        if (IsKnifeRecipe(recipe)) return "Cut " + input + " with the Knife.";
+
         FryerScript fryer = FryerFor(recipe);
         if (fryer != null)
         {
-            if (IsKnifeRecipe(recipe)) return "Cut " + input + " with the Knife.";
             string fryerName = "the " + fryer.DisplayName;
             if (!fryer.HasOil) return "Pour the oil into " + fryerName + " FIRST, then turn it on and put " + input + " in.";
             if (!fryer.IsOn) return "Turn on " + fryerName + " and put " + input + " in. Do not burn it!";
@@ -739,11 +740,14 @@ public class KeyKeyAnimatronic : AnimatronicBase
 
     private FryerScript FryerFor(RecipeData recipe)
     {
+        FryerScript best = null;
         foreach (FryerScript f in fryers)
         {
-            if (f != null && f.CanCook(recipe)) return f;
+            if (f == null || !f.CanCook(recipe)) continue;
+            if (f.HasOil && f.IsOn) return f;
+            if (best == null || (f.HasOil && !best.HasOil)) best = f;
         }
-        return null;
+        return best;
     }
 
     private bool IsKnifeRecipe(RecipeData recipe)

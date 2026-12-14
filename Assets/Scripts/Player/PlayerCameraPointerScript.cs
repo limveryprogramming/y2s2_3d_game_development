@@ -316,6 +316,11 @@ public class PlayerCameraPointerScript : MonoBehaviour
                 // If we hit a child wall collider of a bowl/station, resolve up to the station root
                 FoodInteractablesScript parentStation = hit.collider.GetComponentInParent<FoodInteractablesScript>();
                 if (parentStation != null) targetObj = parentStation.gameObject;
+                else
+                {
+                    FryerScript parentFryer = FryerScript.FindFrom(hit.collider);
+                    if (parentFryer != null) targetObj = parentFryer.gameObject;
+                }
             }
             HighlightTarget(targetObj);
         }
@@ -443,7 +448,9 @@ public class PlayerCameraPointerScript : MonoBehaviour
                 if (isPrepHold) prepProgress.Remove((holdTarget, prepHeldItem));   // finished: nothing to continue
                 isPrepHold = false;
 
-                FryerScript fryer = FryerScript.FindFrom(holdTarget.GetComponent<Collider>());
+                FryerScript fryer = holdTarget.TryGetComponent(out FryerScript directFryer)
+                    ? directFryer
+                    : FryerScript.FindFrom(holdTarget.GetComponent<Collider>());
 
                 if (CollectingFood && holdTarget.CompareTag("Food"))
                 {
