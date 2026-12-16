@@ -82,6 +82,11 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
             if (door == null) Debug.LogWarning(name + ": no AnimatronicDoor found in this scene, Bearly cannot push / check a door.", this);
         }
 
+        // Listen from Awake (not OnEnable): he may be switched off right below and must still hear the
+        // stage move on, e.g. the player walks into the Kitchen before the food is fetched (stage GetFood),
+        // then the stage becomes Cook while still in the Kitchen.
+        NightObjective.StageChanged += HandleStageChanged;
+
         // hide AFTER init (AnimatronicLevelManager also keeps him off while HiddenAtCurrentStage is true)
         if (HiddenAtCurrentStage)
         {
@@ -134,7 +139,21 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
 
     private void OnDestroy()
     {
+        NightObjective.StageChanged -= HandleStageChanged;
         if (partner != null) partner.Activated -= HandlePartnerActivated;
+    }
+
+    // The night reached his step while this scene is already loaded: switch him back on
+    // (only if tonight's level for this room is above 0, the same rule AnimatronicLevelManager uses).
+    private void HandleStageChanged(ObjectiveStage stage)
+    {
+        if (this == null || gameObject.activeSelf || HiddenAtCurrentStage) return;
+
+        AnimatronicDice dice = GetComponent<AnimatronicDice>();
+        if (dice != null && dice.Level <= 0) return;
+
+        Debug.Log("[Bearly] stage reached " + stage + ", appearing now");
+        gameObject.SetActive(true);     // Start runs now: links to his partner / waits as usual
     }
 
     protected override void OnActivated()
