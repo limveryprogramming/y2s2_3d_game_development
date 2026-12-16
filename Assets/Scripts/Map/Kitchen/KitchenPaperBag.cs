@@ -11,8 +11,19 @@ using UnityEngine;
 [RequireComponent(typeof(PaperBag))]
 public class KitchenPaperBag : MonoBehaviour
 {
+    // True while HeldFoodCarrier spawns the bag the player brought in (it uses the same Paper Bag Prefab).
+    // That bag is the player's own bag, so it must never remove itself (e.g. after a retry in the FreezerRoom
+    // once GetFood is done, which used to delete the carried bag).
+    public static bool SpawningCarriedBag { get; set; }
+
     private void Awake()
     {
+        if (SpawningCarriedBag)
+        {
+            Destroy(this);   // only the Kitchen table bag needs this check
+            return;
+        }
+
         // HeldFoodCarrier clears CarriedBag in Start, so it is still set here
         bool carryingBag = SceneTravel.CarriedBag != null;
         bool notNeeded = NightObjective.HasCompleted(ObjectiveStage.GetFood) || !FreezerNightGate.IsNeededTonight;

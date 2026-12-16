@@ -63,7 +63,12 @@ public class HeldFoodCarrier : MonoBehaviour
             return;
         }
 
-        PaperBag bag = Instantiate(paperBagPrefab, transform.position, Quaternion.identity);
+        // the prefab also carries KitchenPaperBag (for the Kitchen table bag); tell it this one is the player's bag
+        PaperBag bag;
+        KitchenPaperBag.SpawningCarriedBag = true;
+        try { bag = Instantiate(paperBagPrefab, transform.position, Quaternion.identity); }
+        finally { KitchenPaperBag.SpawningCarriedBag = false; }
+
         bag.SetContents(contents);
         pointer.GiveFood(bag.gameObject);
     }
