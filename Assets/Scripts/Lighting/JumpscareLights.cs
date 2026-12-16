@@ -64,7 +64,7 @@ public class JumpscareLights : MonoBehaviour
         List<Light> result = new List<Light>();
         foreach (Light l in FindObjectsByType<Light>(FindObjectsInactive.Include))
         {
-            if (l.type != LightType.Directional) result.Add(l);
+            if (l.type != LightType.Directional && !JumpscareFaceLight.IsFaceLight(l)) result.Add(l);
         }
         return result.ToArray();
     }

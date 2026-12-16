@@ -82,6 +82,33 @@ public class JumpscareCameraSettings : ScriptableObject
     [Min(0f)]
     [SerializeField] private float shakeFrequency = 22f;
 
+    [Header("Face Light")]
+    [Tooltip("Ticked = a spot light in front of the animatronic keeps its whole body visible while the room lights strobe / go dark.")]
+    [SerializeField] private bool faceLight = true;
+
+    [SerializeField] private Color faceLightColor = new Color(0.85f, 0.9f, 1f);
+
+    [Min(0f)]
+    [SerializeField] private float faceLightIntensity = 8f;
+
+    [Tooltip("Metres the light reaches.")]
+    [Min(0.1f)]
+    [SerializeField] private float faceLightRange = 10f;
+
+    [Range(1f, 179f)]
+    [SerializeField] private float faceLightSpotAngle = 100f;
+
+    [Tooltip("Where the light sits compared to the middle of the animatronic's body (metres, the animatronic's directions: " +
+             "x right, y up, z forward = towards the player). It always aims at the middle of the body.")]
+    [SerializeField] private Vector3 faceLightOffset = new Vector3(0f, 1.5f, 2.5f);
+
+    public bool FaceLight { get { return faceLight; } }
+    public Color FaceLightColor { get { return faceLightColor; } }
+    public float FaceLightIntensity { get { return faceLightIntensity; } }
+    public float FaceLightRange { get { return faceLightRange; } }
+    public float FaceLightSpotAngle { get { return faceLightSpotAngle; } }
+    public Vector3 FaceLightOffset { get { return faceLightOffset; } }
+
     public string AnimatedCameraName { get { return animatedCameraName; } }
     public bool UsesAnimatedCamera { get { return !string.IsNullOrEmpty(animatedCameraName); } }
     public AnimationClip AnimatedCameraClip { get { return animatedCameraClip; } }

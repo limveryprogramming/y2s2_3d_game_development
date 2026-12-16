@@ -5,6 +5,7 @@ using UnityEngine;
 // When the player fails (an animatronic jumpscares them, NightManager.NightFailed),
 // wait a moment for the jumpscare, then retry the CURRENT mission step:
 // - NightObjective stays on the same stage (nothing done so far is lost, e.g. power stays on).
+//   Exception: dying in the FreezerRoom puts Get Food back, because the bag and the rack are reset too.
 // - The room is loaded again, the player stands at the door they came in through,
 //   holding the same food they came in with (SceneTravel.RetryCurrentScene).
 // - Nothing is saved; saving only happens after the exit.
@@ -22,8 +23,13 @@ public class NightFailRestart : MonoBehaviour
 
     private bool restarting;
 
+    // the mission step when this room was loaded (the FreezerRoom retry goes back to it, see RestartRoutine)
+    private ObjectiveStage stageAtRoomStart;
+
     private void Awake()
     {
+        stageAtRoomStart = NightObjective.Stage;
+
         if (nightManager == null) nightManager = GetComponent<NightManager>();
         if (nightManager == null) Debug.LogError(name + ": no NightManager found, failing will not restart the step.", this);
         if (failScreen != null) failScreen.SetActive(false);
@@ -60,6 +66,16 @@ public class NightFailRestart : MonoBehaviour
         {
             Debug.Log("[Night] the order missed 6 AM, the shift restarts at 12 AM");
             NightClock.Reset();
+        }
+
+        // FreezerRoom: the bag comes back as it was at the door (usually empty) and the rack is full again,
+        // so Get Food must be done again too. Otherwise the bag cannot collect chicken any more
+        // (left-click would swap the bag for the chicken instead of putting it in).
+        if (FreezerNightGate.InFreezerScene && stageAtRoomStart == ObjectiveStage.GetFood &&
+            NightObjective.Stage != ObjectiveStage.GetFood)
+        {
+            Debug.Log("[Night] died in the FreezerRoom, Get Food starts again");
+            NightObjective.ForceStage(ObjectiveStage.GetFood);
         }
 
         SceneTravel.RetryCurrentScene();

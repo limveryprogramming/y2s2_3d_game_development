@@ -226,6 +226,7 @@ public class PowerLights : MonoBehaviour
         foreach (Light l in all)
         {
             if (l.type == LightType.Directional && !includeDirectional) continue;
+            if (JumpscareFaceLight.IsFaceLight(l)) continue;     // the jumpscare's own light, never strobed
             result.Add(l);
         }
         return result.ToArray();

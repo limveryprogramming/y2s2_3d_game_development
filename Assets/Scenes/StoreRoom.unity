@@ -8457,8 +8457,8 @@ MonoBehaviour:
     duration: 2.5
     range: {x: 0, y: 2}
     stepSeconds: {x: 0.03, y: 0.1}
-    blackChance: 0.35
-    endMultiplier: 0.05
+    blackChance: 0.2
+    endMultiplier: 0.15
     endSpread: 0.5
 --- !u!64 &11662535488947121
 MeshCollider:

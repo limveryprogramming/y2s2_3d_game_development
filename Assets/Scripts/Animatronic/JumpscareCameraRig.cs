@@ -25,6 +25,7 @@ using UnityEngine.Playables;
 //   then Camera Offset moves it straight back by settings.AnimatedPullBack if the Maya shot is too close.
 // Without one: every frame it stands in front of the face bone, looks straight at it, zooms and shakes.
 // Stop(): back to the player's camera and body (used when the animatronic is reset).
+// Face light (settings.FaceLight): a spot light from the camera that keeps the face visible while the room is dark.
 public class JumpscareCameraRig : MonoBehaviour
 {
     private const int TakeOverPriority = 1000;   // higher than any gameplay camera
@@ -39,6 +40,7 @@ public class JumpscareCameraRig : MonoBehaviour
     private CinemachineBrain brain;
     private CinemachineBlendDefinition savedBlend;
     private Renderer[] hiddenPlayerParts;     // the player's renderers we switched off
+    private JumpscareFaceLight faceLight;     // keeps the face visible in the dark (null = settings.FaceLight off)
 
     private float playTime;
     private float cameraClipTime;     // time in the separate camera clip (scaled, like the Animator)
@@ -78,12 +80,23 @@ public class JumpscareCameraRig : MonoBehaviour
         if (faceBone == null && !string.IsNullOrEmpty(settings.FaceBoneName))
             Debug.LogWarning(owner.name + ": no bone called \"" + settings.FaceBoneName + "\", the jumpscare camera looks at the pivot instead.", owner);
 
-        vcam = gameObject.AddComponent<CinemachineCamera>();
+        vcam = GetOrAdd<CinemachineCamera>();
         vcam.Priority = TakeOverPriority;
         vcam.enabled = false;    // a disabled camera is ignored by the brain until Play()
         noiseSeed = Random.value * 100f;
 
         if (settings.UsesAnimatedCamera) SetUpAnimatedCamera(animator);
+        // a light placed by hand anywhere under the animatronic wins; otherwise one is made and placed automatically
+        faceLight = owner.GetComponentInChildren<JumpscareFaceLight>(true);
+        if (faceLight != null) faceLight.InitPlacedByHand();
+        else if (settings.FaceLight) faceLight = JumpscareFaceLight.Create(transform, settings, owner, faceBone);
+    }
+
+    // the JumpscareCamera can be placed in the Hierarchy by hand, maybe with its Cinemachine parts already on it
+    private T GetOrAdd<T>() where T : Component
+    {
+        T c = GetComponent<T>();
+        return c != null ? c : gameObject.AddComponent<T>();
     }
 
     // Pose the animated camera at this time of its own clip (only when the camera came in its own FBX).
@@ -127,19 +140,19 @@ public class JumpscareCameraRig : MonoBehaviour
 
         vcam.Follow = animatedCamera;
         vcam.Lens.FieldOfView = settings.AnimatedFieldOfView;
-        gameObject.AddComponent<CinemachineHardLockToTarget>();
+        GetOrAdd<CinemachineHardLockToTarget>();
         if (settings.LookAtFace)
         {
             vcam.LookAt = faceBone != null ? faceBone : animatronic;
-            gameObject.AddComponent<CinemachineHardLookAt>();
+            GetOrAdd<CinemachineHardLookAt>();
         }
         else
         {
-            gameObject.AddComponent<CinemachineRotateWithFollowTarget>();
+            GetOrAdd<CinemachineRotateWithFollowTarget>();
         }
 
         // after the camera is aimed, so "back" is along the direction it looks
-        pullBack = gameObject.AddComponent<CinemachineCameraOffset>();
+        pullBack = GetOrAdd<CinemachineCameraOffset>();
         pullBack.ApplyAfter = CinemachineCore.Stage.Aim;
     }
 
@@ -186,6 +199,7 @@ public class JumpscareCameraRig : MonoBehaviour
         if (pullBack != null) pullBack.Offset = new Vector3(0f, 0f, -settings.AnimatedPullBack);
         if (animatedCamera == null) UpdateShot();   // in place before the brain sees it, so it does not blend from an old spot
         vcam.enabled = true;
+        if (faceLight != null) faceLight.TurnOn();
 
         string shot = animatedCamera != null
             ? "the animated camera \"" + animatedCamera.name + "\"" + (settings.LookAtFace ? " aimed at the face" : "")
@@ -200,6 +214,7 @@ public class JumpscareCameraRig : MonoBehaviour
         IsPlaying = false;
 
         if (vcam != null) vcam.enabled = false;
+        if (faceLight != null) faceLight.TurnOff();
         if (brain != null) brain.DefaultBlend = savedBlend;
         brain = null;
         ShowPlayerBody();

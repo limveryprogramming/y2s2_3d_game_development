@@ -41,7 +41,7 @@ public static class RoomBlackout
             switchedOff.Clear();
             foreach (Light l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
             {
-                if (l.type == LightType.Directional || !l.enabled) continue;
+                if (l.type == LightType.Directional || !l.enabled || JumpscareFaceLight.IsFaceLight(l)) continue;
                 l.enabled = false;
                 switchedOff.Add(l);
             }

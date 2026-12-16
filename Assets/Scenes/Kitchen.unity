@@ -3424,6 +3424,40 @@ Camera:
   m_CorrespondingSourceObject: {fileID: 5940247925265365313, guid: dfc658c3ab12ddc46863a552321dd444, type: 3}
   m_PrefabInstance: {fileID: 505141548941216948}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1902623459 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 2997964979606650473, guid: ff1ee100d00713942b07340b1140c5b3, type: 3}
+  m_PrefabInstance: {fileID: 2074935650}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1902623461
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1902623459}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &2009039730
 GameObject:
   m_ObjectHideFlags: 0
@@ -3657,7 +3691,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 2997964979606650473, guid: ff1ee100d00713942b07340b1140c5b3, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1902623461}
   m_SourcePrefab: {fileID: 100100000, guid: ff1ee100d00713942b07340b1140c5b3, type: 3}
 --- !u!114 &2074935651 stripped
 MonoBehaviour:
@@ -4056,8 +4093,8 @@ MonoBehaviour:
     duration: 2.5
     range: {x: 0, y: 2}
     stepSeconds: {x: 0.03, y: 0.1}
-    blackChance: 0.35
-    endMultiplier: 0.05
+    blackChance: 0.2
+    endMultiplier: 0.15
     endSpread: 0.5
 --- !u!114 &7300000001
 MonoBehaviour:

@@ -98,16 +98,57 @@ public abstract class AnimatronicBase : MonoBehaviour
         CreateJumpscareCamera();
     }
 
-    // the camera that locks onto this animatronic's face when it jumpscares (only if the profile asks for it)
+    // the camera that locks onto this animatronic's face when it jumpscares (only if the profile asks for it).
+    // Uses the JumpscareCamera already in the Hierarchy (see Tools > Animatronic > Add Jumpscare Camera + Light), else makes one now.
     private void CreateJumpscareCamera()
     {
         if (profile == null || profile.JumpscareCamera == null) return;
 
-        GameObject cam = new GameObject("JumpscareCamera");
-        cam.transform.SetParent(transform, false);
-        jumpscareCamera = cam.AddComponent<JumpscareCameraRig>();
+        jumpscareCamera = GetComponentInChildren<JumpscareCameraRig>(true);
+        if (jumpscareCamera == null)
+        {
+            GameObject cam = new GameObject("JumpscareCamera");
+            cam.transform.SetParent(transform, false);
+            jumpscareCamera = cam.AddComponent<JumpscareCameraRig>();
+        }
         jumpscareCamera.Init(profile.JumpscareCamera, transform, animator);
     }
+
+#if UNITY_EDITOR
+    // Edit mode: Tools > Animatronic > Add Jumpscare Camera + Light (or right-click this component's header).
+    // Adds a "JumpscareCamera" child and a "JumpscareLight" child (placed where the automatic light would be),
+    // so the light can be moved / tuned by hand in the Scene view. Returns false if both were already there.
+    public bool EditorAddJumpscareCameraAndLight()
+    {
+        bool added = false;
+
+        if (GetComponentInChildren<JumpscareCameraRig>(true) == null)
+        {
+            GameObject cam = new GameObject("JumpscareCamera");
+            UnityEditor.Undo.RegisterCreatedObjectUndo(cam, "Add Jumpscare Camera");
+            cam.transform.SetParent(transform, false);
+            cam.AddComponent<JumpscareCameraRig>();
+            added = true;
+        }
+
+        if (GetComponentInChildren<JumpscareFaceLight>(true) == null)
+        {
+            JumpscareCameraSettings settings = profile != null ? profile.JumpscareCamera : null;
+            JumpscareFaceLight light = JumpscareFaceLight.CreateInEditor(transform, settings);
+            UnityEditor.Undo.RegisterCreatedObjectUndo(light.gameObject, "Add Jumpscare Light");
+            added = true;
+        }
+
+        return added;
+    }
+
+    [ContextMenu("Add Jumpscare Camera + Light")]
+    private void AddJumpscareCameraAndLightMenu()
+    {
+        if (Application.isPlaying) { Debug.LogWarning("Do this in Edit mode (or in the prefab).", this); return; }
+        if (!EditorAddJumpscareCameraAndLight()) Debug.Log(name + ": already has a Jumpscare Camera and Light.", this);
+    }
+#endif
 
     // Log an error and switch this animatronic off when its settings asset is missing (no nulls at runtime)
     protected bool RequireSettings(UnityEngine.Object settings, string slotName)

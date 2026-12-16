@@ -17,9 +17,9 @@ public class JumpscareFlicker
     [SerializeField] private Vector2 stepSeconds = new Vector2(0.03f, 0.1f);
     [Tooltip("Chance (0-1) that a step is fully black.")]
     [Range(0f, 1f)]
-    [SerializeField] private float blackChance = 0.35f;
+    [SerializeField] private float blackChance = 0.2f;
     [Tooltip("Brightness after the flicker ends (0 = black, 1 = normal).")]
-    [SerializeField] private float endMultiplier = 0.05f;
+    [SerializeField] private float endMultiplier = 0.15f;
     [Tooltip("Each light stops up to this many seconds earlier / later than Duration, so the lamps do not all go dark together.")]
     [SerializeField] private float endSpread = 0.5f;
 
