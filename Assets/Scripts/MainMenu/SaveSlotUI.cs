@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -14,6 +15,8 @@ public class SaveSlotUI : MonoBehaviour
     [SerializeField] private TMP_Text detailText;
 
     [SerializeField] private string emptyText = "- Empty -";
+    // Always formatted in English (InvariantCulture): on a Chinese Windows "MMM" would give "12月",
+    // and the menu font has no Chinese characters (they show as squares).
     [SerializeField] private string dateFormat = "dd MMM yyyy  HH:mm";
 
     public int Slot { get; private set; }
@@ -37,7 +40,7 @@ public class SaveSlotUI : MonoBehaviour
         {
             detailText.text = data == null
                 ? emptyText
-                : "Night " + data.night + "\n" + data.SavedAt.ToString(dateFormat);
+                : "Night " + data.night + "\n" + data.SavedAt.ToString(dateFormat, CultureInfo.InvariantCulture);
         }
 
         if (selectButton != null) selectButton.interactable = canSelect;
