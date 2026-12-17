@@ -95,6 +95,7 @@ public class SheepyHourAnnouncer : MonoBehaviour
     {
         if (voice == null || clip == null) return;
         voice.Stop();
+        voice.outputAudioMixerGroup = AudioManager.EffectiveSfxGroup;
         voice.PlayOneShot(clip, volume * AudioManager.EffectiveSfxVolume);   // Sound Effects slider
     }
 }

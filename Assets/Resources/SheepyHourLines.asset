@@ -16,15 +16,15 @@ MonoBehaviour:
   speakerColor: {r: 0.75, g: 0.9, b: 1, a: 1}
   volume: 1
   hours:
-  - clip: {fileID: 8300000, guid: f16dbb8fc2274e21803f29cf68a3418e, type: 3}
+  - clip: {fileID: 0}
     subtitle: "It's 1 AM... 5 more hours to go~"
-  - clip: {fileID: 8300000, guid: f16dbb8fc2274e21803f29cf68a3418e, type: 3}
+  - clip: {fileID: 0}
     subtitle: "It's 2 AM... 4 more hours to go~"
-  - clip: {fileID: 8300000, guid: f16dbb8fc2274e21803f29cf68a3418e, type: 3}
+  - clip: {fileID: 0}
     subtitle: "It's 3 AM... 3 more hours to go~"
-  - clip: {fileID: 8300000, guid: f16dbb8fc2274e21803f29cf68a3418e, type: 3}
+  - clip: {fileID: 0}
     subtitle: "It's 4 AM... 2 more hours to go~"
-  - clip: {fileID: 8300000, guid: f16dbb8fc2274e21803f29cf68a3418e, type: 3}
+  - clip: {fileID: 0}
     subtitle: "It's 5 AM... only one more hour to go~"
-  - clip: {fileID: 8300000, guid: f16dbb8fc2274e21803f29cf68a3418e, type: 3}
+  - clip: {fileID: 0}
     subtitle: "It's 6 AM! Baaa~ the shift is over!"

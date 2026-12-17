@@ -80,6 +80,8 @@ public class RainController : MonoBehaviour
             rainLoop = GameSfx.MakeLoop(gameObject, GameSfx.Lib.rain, 0f, false);
             ApplyRate();   // sets the volume from the intensity
         }
+        // the rain is background (Background Music slider), not a sound effect
+        if (rainLoop != null && AudioManager.Instance != null) rainLoop.outputAudioMixerGroup = AudioManager.Instance.BgmMixerGroup;
         if (rainLoop != null && !rainLoop.isPlaying) rainLoop.Play();
     }
 

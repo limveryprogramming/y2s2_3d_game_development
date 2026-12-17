@@ -28,6 +28,8 @@ public class Subtitles : MonoBehaviour
     private Line current;
     private float timer;
     private string written;          // the text this script last put on HintText
+    private float hintOutlineWidth;  // HintText's own outline, put back when a line ends
+    private Color32 hintOutlineColor;
 
     // ---------- public API ----------
 
@@ -85,6 +87,17 @@ public class Subtitles : MonoBehaviour
         return Mathf.Clamp(1.5f + 0.055f * (text != null ? text.Length : 0), 2.5f, 9f);
     }
 
+    // black outline on dialogue text, so it reads on any background
+    public const float OutlineWidth = 0.2f;
+    public static readonly Color OutlineColor = Color.black;
+
+    public static void SetOutline(TMP_Text text, bool on)
+    {
+        if (text == null) return;
+        text.outlineWidth = on ? OutlineWidth : 0f;
+        if (on) text.outlineColor = OutlineColor;
+    }
+
     // ---------- Unity ----------
 
     private static Subtitles Get()
@@ -101,6 +114,7 @@ public class Subtitles : MonoBehaviour
             if (t.name == "HintText") { hint = t; break; }
         }
         if (hint == null) Debug.LogWarning("[Subtitles] no 'HintText' in this scene, subtitles are not shown.", this);
+        else { hintOutlineWidth = hint.outlineWidth; hintOutlineColor = hint.outlineColor; }
     }
 
     private void OnDestroy()
@@ -133,6 +147,7 @@ public class Subtitles : MonoBehaviour
         if (current != null)
         {
             if (hint.text != current.text) hint.text = current.text;
+            if (written == null) SetOutline(hint, true);   // dialogue: black outline
             written = current.text;
             if (!hint.gameObject.activeSelf) hint.gameObject.SetActive(true);
         }
@@ -141,6 +156,8 @@ public class Subtitles : MonoBehaviour
             // our line is over: hide HintText again (doors show it themselves when needed)
             hint.text = "";
             written = null;
+            hint.outlineWidth = hintOutlineWidth;   // door prompts keep their own look
+            hint.outlineColor = hintOutlineColor;
             hint.gameObject.SetActive(false);
         }
     }

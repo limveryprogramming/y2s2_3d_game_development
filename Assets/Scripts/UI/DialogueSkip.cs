@@ -124,6 +124,7 @@ public class DialogueSkip : MonoBehaviour
         t.fontStyle = FontStyles.Italic;
         t.raycastTarget = false;
         t.text = Message;
+        Subtitles.SetOutline(t, true);
 
         RectTransform rt = t.rectTransform;
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);

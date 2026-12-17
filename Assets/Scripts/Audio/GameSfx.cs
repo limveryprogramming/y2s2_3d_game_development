@@ -217,9 +217,9 @@ public class GameSfx : MonoBehaviour
             float max = Mathf.Max(min, lib.roomOccasionalGap.y);
             yield return new WaitForSeconds(Random.Range(min, max));
 
-            AudioManager audio = AudioManager.Instance;
-            occasional.outputAudioMixerGroup = audio != null ? audio.BgmMixerGroup : null;
-            occasional.PlayOneShot(lib.roomOccasional, lib.roomOccasionalVolume * AudioManager.EffectiveBgmVolume);
+            // a sound effect, not music: only the menu music and the rain use the Background Music slider
+            occasional.outputAudioMixerGroup = MixerGroup;
+            occasional.PlayOneShot(lib.roomOccasional, lib.roomOccasionalVolume * AudioManager.EffectiveSfxVolume);
         }
     }
 

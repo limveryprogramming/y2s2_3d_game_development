@@ -113,7 +113,7 @@ public class GameAudioLibrary : ScriptableObject
              "Empty = no music loop in those rooms (the menu music stops there).")]
     public AudioClip roomMusic;
     public string[] roomMusicScenes = { "Hallway", "Kitchen", "StoreRoom", "FreezerRoom" };
-    [Tooltip("Background sound played once every now and then in the Room Music Scenes (uses the Music slider).")]
+    [Tooltip("Background sound played once every now and then in the Room Music Scenes (uses the Sound Effects slider).")]
     public AudioClip roomOccasional;
     [Tooltip("Random wait between two plays of Room Occasional (seconds, min / max).")]
     public Vector2 roomOccasionalGap = new Vector2(40f, 80f);

@@ -12,8 +12,8 @@ using UnityEngine.UI;
 // (made by Tools > Main Menu > Apply CRT Menu Style).
 //
 // What each slider controls:
-// - Background Music: the menu music (AudioManager BGM source) and background loops such as the rain.
-// - Sound Effects: clicks, kitchen sounds, KeyKey's voice, Sheepy's hour bell and the jumpscares.
+// - Background Music: only the main menu music (AudioManager BGM source) and the rain.
+// - Sound Effects: everything else (clicks, kitchen sounds, voices, the clock-out bell, jumpscares, room sounds).
 public class SettingsMenu : MonoBehaviour
 {
     private const string BgmSliderName = "BackGroundMusicSlider";

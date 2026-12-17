@@ -172,14 +172,27 @@ public class HallwayShiftScreen : MonoBehaviour
         IsShowing = true;
         SetText(shiftCompleteFormat);
         SetPlayerFrozen(true);
-        if (GameSfx.Lib != null) GameSfx.Play2D(GameSfx.Lib.clockOutBell);
+
+        // the next night's call (Night 2-5 lines) is shown along the bottom of the card
+        List<GameAudioLibrary.NightLine> calls = NightDialogue.LinesFor(GameAudioLibrary.NightTrigger.ShiftStart, GameProgress.CurrentNight + 1);
+        TMP_Text subtitle = calls.Count > 0 ? CreateSubtitleText() : null;
+
+        // "Press any key to skip" covers the bell AND the call: a skip stops the bell right away (see Update)
+        DialogueSkip.Begin(subtitle != null ? subtitle : nightText);
+        PlayBell();
 
         yield return Fade(0f, 1f);
-        yield return new WaitForSecondsRealtime(holdSeconds);
 
-        // the next night's call (Night 2-5 lines), on this black card BEFORE the save:
+        // the call only starts once the bell has finished ringing (and the card was up for Hold Seconds)
+        for (float t = 0f; !DialogueSkip.WasSkipped && (IsBellRinging || t < holdSeconds); t += Time.unscaledDeltaTime)
+            yield return null;
+        StopBell();
+
+        // the next night's call, on this black card BEFORE the save:
         // every ShiftStart line of night + 1 plays in list order, one after the other.
-        yield return NextNightCallRoutine(GameProgress.CurrentNight + 1);
+        if (!DialogueSkip.WasSkipped) yield return NextNightCallRoutine(calls, subtitle);
+        DialogueSkip.End();
+        if (subtitle != null) Destroy(subtitle.gameObject);
 
         // check before completing: CompleteNight() moves CurrentNight on to the next night
         bool isFinalNight = GameProgress.CurrentNight >= finalNight;
@@ -204,14 +217,11 @@ public class HallwayShiftScreen : MonoBehaviour
 
     // ---------- next night's call ----------
 
-    private IEnumerator NextNightCallRoutine(int night)
+    // skipping (DialogueSkip, begun by ClockOutRoutine) ends every remaining call of this card
+    private IEnumerator NextNightCallRoutine(List<GameAudioLibrary.NightLine> calls, TMP_Text subtitle)
     {
-        List<GameAudioLibrary.NightLine> calls = NightDialogue.LinesFor(GameAudioLibrary.NightTrigger.ShiftStart, night);
         if (calls.Count == 0) yield break;
 
-        TMP_Text subtitle = CreateSubtitleText();
-        // "Press any key to skip" under the call: skipping ends every remaining call of this card
-        DialogueSkip.Begin(subtitle);
         for (int i = 0; i < calls.Count && !DialogueSkip.WasSkipped; i++)
         {
             if (i > 0) yield return WaitShowingSubtitle(subtitle, callEndPause);
@@ -219,10 +229,48 @@ public class HallwayShiftScreen : MonoBehaviour
             NightDialogue.Say(calls[i]);
             yield return WaitShowingSubtitle(subtitle, NightDialogue.Seconds(calls[i]));
         }
-        DialogueSkip.End();
         if (subtitle != null) subtitle.text = "";
         yield return WaitShowingSubtitle(subtitle, callEndPause);
-        if (subtitle != null) Destroy(subtitle.gameObject);
+    }
+
+    // ---------- clock-out bell ----------
+
+    // The bell only rings here (SHIFT COMPLETE). It has its own source on this card, so a skip can stop it
+    // and it never carries on into the main menu (the card goes with the Hallway scene).
+    private AudioSource bell;
+
+    private bool IsBellRinging
+    {
+        get { return bell != null && bell.isPlaying; }
+    }
+
+    private void PlayBell()
+    {
+        AudioClip clip = GameSfx.Lib != null ? GameSfx.Lib.clockOutBell : null;
+        if (clip == null) return;
+        if (bell == null)
+        {
+            bell = gameObject.AddComponent<AudioSource>();
+            bell.playOnAwake = false;
+            bell.loop = false;
+            bell.spatialBlend = 0f;
+            bell.ignoreListenerPause = true;
+        }
+        bell.outputAudioMixerGroup = AudioManager.EffectiveSfxGroup;
+        bell.clip = clip;
+        bell.volume = AudioManager.EffectiveSfxVolume;   // Sound Effects slider
+        bell.Play();
+    }
+
+    private void StopBell()
+    {
+        if (bell != null) bell.Stop();
+    }
+
+    private void Update()
+    {
+        // skipped while the card fades in: cut the bell straight away
+        if (IsBellRinging && DialogueSkip.WasSkipped) StopBell();
     }
 
     // waits (real time) while copying the current subtitle line onto the card (stops early on a skip)
@@ -246,6 +294,7 @@ public class HallwayShiftScreen : MonoBehaviour
         t.enableAutoSizing = false;
         t.alignment = TextAlignmentOptions.Bottom;
         t.richText = true;
+        Subtitles.SetOutline(t, true);   // dialogue: black outline
         RectTransform rt = t.rectTransform;
         rt.anchorMin = new Vector2(0.1f, 0f);
         rt.anchorMax = new Vector2(0.9f, 0f);
