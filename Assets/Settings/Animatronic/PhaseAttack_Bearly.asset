@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9d054cfdeef75ed4db6a072632e3b5d0, type: 3}
   m_Name: PhaseAttack_Bearly
   m_EditorClassIdentifier: Assembly-CSharp::PhaseAttackSettings
-  cooldownDuration: 3
+  cooldownDuration: 6
   moveCooldownSeconds: 5
   teleportToAttack: 1
-  attackDuration: 10
+  attackDuration: 14
   rollToBreakIn: 0
   returnToSpawnWhenDefended: 1
   moveSpeed: 3

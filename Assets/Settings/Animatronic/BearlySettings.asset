@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c348edce12b1d26418d7b21a19c39262, type: 3}
   m_Name: BearlySettings
   m_EditorClassIdentifier: Assembly-CSharp::BearlySettings
-  holdToDefendSeconds: 2
+  holdToDefendSeconds: 1.2
   lightsOffSeconds: 1.5
-  revealToJumpscareSeconds: 1
+  revealToJumpscareSeconds: 1.5
   facePlayer: 1
   keepFacingPlayer: 1
   faceYawOffset: 0

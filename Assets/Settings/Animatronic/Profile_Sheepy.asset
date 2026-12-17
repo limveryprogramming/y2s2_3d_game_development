@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Sheepy
   portrait: {fileID: 0}
   defaultLevel: 10
-  rollInterval: 5
-  guaranteeSeconds: 20
-  startDelaySeconds: 8
+  rollInterval: 8
+  guaranteeSeconds: 35
+  startDelaySeconds: 12
   jumpscareCamera: {fileID: 11400000, guid: 71ae93c371f34777a15f5207de313172, type: 2}

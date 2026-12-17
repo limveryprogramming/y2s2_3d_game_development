@@ -72,7 +72,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b52d50106e150b6459df145c10f53b8e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NightManager
-  nightLengthSeconds: 360
+  nightLengthSeconds: 480
   startOnPlay: 1
   schedule:
   - dice: {fileID: 0}

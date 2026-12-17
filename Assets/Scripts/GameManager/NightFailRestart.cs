@@ -61,10 +61,12 @@ public class NightFailRestart : MonoBehaviour
         Debug.Log("[Night] failed, retrying step " + NightObjective.Stage);
 
         // failed at 6 AM (KeyKey's order was not done in time): retrying Cook at 6 AM would leave no time,
-        // so the shift starts again at 12 AM when the Kitchen loads
-        if (NightObjective.Stage == ObjectiveStage.Cook && NightClock.IsOver)
+        // so the shift starts again at 12 AM when the Kitchen loads.
+        // Died in the Kitchen while cooking: the shift starts again at 12 AM too, so the retry
+        // gets the full night instead of continuing from the time of death.
+        if (NightObjective.Stage == ObjectiveStage.Cook && (NightClock.IsOver || nightManager.IsShiftStartScene))
         {
-            Debug.Log("[Night] the order missed 6 AM, the shift restarts at 12 AM");
+            Debug.Log("[Night] failed during the shift, the clock restarts at 12 AM");
             NightClock.Reset();
         }
 

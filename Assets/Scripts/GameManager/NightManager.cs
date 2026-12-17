@@ -88,6 +88,9 @@ public class NightManager : MonoBehaviour
     public bool IsRunning { get; private set; }
     public bool IsOvertime { get; private set; }     // after 6 AM, animatronics still working (see RequestOvertime)
 
+    // this room is the one that starts the shift (the Kitchen)
+    public bool IsShiftStartScene => gameObject.scene.name == shiftStartScene;
+
     // true = reaching 6 AM does NOT end the night yet (e.g. KeyKey is walking to the player because its order
     // was not done in time). The clock stays at 6:00 AM and the animatronics keep running until it is set back to false.
     public bool HoldNightEnd { get; set; }

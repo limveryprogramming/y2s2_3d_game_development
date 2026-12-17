@@ -96,6 +96,17 @@ public abstract class AnimatronicBase : MonoBehaviour
         if (playerObj != null) Player = playerObj.transform;
 
         CreateJumpscareCamera();
+        PreloadJumpscareSound();
+    }
+
+    // In a build, clips with "Preload Audio Data" off are only loaded on their first play, and a PlayOneShot
+    // on a clip that is not loaded yet can stay silent (the Editor always has them loaded, so it never shows there).
+    // Load the scream now, when the room starts, so it is ready the moment the jumpscare happens.
+    private void PreloadJumpscareSound()
+    {
+        float volume;
+        AudioClip clip = GetJumpscareClip(out volume);
+        if (clip != null && clip.loadState == AudioDataLoadState.Unloaded) clip.LoadAudioData();
     }
 
     // the camera that locks onto this animatronic's face when it jumpscares (only if the profile asks for it).
@@ -283,18 +294,28 @@ public abstract class AnimatronicBase : MonoBehaviour
     // Jumpscare scream from GameAudioLibrary (2D, loud). Sheepy's is played quieter (Sheepy Jumpscare Volume).
     private void PlayJumpscareSound()
     {
+        float volume;
+        AudioClip clip = GetJumpscareClip(out volume);
+        if (clip == null) return;
+        if (clip.loadState != AudioDataLoadState.Loaded) clip.LoadAudioData();
+        GameSfx.Play2D(clip, volume);
+    }
+
+    // this animatronic's scream from GameAudioLibrary and how loud it plays (null when there is none)
+    private AudioClip GetJumpscareClip(out float volume)
+    {
+        volume = 1f;
         GameAudioLibrary lib = GameSfx.Lib;
-        if (lib == null) return;
-        AudioClip clip = null;
-        float volume = lib.jumpscareVolume;
+        if (lib == null) return null;
+        volume = lib.jumpscareVolume;
         if (Id == AnimatronicId.Sheepy)
         {
-            clip = lib.sheepyJumpscare;
             volume *= lib.sheepyJumpscareVolume;
+            return lib.sheepyJumpscare;
         }
-        else if (Id == AnimatronicId.Bearly) clip = lib.bearlyJumpscare;
-        else if (Id == AnimatronicId.KeyKey) clip = lib.keyKeyJumpscare;
-        GameSfx.Play2D(clip, volume);
+        if (Id == AnimatronicId.Bearly) return lib.bearlyJumpscare;
+        if (Id == AnimatronicId.KeyKey) return lib.keyKeyJumpscare;
+        return null;
     }
 
     // Testing: right-click the component header in Play mode -> Test Jumpscare / Test Reset
