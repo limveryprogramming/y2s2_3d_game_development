@@ -210,20 +210,25 @@ public class HallwayShiftScreen : MonoBehaviour
         if (calls.Count == 0) yield break;
 
         TMP_Text subtitle = CreateSubtitleText();
-        for (int i = 0; i < calls.Count; i++)
+        // "Press any key to skip" under the call: skipping ends every remaining call of this card
+        DialogueSkip.Begin(subtitle);
+        for (int i = 0; i < calls.Count && !DialogueSkip.WasSkipped; i++)
         {
             if (i > 0) yield return WaitShowingSubtitle(subtitle, callEndPause);
+            if (DialogueSkip.WasSkipped) break;
             NightDialogue.Say(calls[i]);
             yield return WaitShowingSubtitle(subtitle, NightDialogue.Seconds(calls[i]));
         }
+        DialogueSkip.End();
+        if (subtitle != null) subtitle.text = "";
         yield return WaitShowingSubtitle(subtitle, callEndPause);
         if (subtitle != null) Destroy(subtitle.gameObject);
     }
 
-    // waits (real time) while copying the current subtitle line onto the card
+    // waits (real time) while copying the current subtitle line onto the card (stops early on a skip)
     private IEnumerator WaitShowingSubtitle(TMP_Text subtitle, float seconds)
     {
-        for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime)
+        for (float t = 0f; t < seconds && !DialogueSkip.WasSkipped; t += Time.unscaledDeltaTime)
         {
             if (subtitle != null) subtitle.text = Subtitles.CurrentText ?? "";
             yield return null;

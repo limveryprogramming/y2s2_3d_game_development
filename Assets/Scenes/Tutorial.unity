@@ -20867,7 +20867,7 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   hidePlayerBody: 1
-  allowSkip: 0
+  allowSkip: 1
   playOncePerSession: 1
   maxBlendWait: 5
 --- !u!4 &1032234507

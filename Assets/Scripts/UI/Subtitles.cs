@@ -61,6 +61,18 @@ public class Subtitles : MonoBehaviour
         get { return instance != null && instance.current != null ? instance.current.text : null; }
     }
 
+    // lines are waiting behind the current one
+    public static bool HasQueued
+    {
+        get { return instance != null && instance.queue.Count > 0; }
+    }
+
+    // the text the lines are shown on (PlayerUI's HintText), null when the scene has none
+    public static TMP_Text HintText
+    {
+        get { return Get().hint; }
+    }
+
     // removes every line (e.g. on a jumpscare)
     public static void Clear()
     {

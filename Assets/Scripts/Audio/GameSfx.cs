@@ -100,6 +100,12 @@ public class GameSfx : MonoBehaviour
         instance.voice.Play();
     }
 
+    // cuts the spoken line short (DialogueSkip)
+    public static void StopVoice()
+    {
+        if (instance != null) instance.voice.Stop();
+    }
+
     // a Boss / player line is still being spoken
     public static bool IsVoicePlaying
     {

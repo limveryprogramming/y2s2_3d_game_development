@@ -82,9 +82,9 @@ public class MenuIntroCinematic : MonoBehaviour
     [SerializeField] private bool hidePlayerBody = true;
 
     [Header("Options")]
-    [Tooltip("Off: the intro always plays to the end before the view goes to the player. " +
-             "On: Space / Esc / Enter skips it (not the mouse: clicking into the Game view would skip it).")]
-    [SerializeField] private bool allowSkip = false;
+    [Tooltip("Off: the intro always plays to the end (only the Boss's call can be skipped). " +
+             "On: \"Press any key to skip\" shows under the subtitle and any key skips the whole intro.")]
+    [SerializeField] private bool allowSkip = true;
     [Tooltip("Only the first time the menu opens in this run; coming back from a night goes straight to the room.")]
     [SerializeField] private bool playOncePerSession = true;
     [Tooltip("Longest wait for the brain's blend back to the player (safety net).")]
@@ -185,12 +185,11 @@ public class MenuIntroCinematic : MonoBehaviour
     {
         if (!IsPlaying || waitingOpening) return;
 
-        if (allowSkip)
+        // any key (DialogueSkip shows "Press any key to skip" and listens for it)
+        if (allowSkip && DialogueSkip.WasSkipped && !skipRequested)
         {
-            Keyboard k = Keyboard.current;
-            bool pressed = k != null && (k.spaceKey.wasPressedThisFrame || k.escapeKey.wasPressedThisFrame
-                                         || k.enterKey.wasPressedThisFrame);
-            if (pressed) skipRequested = true;
+            Debug.Log("[MenuIntro] intro skipped", this);
+            skipRequested = true;
         }
 
         // skipping jumps to the end, so the car is where it would have stopped
@@ -247,7 +246,11 @@ public class MenuIntroCinematic : MonoBehaviour
 
         // the Boss's first call (Night 1 line, GameAudioLibrary > Car Intro Line) starts with the car.
         // It plays on GameSfx's voice, so it keeps going after the intro ends (or is skipped) until it has finished.
-        NightDialogue.SayCarIntro();
+        // "Press any key to skip" under the subtitle for the whole intro: a key skips the camera move,
+        // the end shot AND the call (Update turns DialogueSkip.WasSkipped into skipRequested)
+        float callSeconds = NightDialogue.SayCarIntro();
+        if (allowSkip) DialogueSkip.Begin(null, false);
+        else if (callSeconds > 0f) DialogueSkip.Begin(null, true);   // only the call can be skipped
 
         while (!skipRequested && clipTime < Duration)
             yield return null;
@@ -274,6 +277,8 @@ public class MenuIntroCinematic : MonoBehaviour
         if (endShotVcam != null) endShotVcam.enabled = false;
         SetEndShotAnimators(false);
         IsPlaying = false;
+        // the player gets control back: from here every key moves them, so the call can no longer be skipped
+        DialogueSkip.End();
 
         if (brain == null)
         {
@@ -326,7 +331,7 @@ public class MenuIntroCinematic : MonoBehaviour
 
         // at least End Shot Seconds, longer while the Boss is still talking
         float t = 2f * Time.deltaTime;
-        while (t < endShotSeconds || (holdEndShotForVoice && GameSfx.IsVoicePlaying))
+        while (!skipRequested && (t < endShotSeconds || (holdEndShotForVoice && GameSfx.IsVoicePlaying)))
         {
             t += Time.deltaTime;
             yield return null;
