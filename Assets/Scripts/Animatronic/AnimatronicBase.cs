@@ -228,6 +228,20 @@ public abstract class AnimatronicBase : MonoBehaviour
         OnReset();
     }
 
+    // Another animatronic just jumpscared the player: stop right where we are.
+    // No more Tick(), no contact jumpscare (both need IsActive), so a second jumpscare cannot steal
+    // the camera and no blackout can darken the first one. The room reloads soon after (NightFailRestart).
+    public void FreezeForOtherJumpscare()
+    {
+        if (!enabled || !IsActive || HasJumpscared) return;
+        IsActive = false;
+        Mover.Clear();
+        OnFrozenByOtherJumpscare();
+    }
+
+    // Optional: stop running coroutines and give back anything changed in the room (lights, doors...)
+    protected virtual void OnFrozenByOtherJumpscare() { }
+
     // The player cannot walk or look around during a jumpscare (every animatronic, camera lock or not).
     // Disabling PlayerController also switches off its move / look input (its OnDisable).
     private void LockPlayer()

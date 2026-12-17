@@ -148,6 +148,13 @@ public class SheepyAnimatronic : AnimatronicBase
         if (hideWhileResting) SetVisible(false);
     }
 
+    // another animatronic jumpscared the player: cancel an appear / vanish and switch its lights back on
+    protected override void OnFrozenByOtherJumpscare()
+    {
+        StopDark();
+        SetPlaybackSpeed(0f);
+    }
+
     protected override void OnReset()
     {
         StopDark();

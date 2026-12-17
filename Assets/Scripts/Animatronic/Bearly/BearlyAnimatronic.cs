@@ -355,6 +355,16 @@ public class BearlyAnimatronic : AnimatronicPhaseLogic
         if (door != null && door.IsBeingPushed) door.EndPush();
     }
 
+    // another animatronic jumpscared the player: cancel the door check / lights-off attack and bring the lights back
+    protected override void OnFrozenByOtherJumpscare()
+    {
+        StopReveal();
+        StopWalking();
+        standingAtDoor = false;
+        if (door != null && door.IsBeingPushed) door.EndPush();
+        SetRunning(false);
+    }
+
     protected override void OnReset()
     {
         base.OnReset();

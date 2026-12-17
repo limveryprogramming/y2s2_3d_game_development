@@ -1,10 +1,6 @@
 using System;
 using UnityEngine;
 
-/// <summary>
-/// Lightweight, reusable ease-out tween component for smooth pickup, drop, station placement, and tool motion.
-/// Cancelling or starting a new tween on the same GameObject supersedes the previous one without firing stale callbacks.
-/// </summary>
 public class SimpleTween : MonoBehaviour
 {
     private enum Mode
@@ -91,9 +87,7 @@ public class SimpleTween : MonoBehaviour
                     endWorldPos, endWorldRot, duration, 0f, arcHeight, onComplete);
     }
 
-    /// <summary>
-    /// Punches target's local pose out by deltaLocalPos/deltaLocalRot from local origin and returns to local origin.
-    /// </summary>
+
     public static void TweenLocalPunch(
         GameObject target,
         Vector3 deltaLocalPos,
@@ -104,10 +98,7 @@ public class SimpleTween : MonoBehaviour
         TweenLocalPunch(target, deltaLocalPos, deltaLocalRot, inDuration, outDuration, Vector3.zero, Quaternion.identity);
     }
 
-    /// <summary>
-    /// Punches target's local pose out by deltaLocalPos/deltaLocalRot (in parent space) and smoothly returns to restLocalPos/restLocalRot.
-    /// Ideal for pouring bottles/seasonings and knife chopping in hand.
-    /// </summary>
+
     public static void TweenLocalPunch(
         GameObject target,
         Vector3 deltaLocalPos,

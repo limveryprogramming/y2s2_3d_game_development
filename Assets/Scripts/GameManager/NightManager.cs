@@ -382,9 +382,22 @@ public class NightManager : MonoBehaviour
         IsOvertime = false;
         HoldNightEnd = false;
         StopAllAnimatronics(false);   // the one that jumpscared stays where it is
+        FreezeOtherAnimatronics();
         Log("Night FAILED at " + ClockText + " (jumpscare)");
 
         NightFailed?.Invoke();
+    }
+
+    // Every OTHER animatronic in this room (scheduled or not, e.g. Sheepy in the Kitchen) stops at once.
+    // SetAttackAllowed(false) only blocks the next dice roll: an attack already running (Bearly's door check
+    // -> lights off) or a chase (Sheepy) would otherwise go on and cover the jumpscare with a second one / a blackout.
+    private void FreezeOtherAnimatronics()
+    {
+        foreach (AnimatronicBase body in listened)
+        {
+            if (body == null || body.HasJumpscared || !body.gameObject.activeInHierarchy) continue;
+            body.FreezeForOtherJumpscare();
+        }
     }
 
     // no more attacks; sendHome = also put every animatronic back at its rest point
